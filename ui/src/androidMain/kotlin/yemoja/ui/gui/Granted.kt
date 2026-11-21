@@ -209,8 +209,13 @@ internal class GrantedFileStore(
         childrenOf(parent)[name]?.let { if (it.folder) return it.id }
         val made = DocumentsContract.createDocument(resolver, uriOf(parent), Document.MIME_TYPE_DIR, name)
             ?: error("$name could not be made")
-        listed.remove(parent)
-        return DocumentsContract.getDocumentId(made)
+        // Added to the listing held, as a new file is. Asked for again, a cloud provider may not
+        // show the folder yet, and a second of the same name was then made beside it.
+        val id = DocumentsContract.getDocumentId(made)
+        listed[parent]?.let { listed[parent] = it + (name to Entry(id, folder = true)) }
+        listed[id] = emptyMap()
+        paths[id] = (paths[parent]?.takeUnless { it.startsWith("the ") }?.let { "$it/" } ?: "") + name
+        return id
     }
 
     private fun childrenOf(folder: String): Map<String, Entry> = listed.getOrPut(folder) { listedIn(folder) }

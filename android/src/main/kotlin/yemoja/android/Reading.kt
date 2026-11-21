@@ -35,11 +35,15 @@ class ReadingService : Service() {
             underway?.cancel?.invoke()
             return START_NOT_STICKY
         }
-        val shown = underway ?: run {
+        // Always, and first. A service started as a foreground one owes Android this call, and
+        // one stopped before making it takes the app down with it. A read that fails at once has
+        // ended before this runs, so there is nothing to show, and it is shown and then stopped.
+        promised = false
+        startForeground(SHOWN, notificationOf(this, underway), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        if (underway == null) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
-            return START_NOT_STICKY
         }
-        startForeground(SHOWN, notificationOf(this, shown), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         return START_NOT_STICKY
     }
 
@@ -47,6 +51,9 @@ class ReadingService : Service() {
 
         /** The read under way, or absent where none is. Written on the app's main thread. */
         private var underway: Underway? = null
+
+        /** Whether the service has been started as a foreground one and has not yet said so. */
+        private var promised = false
 
         /**
          * Tells the service of a read: starts it with the first, updates its notification after,
@@ -57,14 +64,19 @@ class ReadingService : Service() {
             underway = read
             val service = Intent(context, ReadingService::class.java)
             when {
-                read == null -> context.stopService(service)
-                starting -> context.startForegroundService(service)
+                // Not stopped from here while it still owes its notification: it stops itself
+                // once it has shown one, finding no read under way.
+                read == null -> if (!promised) context.stopService(service)
+                starting -> {
+                    promised = true
+                    context.startForegroundService(service)
+                }
                 else -> context.getSystemService(NotificationManager::class.java)
                     .notify(SHOWN, notificationOf(context, read))
             }
         }
 
-        private fun notificationOf(context: Context, read: Underway): Notification {
+        private fun notificationOf(context: Context, read: Underway?): Notification {
             val manager = context.getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL, "Dive computer downloads", NotificationManager.IMPORTANCE_LOW),
@@ -83,11 +95,12 @@ class ReadingService : Service() {
             )
             val builder = Notification.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
-                .setContentTitle("Reading ${read.name}")
-                .setOngoing(true)
+                .setContentTitle(if (read == null) "The download has ended" else "Reading ${read.name}")
+                .setOngoing(read != null)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(opening)
-                .addAction(Notification.Action.Builder(null, "Cancel", cancel).build())
+            if (read == null) return builder.build()
+            builder.addAction(Notification.Action.Builder(null, "Cancel", cancel).build())
             if (read.total > 0) {
                 builder.setProgress(PERMILLE, (read.done * PERMILLE / read.total).toInt(), false)
                 builder.setContentText("${kilobytesOf(read.done)} of ${kilobytesOf(read.total)} kB read")

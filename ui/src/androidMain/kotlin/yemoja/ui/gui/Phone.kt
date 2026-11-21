@@ -137,7 +137,12 @@ fun Yemoja(onReading: (Underway?) -> Unit = {}) {
         if (tree == null) return@rememberLauncherForActivityResult
         // Kept across restarts of the phone, or the folder is unreachable the next time.
         val both = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        context.contentResolver.takePersistableUriPermission(tree, both)
+        // Not every provider offers a grant that lasts. Refused, the folder is still open for now.
+        try {
+            context.contentResolver.takePersistableUriPermission(tree, both)
+        } catch (refused: SecurityException) {
+            // Opened without it, and asked for again after a restart.
+        }
         take(tree, making)
     }
     // What an import and an export hand their file to, kept until the picker answers, which is
@@ -340,8 +345,11 @@ private fun openedIn(
         if (path.endsWith(".json") && files > 0) told(READING, ++read, files)
     }
     val called = nameOf(context, tree) ?: "this folder"
-    val staging = DiskFileStore(context.filesDir.resolve("import").path)
-    val proposing = DiskFileStore(context.filesDir.resolve("proposed").path)
+    // One of each per folder, as the copies are: what was staged for one logbook is not offered
+    // to another opened after it.
+    val beside = tree.toString().hashCode().toUInt().toString(16)
+    val staging = DiskFileStore(context.filesDir.resolve("import").resolve(beside).path)
+    val proposing = DiskFileStore(context.filesDir.resolve("proposed").resolve(beside).path)
     return try {
         // Asked of the folder before anything is fetched: a logbook is its manifest, or the dives
         // of one written before manifests were. `GUI-30`. Inside the try, being the first listing
