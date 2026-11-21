@@ -533,4 +533,33 @@ class CalculatedTest {
             assertIs<Calculated.Refused>(answers[1]).reason,
         )
     }
+
+    @Test
+    fun `a short deep dive does not rise past a stop it comes to owe on the way up`() {
+        // The medium compartments go on loading through a long rise, so the ceiling met on arriving
+        // is deeper than the one the tissues at the bottom allowed.
+        val short = listOf(
+            Triple("TMX18/45", "60", "0:50") to ("40" to "85"),
+            Triple("TMX18/45", "60", "0:50") to ("85" to "85"),
+            Triple("TMX18/45", "70", "0:30") to ("40" to "85"),
+            Triple("air", "60", "2:00") to ("50" to "80"),
+        )
+        for ((dive, factors) in short) {
+            val (gas, metres, stay) = dive
+            val planned = table(
+                metres,
+                stay,
+                listOf(Breathed(gas, Role.BOTTOM, size = "24", fill = "232", sac = "20")),
+                factors.first,
+                factors.second,
+            ).copy(descentRate = "20", bottomOxygen = "1.6", leastOxygen = "0.16")
+            val schedule = assertIs<Calculated.Done>(calculated(planned)).schedule
+            val broken = schedule.warnings.filter { "ceiling" in it.said.lowercase() }
+            assertEquals(
+                emptyList(),
+                broken.map { it.said },
+                "$gas to $metres m for $stay at ${factors.first}/${factors.second}",
+            )
+        }
+    }
 }

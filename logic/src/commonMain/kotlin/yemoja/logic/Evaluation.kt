@@ -1069,7 +1069,26 @@ internal fun climbed(
         firstStop = firstStopAfter(tissues, firstStop, model, surface)
         val stopping = safety != null && owed > 0 && metres >= safety.metres
         val allowed = allowedDepthOf(tissues, firstStop, model, density, surface, lastStop).let { held ->
-            if (held < metres) return@let held
+            if (held < metres) {
+                // A rise is judged where it ends, as leaving a stop is below. The slower compartments
+                // go on loading through a long rise, so the tissues at the bottom allow a shallower
+                // depth than the ones that arrive there, and each deeper answer is tried in turn.
+                var candidate = held
+                repeat(STEPS_TO_SETTLE) {
+                    if (candidate >= metres) return@let metres
+                    val reached = tissues.breathing(
+                        breathing.inspirationOf(breathed, from.second.toDouble()),
+                        ambient,
+                        ambientAt(candidate, density, surface),
+                        riseSeconds(metres, candidate, metresAMinute).toDouble(),
+                    )
+                    val anchored = firstStopAfter(reached, firstStop, model, surface)
+                    val needed = allowedDepthOf(reached, anchored, model, density, surface, lastStop)
+                    if (needed <= candidate) return@let candidate
+                    candidate = needed
+                }
+                return@let min(candidate, metres)
+            }
             // A stop is left once the tissues would be within the ceiling on arriving at the next,
             // counting the gas given off on the way up. That is the question evaluate asks of the
             // point arrived at, and asking it of the tissues before the rise held each stop up to a

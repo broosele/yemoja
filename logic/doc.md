@@ -773,6 +773,13 @@ To settle when we discuss architecture and features:
   they were before the rise held each stop up to a minute longer than the model needed, so an
   evaluation could pass a last stop a minute shorter than the one the ascent wrote.
 
+  **A rise from anywhere else is judged the same way, where it ends.** The slower compartments go
+  on loading through a long rise from depth, so the tissues at the bottom allow a shallower first
+  stop than the ones that arrive there. A dive to seventy metres on trimix that left the bottom
+  after half a minute was sent to six metres and met a ceiling at nine and a half, which
+  `evaluate` then reported against the ascent that had just been written. The depth allowed is
+  asked again of the tissues as they arrive, and the deeper answer taken until one holds.
+
   **A generated ascent is frozen**, which is the cost of storing the profile rather than the
   recipe: change a gas afterwards and the stops do not move. Evaluating the plan says so at once,
   and that is how it is meant to be found — visibly, rather than by a schedule quietly rewriting
