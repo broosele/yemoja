@@ -587,6 +587,25 @@ class DiveCylindersTest {
     }
 
     @Test
+    fun `two edits to them saved together both land`() {
+        val (_, universe) = holding(two)
+        val dive = universe.logbook["d#0"]!!
+        val shown = entry(dive, "gas_sources", "g1")
+        assertIs<Outcome.Done>(
+            universe.change(
+                Operation.EDIT,
+                Change.Write(shown, "usage", Stored.Leaf("bottom")),
+                Change.Write(shown, "start_pressure", Stored.Leaf(200.0)),
+                Change.Write(shown, "end_pressure", Stored.Leaf(50.0)),
+            ),
+        )
+        val own = entry(dive, "gas_sources", "g1")
+        assertEquals("bottom", (usageOf(own) as Result.Usable).value)
+        assertEquals(200.0, (own.single<Double>("start_pressure") as Result.Usable).value)
+        assertEquals(50.0, (own.single<Double>("end_pressure") as Result.Usable).value)
+    }
+
+    @Test
     fun `another recording's cylinders cannot be edited`() {
         val (_, universe) = holding(two)
         val other = entry(entry(universe.logbook["d#0"]!!, "profiles", "p2"), "gas_sources", "g1")

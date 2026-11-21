@@ -124,8 +124,16 @@ fun sourcesRootOf(profile: Item): Item? {
  * belongs on the dive. The primary recording's cylinders are what the dive shows, and the edit
  * becomes the dive's own set: every cylinder copied with the edit laid on it. From then on the
  * dive's cylinders are the user's. A plan's are its own to change. `RECON-7`.
+ *
+ * [laid] is the set each dive has already been given by an earlier write of the same change. A
+ * later edit is laid onto that, since nothing of the change has landed yet and the dive still
+ * reads as it did before it.
  */
-internal fun overriding(write: Change.Write, plans: List<Item>): Change.Write {
+internal fun overriding(
+    write: Change.Write,
+    plans: List<Item>,
+    laid: Map<Item, Stored.Members> = emptyMap(),
+): Change.Write {
     val (profile, key) = recordingSourceOf(write, plans) ?: return write
     val dive = (profile as? OwnedItem)?.parent ?: return write
     if ((primaryProfile(dive) as? Result.Usable)?.value !== profile) return write
@@ -135,7 +143,7 @@ internal fun overriding(write: Change.Write, plans: List<Item>): Change.Write {
     val own = (dive.read(SOURCES) as? Result.Usable)?.takeIf { it.origin == Result.Origin.OVERRIDDEN }
     val from = if (own != null) dive else profile
     val written = LinkedHashMap(
-        (ItemWriter.write(from, Units.DEFAULT).members[SOURCES] as? Stored.Members)?.members.orEmpty(),
+        (laid[dive] ?: ItemWriter.write(from, Units.DEFAULT).members[SOURCES] as? Stored.Members)?.members.orEmpty(),
     )
     val entry = LinkedHashMap((written[key] as? Stored.Members)?.members.orEmpty())
     when (val given = write.given) {

@@ -245,13 +245,30 @@ class Universe(
             .filter { it.field == "planned" && ((it.given as? Stored.Leaf)?.value ?: it.given) == true }
             .map { it.item }
         val changes = ArrayList<Change>()
+        // The set each dive is given by this change so far, and where in the change it is written.
+        // Two fields of one cylinder saved together are two writes, and each is laid on the last.
+        val laid = HashMap<Item, Stored.Members>()
+        val laidAt = HashMap<Item, Int>()
         for (change in asked) {
             if (change !is Change.Write) {
                 changes += change
                 continue
             }
             refusedCylinders(change, plans)?.let { return Outcome.Refused(it) }
-            changes += overriding(change, plans)
+            val landing = overriding(change, plans, laid)
+            if (landing === change) {
+                changes += change
+                continue
+            }
+            val given = landing.given as? Stored.Members
+            if (given == null) laid.remove(landing.item) else laid[landing.item] = given
+            val at = laidAt[landing.item]
+            if (at == null) {
+                laidAt[landing.item] = changes.size
+                changes += landing
+            } else {
+                changes[at] = landing
+            }
         }
         val writes = ArrayList<Pair<Change.Write, Result<Any>>>()
         val adds = ArrayList<Pair<String, ReferenceableItem>>()
