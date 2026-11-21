@@ -124,6 +124,16 @@ class NdlAskedTest {
     fun `a depth with no limit says so in words`() {
         assertEquals(Answer.Said("No limit"), asked("3"))
     }
+
+    @Test
+    fun `what is not a number is not a depth, and a comma is a decimal point`() {
+        for (typed in listOf("NaN", "Infinity", "-Infinity")) {
+            assertIs<Answer.Wrong>(asked(typed), typed)
+            assertIs<Answer.Wrong>(eadAsked(typed, "EAN32"), typed)
+            assertIs<Answer.Wrong>(endAsked(typed, "EAN32", oxygenNarcotic = true), typed)
+        }
+        assertEquals(asked("30.5"), asked("30,5"))
+    }
 }
 
 class AnswerSaidTest {

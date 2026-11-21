@@ -199,7 +199,7 @@ internal fun sacSolved(
         if (figure == unknown) continue
         val text = typed[figure].orEmpty().trim()
         if (text.isEmpty()) return Answer.Waiting
-        val number = text.toDoubleOrNull()
+        val number = text.typedNumber()
             ?: return Answer.Wrong("${figure.label} should be a number, not \"$text\"")
         if (number < 0) return Answer.Wrong("${figure.label} should be 0 or more, not $text")
         known[figure] = number
@@ -253,10 +253,19 @@ internal fun sacSolved(
     return Answer.Value(value)
 }
 
+/**
+ * The number a box holds, or nothing where it holds none.
+ *
+ * A comma is read as the decimal point a phone's number keys may give, as the mixing form reads
+ * one. `NaN` and `Infinity` parse and are not numbers anybody typed a depth in: passed on, they are
+ * neither more nor less than nought, so every check let them through to a model that throws.
+ */
+private fun String.typedNumber(): Double? = trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+
 /** What the NDL form reads from its boxes, or why it cannot. */
 internal fun ndlAsked(depth: String, gas: String, gradientHigh: String, descentRate: Double): Answer {
     if (depth.isBlank() || gas.isBlank() || gradientHigh.isBlank()) return Answer.Waiting
-    val metres = depth.trim().toDoubleOrNull()
+    val metres = depth.typedNumber()
         ?: return Answer.Wrong("Depth should be a number, not \"${depth.trim()}\"")
     if (metres <= 0) return Answer.Wrong("Depth should be more than 0 m, not ${depth.trim()}")
     val breathed = try {
@@ -266,7 +275,7 @@ internal fun ndlAsked(depth: String, gas: String, gradientHigh: String, descentR
     } catch (refused: IllegalArgumentException) {
         return Answer.Wrong(refused.message ?: gasWrong(gas))
     }
-    val high = gradientHigh.trim().removeSuffix("%").trim().toDoubleOrNull()
+    val high = gradientHigh.trim().removeSuffix("%").typedNumber()
         ?.takeIf { it in LEAST_PERCENT..PERCENT }
         ?: return Answer.Wrong(
             "GF high should be ${plain(LEAST_PERCENT)} to ${plain(PERCENT)} %, not \"${gradientHigh.trim()}\"",
@@ -291,7 +300,7 @@ internal fun modAsked(gas: String, mostOxygen: String): Answer {
         is Mixed.Read -> read.gas
         is Mixed.Wrong -> return Answer.Wrong(read.reason)
     }
-    val most = mostOxygen.trim().toDoubleOrNull()?.takeIf { it > 0 }
+    val most = mostOxygen.typedNumber()?.takeIf { it > 0 }
         ?: return Answer.Wrong("pO₂ max should be more than 0 bar, not \"${mostOxygen.trim()}\"")
     if (mix.fractionO2 * SEA_LEVEL > most) {
         val surface = ceil(mix.fractionO2 * SEA_LEVEL * HUNDREDTHS) / HUNDREDTHS
@@ -314,7 +323,7 @@ internal fun minimumAsked(gas: String, leastOxygen: String): Answer {
         is Mixed.Read -> read.gas
         is Mixed.Wrong -> return Answer.Wrong(read.reason)
     }
-    val least = leastOxygen.trim().toDoubleOrNull()?.takeIf { it > 0 }
+    val least = leastOxygen.typedNumber()?.takeIf { it > 0 }
         ?: return Answer.Wrong("pO₂ min should be more than 0 bar, not \"${leastOxygen.trim()}\"")
     val shallowest = minimumOperatingDepth(mix, least, NOMINAL_DENSITY, SEA_LEVEL)
         ?: return Answer.Wrong("Gas should contain oxygen")
@@ -351,7 +360,7 @@ internal fun endAsked(depth: String, gas: String, oxygenNarcotic: Boolean): Answ
 
 private fun equivalentAsked(depth: String, gas: String, equivalent: (Double, Gas) -> Double): Answer {
     if (depth.isBlank() || gas.isBlank()) return Answer.Waiting
-    val metres = depth.trim().toDoubleOrNull()
+    val metres = depth.typedNumber()
         ?: return Answer.Wrong("Depth should be a number, not \"${depth.trim()}\"")
     if (metres < 0) return Answer.Wrong("Depth should be 0 m or more, not ${depth.trim()}")
     val mix = when (val read = mixRead(gas)) {
