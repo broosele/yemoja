@@ -538,17 +538,18 @@ private fun walked(
         if (index > 0) {
             val before = depths[index - 1]
             val was = ambientAt(before.metres, density, surface)
-            val key = breathing.keyAt(before.second)
             val minutes = (point.second - before.second) / SECONDS_IN_MINUTE
-            // In pieces where the loop's setpoint changes or its breath bends, so the oxygen clocks
-            // are as exact as the tissues. Open circuit is one piece.
+            // In pieces where the source changes, the loop's setpoint changes or its breath bends,
+            // so the oxygen clocks are as exact as the tissues. A recording's switch falls between
+            // two depths as often as on one, and a thinned stop is one long stretch.
             for (piece in breathing.piecesOf(before.second.toDouble(), was, ambient, (point.second - before.second).toDouble())) {
                 val breath = breathing.inspirationAt(piece.second)
                 tissues = tissues.breathing(breath, piece.from, piece.to, piece.seconds)
                 oxygen = oxygen.breathing(breath.oxygen(piece.from), breath.oxygen(piece.to), piece.seconds)
-            }
-            breathing.rates[key]?.let { rate ->
-                used[key] = (used[key] ?: 0.0) + rate * minutes * (was + ambient) / 2
+                val key = breathing.keyAt(piece.second.toInt())
+                breathing.rates[key]?.let { rate ->
+                    used[key] = (used[key] ?: 0.0) + rate * (piece.seconds / SECONDS_IN_MINUTE) * (piece.from + piece.to) / 2
+                }
             }
             // Once a crossing, as the ceiling is: a fast rise drawn as three segments is one.
             if (ascentRate != null) {
@@ -1318,15 +1319,18 @@ internal class Breathing(
 
     /**
      * The stretch from [second], [seconds] long, with the pressure going from [from] to [to], cut
-     * where the setpoint changes and where the breath bends. One piece on open circuit.
+     * where the source changes, where the setpoint changes and where the breath bends. One piece
+     * on open circuit with no switch inside it.
      */
     fun piecesOf(second: Double, from: Double, to: Double, seconds: Double): List<Piece> {
         val loop = closedCircuit
-        if (loop == null || seconds <= 0) return listOf(Piece(second, from, to, seconds))
+        val changed = switches.map { it.first - second }.filter { it > 0 && it < seconds }
+        if (seconds <= 0 || (loop == null && changed.isEmpty())) return listOf(Piece(second, from, to, seconds))
         val cuts = mutableListOf(0.0, seconds)
+        cuts += changed
         val switched = highFrom?.takeIf { it > second && it < second + seconds }?.minus(second)
         switched?.let { cuts += it }
-        if (to != from) {
+        if (loop != null && to != from) {
             for (start in listOfNotNull(0.0, switched)) {
                 for (bend in inspirationOf(loop.diluent, second + start).bends()) {
                     val at = (bend - from) / (to - from) * seconds

@@ -155,6 +155,25 @@ class EvaluationTest {
     }
 
     @Test
+    fun `a switch between two depths counts from the second it was made`() {
+        // A stop thinned to its two ends, with the switch to oxygen a minute into it.
+        fun stop(depth: String): Evaluated.Done = done(
+            planned(
+                """"gas_switches": [[0, "*g1"], [660, "*g2"]], "depth": $depth""",
+                sources = """"g1": {"gas_type": "AIR", "sac": 20}, "g2": {"gas_type": "O2", "sac": 20}""",
+            ),
+        )
+        val thinned = stop("[[0, 0], [60, 6], [600, 6], [3000, 6], [3060, 0]]")
+        val sampled = stop("[[0, 0], [60, 6], [600, 6], [660, 6], [3000, 6], [3060, 0]]")
+
+        for (number in 1..Tissues.COMPARTMENTS) {
+            assertEquals(sampled.surfacing.nitrogenIn(number), thinned.surfacing.nitrogenIn(number), 1e-9)
+        }
+        assertEquals(sampled.oxygen.percentCns, thinned.oxygen.percentCns, 1e-9)
+        assertTrue(thinned.oxygen.percentCns > 20, "thirty-nine minutes on oxygen at 1.6 bar")
+    }
+
+    @Test
     fun `a gas with less nitrogen in it loads less`() {
         val air = done(planned(DEEP)).surfacing
         val nitrox = done(
