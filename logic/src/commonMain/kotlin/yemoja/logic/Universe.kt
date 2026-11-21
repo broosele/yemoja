@@ -621,8 +621,9 @@ class Universe(
         val handed = read.handed
         val serial = read.serial
         if (handed != null && serial != null && !read.kept) {
-            keepAccessCode(serial, handed)
-            read.kept = true
+            // Kept only where it was written. Marked kept on a refusal, it was never asked again
+            // and the next download asked for the code with nothing to say why.
+            read.kept = keepAccessCode(serial, handed)
         }
         val held = Download.tokensIn(logbook)
         val fresh = read.recordings.filter { recording ->
@@ -653,11 +654,14 @@ class Universe(
             held != null && sameSerial(held, serial)
         }
 
-    /** Put [accessCode] on the gear item carrying [serial], where one does. `LOGIC-24`. */
-    private fun keepAccessCode(serial: String, accessCode: ByteArray) {
-        val gear = computerWith(serial) ?: return
+    /**
+     * Put [accessCode] on the gear item carrying [serial], and say whether it was written. Where no
+     * gear item carries the serial yet it was not, and the next arrival tries again. `LOGIC-24`.
+     */
+    private fun keepAccessCode(serial: String, accessCode: ByteArray): Boolean {
+        val gear = computerWith(serial) ?: return false
         val written = Stored.Leaf(hexOf(accessCode))
-        change(Operation.DOWNLOAD, Change.Write(gear, "access_code", written))
+        return change(Operation.DOWNLOAD, Change.Write(gear, "access_code", written)) is Outcome.Done
     }
 
     /**
