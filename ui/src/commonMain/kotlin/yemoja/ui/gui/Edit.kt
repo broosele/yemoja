@@ -164,9 +164,14 @@ internal class Draft {
      * For an item being made, which is not in the logbook and has no id: the fields it was given
      * go into `Change.Add`, and the id is minted from them. Blocks begun inside it fold in as
      * their own members, there being no owner yet to write them onto. `GUI-35`.
+     *
+     * So do the entries added to its keyed collections, a course on a person or a cylinder on a
+     * dive. Adding one is written to the item at once, as it is on an item already held, and an
+     * item being made has no file for that to reach: left out here, the entry and everything
+     * typed into it went with the form.
      */
     fun fieldsOf(item: Item): Map<String, Any?> {
-        val out = LinkedHashMap<String, Any?>()
+        val out = LinkedHashMap<String, Any?>(entriesIn(item))
         for ((slot, drafted) in held) {
             if (slot.item === item) out[slot.field] = storedOf(drafted.given)
         }
@@ -178,6 +183,27 @@ internal class Draft {
                 storedOf(drafted.given)?.let { members[slot.field] = it }
             }
             if (members.isNotEmpty()) out[one.name] = Stored.Members(members)
+        }
+        return out
+    }
+
+    /** Every keyed collection of [item] as it stands, each entry with what was typed into it. */
+    private fun entriesIn(item: Item): Map<String, Stored> {
+        val out = LinkedHashMap<String, Stored>()
+        for (field in item.description.fields) {
+            if (field !is OwnedItemDescription || field.cardinality != Cardinality.KEYED) continue
+            val written = writtenEntriesOf(item, field.name)
+            for ((key, entry) in keyedEntriesOf(item, field.name)) {
+                val members = LinkedHashMap((written[key] as? Stored.Members)?.members.orEmpty())
+                members.putAll(entriesIn(entry))
+                for ((slot, drafted) in held) {
+                    if (slot.item !== entry) continue
+                    val given = storedOf(drafted.given)
+                    if (given == null) members.remove(slot.field) else members[slot.field] = given
+                }
+                written[key] = Stored.Members(members)
+            }
+            if (written.isNotEmpty()) out[field.name] = Stored.Members(written)
         }
         return out
     }

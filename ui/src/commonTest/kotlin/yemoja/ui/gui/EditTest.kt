@@ -496,4 +496,29 @@ class BegunTest {
         assertTrue((block as yemoja.data.OwnedItem).parent === suit)
         assertTrue(block.set === held.logbook)
     }
+
+    @Test
+    fun `an entry added to an item being made is made with it, what was typed into it included`() {
+        val held = logbook()
+        val draft = Draft()
+        val making = ItemReader.read(
+            Types.DIVE,
+            Stored.Members(emptyMap()),
+            held.logbook,
+            yemoja.data.Units.DEFAULT,
+        )
+        // The form's own +, which writes the collection onto the item at once.
+        val (key, written) = withEntry(making, "gas_sources")
+        assertIs<Outcome.Done>(held.change(Operation.EDIT, Change.Write(making, "gas_sources", written)))
+        val entry = keyedEntriesOf(making, "gas_sources").single().second
+        draft.put(entry, "gas_type", "EAN32")
+        draft.put(making, "start_date", "2026-06-22")
+        val done = assertIs<Outcome.Done>(
+            held.change(Operation.EDIT, Change.Add(Types.DIVE, draft.fieldsOf(making))),
+        )
+        val dive = held.logbook[done.added.single()]!!
+        val source = keyedEntriesOf(dive, "gas_sources").single()
+        assertEquals(key, source.first)
+        assertEquals("EAN32", (source.second.read("gas_type") as Result.Usable).value.toString())
+    }
 }
