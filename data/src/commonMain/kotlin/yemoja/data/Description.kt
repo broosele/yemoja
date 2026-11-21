@@ -258,6 +258,9 @@ private fun plain(written: String): String {
     return if (mantissa.startsWith("-")) "-$trimmed" else trimmed
 }
 
+/** A number as a file or a person writes one in decimal digits, with or without an exponent. */
+private val DECIMAL = Regex("""[+-]?([0-9]+[.]?[0-9]*|[.][0-9]+)([eE][+-]?[0-9]+)?""")
+
 /** NumberDescription is a field holding a measurement. */
 class NumberDescription(
     name: String,
@@ -286,16 +289,22 @@ class NumberDescription(
         }
         val written = when (given) {
             // A whole one is a number too. Every file writes 108000 rather than 108000.0.
-            is Double -> given
+            // `NaN` and `Infinity` are not numbers anybody measured, however they arrive: kept
+            // unusable they go back to the file as written, where a usable one was saved as nought.
+            is Double -> given.takeIf { it.isFinite() }
             is Long -> given.toDouble()
             is Int -> given.toDouble()
-            // `"NaN"` and `"Infinity"` parse and are not numbers anybody measured: kept unusable
-            // they go back to the file as written, where a usable one was saved as nought.
-            is String -> given.trim().toDoubleOrNull()?.takeIf { it.isFinite() }
+            // Decimal digits and nothing else. What a platform's own parser also takes differs from
+            // one to the next, and `18f` read as eighteen on some and as nothing on others.
+            is String -> given.trim().takeIf { DECIMAL.matches(it) }?.toDoubleOrNull()?.takeIf { it.isFinite() }
             is Digits -> return Result.Unusable(Stored.Leaf(given), "$name is $given, which is too large to hold")
             else -> null
         } ?: return Result.Unusable(Stored.Leaf(given), "$name should be a number")
-        return resultOf(units.toDefault(dimension, written), given, overrides)
+        val converted = units.toDefault(dimension, written)
+        if (!converted.isFinite()) {
+            return Result.Unusable(Stored.Leaf(given), "$name is $given, which is too large to hold")
+        }
+        return resultOf(converted, given, overrides)
     }
 
     protected override fun interpret(given: Any?, overrides: Boolean): Result<Any> =

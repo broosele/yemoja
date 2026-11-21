@@ -362,6 +362,24 @@ class MadeValueTest {
         assertEquals(Stored.Leaf(7.0), unusable(WholeNumberDescription("rating"), 7.0).raw)
         assertEquals(Stored.Leaf(null), unusable(TextDescription("name"), null).raw)
     }
+
+    @Test
+    fun `what is not a number in decimal digits is not a measurement however it arrives`() {
+        val height = NumberDescription("height", Dimension.LENGTH)
+        unusable(height, Double.NaN)
+        unusable(height, Double.POSITIVE_INFINITY)
+        for (written in listOf("NaN", "Infinity", "18f", "18d", "0x1p4", "1e", "")) unusable(height, written)
+        assertEquals(18.0, usable(height, " 18 "))
+        assertEquals(0.5, usable(height, ".5"))
+        assertEquals(-1200.0, usable(height, "-1.2e3"))
+    }
+
+    @Test
+    fun `a number that leaves what a machine holds on being converted is refused`() {
+        val volume = NumberDescription("volume", Dimension.VOLUME)
+        val cubic = Units.of(mapOf("volume" to "m3"))
+        assertEquals("volume is 1.0E308, which is too large to hold", (volume.read(1e308, false, cubic) as Result.Unusable).reason)
+    }
 }
 
 class ItemDescriptionTest {
