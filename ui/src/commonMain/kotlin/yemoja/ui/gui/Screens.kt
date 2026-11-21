@@ -2173,8 +2173,15 @@ private fun Dives(set: ItemSet, kept: Kept) {
 
             keys.isCtrlPressed -> {
                 val was = if (many.isEmpty() && chosen != null) setOf(chosen.id) else many
-                kept.chosenMany = if (dive.id in was) was - dive.id else was + dive.id
-                kept.chosen = dive
+                val now = if (dive.id in was) was - dive.id else was + dive.id
+                kept.chosenMany = now
+                // A dive taken out of the selection is not the one the card goes on showing: the
+                // card, the pencil and the bin all act on what is chosen.
+                kept.chosen = when {
+                    dive.id in now || now.isEmpty() -> dive
+                    chosen != null && chosen.id in now -> chosen
+                    else -> years.firstNotNullOfOrNull { year -> year.rows.firstOrNull { it.dive.id in now }?.dive } ?: dive
+                }
             }
 
             else -> {
