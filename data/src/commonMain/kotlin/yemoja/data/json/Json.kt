@@ -132,7 +132,8 @@ private fun number(value: Double): String {
     val sign = if (body.startsWith("-")) "-" else ""
     // `1.0E-4` prints its mantissa as `1.0`, and that nought is not a digit of the value.
     val digits = body.removePrefix("-").replace(".", "").trimEnd('0').ifEmpty { "0" }
-    val point = (body.removePrefix("-").indexOf('.').takeIf { it >= 0 } ?: body.length) + exponent
+    val unsigned = body.removePrefix("-")
+    val point = (unsigned.indexOf('.').takeIf { it >= 0 } ?: unsigned.length) + exponent
     return sign + when {
         point <= 0 -> "0." + "0".repeat(-point) + digits
         point >= digits.length -> digits + "0".repeat(point - digits.length) + ".0"
