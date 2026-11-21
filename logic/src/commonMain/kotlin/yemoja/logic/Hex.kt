@@ -15,6 +15,8 @@ internal fun hexOf(bytes: ByteArray): String = bytes.joinToString("") {
 /** The bytes [hex] spells, or absent where it is not hexadecimal or holds no whole byte. */
 internal fun bytesOf(hex: String?): ByteArray? {
     if (hex == null || hex.length < 2 || hex.length % 2 != 0) return null
+    // A sign is not a digit, and `toIntOrNull` takes one: `-1` would be read as a byte.
+    if (!hex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
     val out = ByteArray(hex.length / 2)
     for (at in out.indices) {
         val byte = hex.substring(at * 2, at * 2 + 2).toIntOrNull(16) ?: return null
