@@ -5,7 +5,7 @@ import com.agentclientprotocol.model.ContentBlock
 import com.agentclientprotocol.model.SessionUpdate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collect
-import yemoja.ui.gui.SPACES
+import yemoja.ui.gui.wordsOf
 import yemoja.ui.gui.Conversation
 
 /*
@@ -63,12 +63,23 @@ internal class Talking(
         // another agent, and the tools it reaches are the ones it already had.
         hosted?.close()
         hosted = null
-        val words = command.trim().split(SPACES).filter { it.isNotEmpty() }
+        val words = wordsOf(command)
         require(words.isNotEmpty()) { "an agent should be named, and nothing was" }
         val started = Started(words.first(), words.drop(1))
         val agent = Hosted(started, socket, folder, scope, direct = direct, online = online)
-        agent.open()
+        // Held before it is open, so stopping while it starts stops it. Held only afterwards, a
+        // stop found nothing to stop and the agent came up behind a panel saying none was running.
         hosted = agent
+        try {
+            agent.open()
+        } catch (failed: Exception) {
+            if (hosted === agent) hosted = null
+            throw failed
+        }
+        if (hosted !== agent) {
+            agent.close()
+            throw kotlinx.coroutines.CancellationException("the agent was stopped while it started")
+        }
     }
 
     /**
@@ -81,17 +92,33 @@ internal class Talking(
     override suspend fun ask(said: String, heard: (String) -> Unit) {
         val agent = hosted ?: error("an agent was asked something before it was started")
         // Direct access ticked at any moment of the turn may have been used, unticked since or not.
-        var touched = direct()
-        agent.ask(said).collect { event ->
-            if (direct()) touched = true
-            if (event !is Event.SessionUpdateEvent) return@collect
-            val update = event.update
-            if (update !is SessionUpdate.AgentMessageChunk) return@collect
-            (update.content as? ContentBlock.Text)?.let { heard(it.text) }
+        if (direct()) unread = true
+        try {
+            agent.ask(said).collect { event ->
+                if (direct()) unread = true
+                if (event !is Event.SessionUpdateEvent) return@collect
+                val update = event.update
+                if (update !is SessionUpdate.AgentMessageChunk) return@collect
+                (update.content as? ContentBlock.Text)?.let { heard(it.text) }
+            }
+        } finally {
+            // The agent may have edited the files, and nothing in the window saw it. However the
+            // turn ended: one that failed or was stopped has edited them as surely as one that
+            // finished, and the window's next save would write its old copy over the edit. What
+            // will not read again is said in the conversation, where the user is looking.
+            if (direct()) unread = true
+            readAgain()?.let { heard("\n\n$it") }
         }
-        // The agent may have edited the files, and nothing in the window saw it. What will not
-        // read again is said in the conversation, since that is where the user is looking.
-        if (touched || direct()) reread()?.let { heard("\n\n$it") }
+    }
+
+    /** Whether the agent has been allowed at the files since the logbook was last read again. */
+    private var unread = false
+
+    /** Reads the logbook again where the agent may have changed it, answering what went wrong. */
+    private fun readAgain(): String? {
+        if (!unread) return null
+        unread = false
+        return reread()
     }
 
     override suspend fun interrupt() {
@@ -103,6 +130,8 @@ internal class Talking(
         hosted?.close()
         hosted = null
         socket.close()
+        // A turn cut off by this never comes back to read the files again, so it is done here.
+        readAgain()
     }
 
     override val refused: List<String> get() = hosted?.refused.orEmpty()

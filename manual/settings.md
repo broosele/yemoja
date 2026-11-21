@@ -131,7 +131,8 @@ command to type here.
 
 Those `npx` commands need Node.js installed, which is where `npx` comes from; without it the
 panel says the command is not installed. If you would rather not install it, the full path to a
-`node.exe` and to the adapter's `index.js` works in its place.
+`node.exe` and to the adapter's `index.js` works in its place. Put a path with a space in it in
+double quotes, as `"C:\Program Files\nodejs\node.exe"`, so that it is read as one path.
 
 Once it is saved, the sparkle button at the right of the tabs comes alive; how to use it is in
 [getting-started.md](getting-started.md#asking-an-agent).

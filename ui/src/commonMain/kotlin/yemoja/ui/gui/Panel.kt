@@ -490,7 +490,7 @@ private fun Talk.take(refused: List<String>) {
  * `C:\node\node.exe C:\acp\@zed-industries\claude-code-acp\dist\index.js` is claude-code-acp.
  */
 internal fun agentOf(command: String): String? {
-    val words = command.trim().split(SPACES).filter { it.isNotEmpty() && !it.startsWith("-") }
+    val words = wordsOf(command).filter { !it.startsWith("-") }
     for (word in words.asReversed()) nameIn(word)?.let { return it }
     // Every word is a generic file with nothing above it, so the last is taken as it is: a
     // program somebody called `agent` is still called agent.
@@ -528,6 +528,40 @@ private val GENERIC_FOLDERS = setOf("dist", "build", "bin", "lib", "out", "src",
 
 /** What separates a command from its arguments, however many spaces were typed. */
 internal val SPACES: Regex = Regex("\\s+")
+
+/**
+ * The words of a command as a shell would split it: on spaces, except inside double quotes.
+ *
+ * A path with a space in it is one word once quoted, which is the only way to name a `node.exe`
+ * under `Program Files`. The quotes are not part of the word.
+ */
+internal fun wordsOf(command: String): List<String> {
+    val words = ArrayList<String>()
+    val word = StringBuilder()
+    var quoted = false
+    var begun = false
+    for (character in command) {
+        when {
+            character == '"' -> {
+                quoted = !quoted
+                begun = true
+            }
+
+            character.isWhitespace() && !quoted -> {
+                if (begun) words += word.toString()
+                word.clear()
+                begun = false
+            }
+
+            else -> {
+                word.append(character)
+                begun = true
+            }
+        }
+    }
+    if (begun) words += word.toString()
+    return words
+}
 
 /**
  * [exchanges] with [piece] added to what the agent is saying.

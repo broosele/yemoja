@@ -50,6 +50,18 @@ class AgentOfTest {
         assertNull(agentOf("   "))
         assertNull(agentOf("--acp"), "options only, and no agent among them")
     }
+
+    @Test
+    fun `a command is split on its spaces, except inside quotes`() {
+        assertEquals(listOf("npx", "@zed-industries/claude-code-acp"), wordsOf("  npx   @zed-industries/claude-code-acp "))
+        assertEquals(
+            listOf("C:/Program Files/nodejs/node.exe", "C:/acp/dist/index.js"),
+            wordsOf("\"C:/Program Files/nodejs/node.exe\" C:/acp/dist/index.js"),
+        )
+        assertEquals(listOf("agent", ""), wordsOf("agent \"\""), "an empty word is still a word once quoted")
+        assertEquals(emptyList(), wordsOf("   "))
+        assertEquals("claude-code-acp", agentOf("\"C:/Program Files/nodejs/node.exe\" C:/acp/claude-code-acp/dist/index.js"))
+    }
 }
 
 class HeardTest {
