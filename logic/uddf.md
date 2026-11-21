@@ -434,7 +434,7 @@ trip here carries the same fields whether or not it has a parent:
 |---|---|---|
 | `name` | `name` | present at both levels |
 | `dives` | `relateddives` | in `trippart`, and pointing the other way |
-| `start_date`, `end_date` | `dateoftrip` | in `trippart` |
+| `start_date`, `end_date` | `dateoftrip` | in `trippart`, as its `startdate` and `enddate` attributes |
 | `region` | `geography` | in `trippart` |
 | `operator` | `operator` | in `trippart` |
 | `remarks` | `notes` | in `trippart` |
@@ -769,6 +769,18 @@ both and compares dive by dive.
   depth read off the line where only something else was: temperature, stops, no-deco time, CNS,
   OTU, alarms, switches and each cylinder's pressure by `tankref`. A dive's other recordings are
   counted and the user told once.
+- **A pressure is read however it names its cylinder.** The specification's table calls the
+  attribute `ref` and its examples `tankref`, and the examples point it at the equipment's `tank`
+  where this application points it at the `tankdata`. Either name is read, and so is either
+  target, the second through the `tankdata` that links the tank.
+- **A trip's dates are the two attributes of an empty `dateoftrip`**, read and written. They were
+  children holding a `datetime`, which no other program writes or reads; that form is still read,
+  for the files this application wrote before.
+- **An item's own element is taken before one nested inside it.** A site's `notes` after a
+  `cave` with notes of its own were read as the cave's, a search being in document order.
+- **A blank line in a remark is an empty `para`**, written so that two paragraphs come back as two.
+- **A file is decoded as it declares.** UTF-8 where it says nothing, which is XML's default, and
+  ISO-8859-1 or Windows-1252 where an older Windows logbook says so. UTF-16 is known by its mark.
 - **A closed word crosses by table**: a current, how warm the diver was, and what kind of place a
   site is. Reading had copied UDDF's words in, which the fields then refused.
 - **A computer a recording names is a `divecomputer`** whatever its kind says, since the table

@@ -117,9 +117,11 @@ internal fun gearIn(tag: Tag): Map<String, Stored> {
 internal fun tripIn(tag: Tag, ours: Map<String, String>): Map<String, Stored> {
     val fields = LinkedHashMap<String, Stored>()
     fields.put("name", tag.said("name"))
+    // Two attributes of an empty element, as the specification has them. The children are what
+    // this application wrote before it read that page, and are still read.
     val dates = tag.find("dateoftrip", APART)
-    fields.put("start_date", dates?.date("startdate") ?: dates?.date("datetime"))
-    fields.put("end_date", dates?.date("enddate"))
+    fields.put("start_date", dates?.day("startdate") ?: dates?.date("startdate") ?: dates?.date("datetime"))
+    fields.put("end_date", dates?.day("enddate") ?: dates?.date("enddate"))
     fields.put("operator", tag.points("operator", ours))
     fields.put("remarks", tag.prose("notes"))
     return fields

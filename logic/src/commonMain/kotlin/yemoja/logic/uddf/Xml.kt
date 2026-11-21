@@ -124,3 +124,51 @@ private fun tagAt(reader: XmlReader): Tag {
     }
     return Tag(name, attributes, children, said.toString())
 }
+
+/**
+ * [bytes] as text, in the encoding a byte-order mark or the XML declaration names, and UTF-8 where
+ * neither names one, which is XML's own default.
+ *
+ * Only what a logbook has been met in: UTF-8, UTF-16 by its mark, ISO-8859-1 and Windows-1252.
+ * Anything else is read as UTF-8, as all of it used to be.
+ */
+internal fun decoded(bytes: ByteArray): String {
+    fun at(index: Int): Int = bytes[index].toInt() and 0xFF
+    if (bytes.size >= 2 && at(0) == 0xFE && at(1) == 0xFF) return wide(bytes, bigEndian = true)
+    if (bytes.size >= 2 && at(0) == 0xFF && at(1) == 0xFE) return wide(bytes, bigEndian = false)
+    // The declaration is in ASCII whatever it goes on to declare, so it reads the same either way.
+    val head = CharArray(minOf(bytes.size, DECLARATION)) { at(it).toChar() }.concatToString()
+    val named = ENCODING.find(head.substringBefore("?>"))?.groupValues?.get(1)?.lowercase()
+    return when (named) {
+        "iso-8859-1", "latin1", "iso_8859-1" -> CharArray(bytes.size) { at(it).toChar() }.concatToString()
+        "windows-1252", "cp1252" -> CharArray(bytes.size) { index ->
+            val byte = at(index)
+            if (byte in 0x80..0x9F) WINDOWS_1252[byte - 0x80] else byte.toChar()
+        }.concatToString()
+
+        else -> bytes.decodeToString()
+    }
+}
+
+/** [bytes] read two at a time after their mark. */
+private fun wide(bytes: ByteArray, bigEndian: Boolean): String {
+    val out = StringBuilder((bytes.size - 2) / 2)
+    var index = 2
+    while (index + 1 < bytes.size) {
+        val first = bytes[index].toInt() and 0xFF
+        val second = bytes[index + 1].toInt() and 0xFF
+        out.append((if (bigEndian) (first shl 8) or second else (second shl 8) or first).toChar())
+        index += 2
+    }
+    return out.toString()
+}
+
+/** How far into a file its declaration is looked for, in bytes. */
+private const val DECLARATION = 200
+
+private val ENCODING = Regex("""encoding\s*=\s*["']([A-Za-z0-9._-]+)["']""")
+
+/** What Windows-1252 puts at 0x80 to 0x9F, where ISO-8859-1 has control characters. */
+private const val WINDOWS_1252 =
+    "€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008DŽ\u008F" +
+        "\u0090‘’“”•–—˜™š›œ\u009DžŸ"

@@ -22,7 +22,17 @@ internal val APART: Set<String> = setOf(
 
 /** What the tag called [name] inside this one says, or absent where it says nothing. */
 internal fun Tag.said(name: String): String? =
-    find(name, APART)?.said?.trim()?.ifEmpty { null }
+    nearest(name)?.said?.trim()?.ifEmpty { null }
+
+/**
+ * The tag called [name] that is this one's own: a child of it where there is one, and otherwise
+ * the first anywhere inside that [APART] does not fence off.
+ *
+ * A site's `notes` may follow a `cave` with notes of its own, and a piece of gear with no name
+ * holds a `manufacturer` that has one. Taken in document order, the nested one was read as the
+ * item's.
+ */
+internal fun Tag.nearest(name: String): Tag? = one(name) ?: find(name, APART)
 
 /**
  * The date the tag called [name] carries, or absent where it carries none.
@@ -31,21 +41,25 @@ internal fun Tag.said(name: String): String? =
  * `sunk` — and writes it as an instant, so the day is what is in front of the `T`.
  */
 internal fun Tag.date(name: String): String? {
-    val held = find(name, APART) ?: return null
+    val held = nearest(name) ?: return null
     val said = held.said("datetime") ?: held.said.trim().ifEmpty { null } ?: return null
     return said.substringBefore('T').ifEmpty { null }
 }
 
+/** The day the attribute called [name] carries, which is what is in front of the `T`, or absent. */
+internal fun Tag.day(name: String): String? =
+    attributes[name]?.trim()?.substringBefore('T')?.ifEmpty { null }
+
 /** Everything the tag called [name] says, its children included, which is what prose is. */
 internal fun Tag.prose(name: String): String? {
-    val held = find(name, APART) ?: return null
+    val held = nearest(name) ?: return null
     val paragraphs = held.all("para").joinToString("\n") { it.everything() }
     return paragraphs.ifEmpty { held.everything() }.ifEmpty { null }
 }
 
 /** What the `link` inside the tag called [name] points at, as this reader named it. */
 internal fun Tag.points(name: String, ours: Map<String, String>): String? {
-    val held = find(name, APART) ?: return null
+    val held = nearest(name) ?: return null
     val ref = held.one("link")?.attributes?.get("ref") ?: return null
     return ours[ref]?.let { "@$it" }
 }

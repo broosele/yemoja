@@ -538,9 +538,11 @@ internal class Writer(private val set: ItemSet) {
     private fun Built.tripOut(trip: ReferenceableItem) {
         attribute("id", nameOf(trip))
         say("name", text(trip, "name"))
+        // Two attributes of an empty element, which is the specification's form and the one
+        // another program reads.
         tag("dateoftrip") {
-            dated("startdate", said(trip, "start_date"))
-            dated("enddate", said(trip, "end_date"))
+            said(trip, "start_date")?.let { attribute("startdate", it) }
+            said(trip, "end_date")?.let { attribute("enddate", it) }
         }
         pointed(trip, "operator")?.let { operator ->
             tag("operator") {
@@ -613,7 +615,7 @@ internal class Writer(private val set: ItemSet) {
     private fun Built.notes(said: String?) {
         if (said.isNullOrBlank()) return
         // An empty paragraph for a blank line, so two paragraphs come back as two.
-        tag("notes") { for (line in said.lines()) if (line.isEmpty()) tag("para") else say("para", line) }
+        tag("notes") { for (line in said.lines()) if (line.isEmpty()) tag("para", kept = true) else say("para", line) }
     }
 
     private fun Built.rated(rating: String?) {

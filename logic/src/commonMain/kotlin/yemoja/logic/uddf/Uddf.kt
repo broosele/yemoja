@@ -41,6 +41,15 @@ object Uddf {
     private const val SAMPLES = "samples"
 
     /**
+     * The items a file's [bytes] hold, decoded as the document itself says they are written.
+     *
+     * A file is not UTF-8 because this application's are. An older Windows logbook declares
+     * ISO-8859-1 or Windows-1252, and read as UTF-8 every accented letter in it became a mark of
+     * something unreadable, with nothing said.
+     */
+    fun read(bytes: ByteArray): ItemSet = read(decoded(bytes))
+
+    /**
      * The items [text] holds.
      *
      * Ids are minted the way this model mints them — a dive is named for the day it was made on
@@ -419,8 +428,12 @@ object Uddf {
     /**
      * The pressure left in each cylinder, a series per gas source.
      *
-     * A `tankpressure` names the `tankdata` it belongs to by `tankref`, and one naming none belongs
-     * to the only one there is; where there are several, it belongs to nobody and is not read.
+     * A `tankpressure` names the cylinder it belongs to, and one naming none belongs to the only
+     * one there is; where there are several, it belongs to nobody and is not read.
+     *
+     * The specification calls the attribute `ref` in its table and `tankref` in its examples, and
+     * points it at the equipment's `tank` where this application points it at the `tankdata`. All
+     * of them are read. `uddf.md`.
      */
     private fun pressuresOf(waypoints: List<Tag>, tanks: Map<String, String>): Stored.Members? {
         val by = LinkedHashMap<String, MutableList<Stored>>()
@@ -428,7 +441,8 @@ object Uddf {
         for (waypoint in waypoints) {
             val at = secondOf(waypoint.text("divetime")) as? Int ?: continue
             for (held in waypoint.all("tankpressure")) {
-                val key = held.attributes["tankref"]?.let { tanks[it] } ?: only ?: continue
+                val named = held.attributes["tankref"] ?: held.attributes["ref"]
+                val key = named?.let { tanks[it] } ?: only ?: continue
                 val value = held.said.trim().ifEmpty { null } ?: continue
                 by.getOrPut(key) { ArrayList() } +=
                     Stored.Elements(listOf(Stored.Leaf(at), Stored.Leaf(value)))
@@ -438,11 +452,20 @@ object Uddf {
         return Stored.Members(by.mapValues { Stored.Elements(it.value) })
     }
 
-    /** What each `tankdata` of [dive] became, by its own id, and by nothing where it has none. */
+    /**
+     * What each `tankdata` of [dive] became, by its own id, by nothing where it has none, and by
+     * whatever it links to: the equipment's `tank` is what the specification's own examples name.
+     */
     private fun tanksOf(dive: Tag): Map<String, String> {
         val out = LinkedHashMap<String, String>()
-        for ((at, tank) in dive.everywhere("tankdata", SAMPLES_APART).withIndex()) {
+        val held = dive.everywhere("tankdata", SAMPLES_APART)
+        for ((at, tank) in held.withIndex()) {
             out[tank.attributes["id"] ?: "#$at"] = keyAt(at)
+        }
+        // After every id of their own, and the first to link somewhere keeps it: two cylinders of
+        // one mix both link the mix, and a pressure naming a mix names neither.
+        for ((at, tank) in held.withIndex()) {
+            for (link in tank.all("link")) link.attributes["ref"]?.let { if (it !in out) out[it] = keyAt(at) }
         }
         return out
     }

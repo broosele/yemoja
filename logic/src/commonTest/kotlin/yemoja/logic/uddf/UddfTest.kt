@@ -300,6 +300,63 @@ class ReadProfileTest {
     fun `a dive with no samples has no profile`() {
         assertEquals(Result.Absent, oneDive(dived()).read("profiles"))
     }
+
+    @Test
+    fun `a pressure is read whichever attribute names the cylinder, and by the equipment's tank`() {
+        fun pressures(named: String): Map<String, Element<Series>> {
+            val document = """
+<uddf xmlns="http://www.streit.cc/uddf/3.2/" version="3.2.0">
+  <profiledata><repetitiongroup id="g1"><dive id="d1">
+    <informationbeforedive><datetime>2024-06-15T10:05:00</datetime></informationbeforedive>
+    <tankdata id="t1"><link ref="tank_air"/><tankpressurebegin>20000000</tankpressurebegin></tankdata>
+    <tankdata id="t2"><link ref="tank_o2"/><tankpressurebegin>18000000</tankpressurebegin></tankdata>
+    <samples>
+      <waypoint><divetime>0</divetime><depth>0.0</depth>
+        <tankpressure $named>20000000</tankpressure></waypoint>
+      <waypoint><divetime>300</divetime><depth>20.0</depth>
+        <tankpressure $named>15000000</tankpressure></waypoint>
+      <waypoint><divetime>600</divetime><depth>0.5</depth></waypoint>
+    </samples>
+  </dive></repetitiongroup></profiledata>
+</uddf>
+"""
+            val dive = Uddf.read(document).allOf(Types.DIVE).single()
+            val profiles = (dive.keyed<OwnedItem>("profiles") as Result.Usable).value
+            val profile = (profiles.values.first() as Element.Usable).value
+            return (profile.keyedSeries<Double>("pressures") as? Result.Usable)?.value.orEmpty()
+        }
+        for (named in listOf("tankref=\"t2\"", "ref=\"t2\"", "tankref=\"tank_o2\"", "ref=\"tank_o2\"")) {
+            val read = pressures(named)
+            assertEquals(1, read.size, "$named: ${read.keys}")
+            assertEquals(pressures("tankref=\"t2\"").keys, read.keys, named)
+        }
+        assertTrue(pressures("tankref=\"t1\"").keys != pressures("tankref=\"t2\"").keys)
+    }
+
+    @Test
+    fun `a file says how it is written, and is read as it says`() {
+        val document = """<?xml version="1.0" encoding="ENCODING"?>
+<uddf xmlns="http://www.streit.cc/uddf/3.2/"><divesite><site id="s1"><name>Cap d'Antibes, côté €</name></site></divesite>
+  <profiledata><repetitiongroup id="g1"><dive id="d1">
+    <informationbeforedive><link ref="s1"/><datetime>2024-06-15T10:05:00</datetime></informationbeforedive>
+  </dive></repetitiongroup></profiledata></uddf>"""
+        fun nameIn(bytes: ByteArray): String? {
+            val site = Uddf.read(bytes).allOf(Types.DIVE_SITE).single()
+            return (site.single<String>("name") as? Result.Usable)?.value
+        }
+        val name = "Cap d'Antibes, côté €"
+        assertEquals(name, nameIn(document.replace("ENCODING", "UTF-8").encodeToByteArray()))
+        val windows = document.replace("ENCODING", "windows-1252")
+        val single = ByteArray(windows.length) { at ->
+            when (val character = windows[at]) {
+                '€' -> 0x80.toByte()
+                else -> character.code.toByte()
+            }
+        }
+        assertEquals(name, nameIn(single))
+        val latin = document.replace("ENCODING", "ISO-8859-1").replace(" €", "")
+        assertEquals(name.removeSuffix(" €"), nameIn(ByteArray(latin.length) { latin[it].code.toByte() }))
+    }
 }
 
 class ReadTagsTest {

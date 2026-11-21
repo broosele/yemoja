@@ -280,6 +280,30 @@ class ReadTripTest {
         val dive = one(set, Types.DIVE)
         assertEquals("calanques", named(dive, "dive_trip"))
     }
+
+    @Test
+    fun `a trip's dates are read from the attributes, as the specification writes them`() {
+        val written = tripped.replace(
+            Regex("<dateoftrip>.*?</dateoftrip>", RegexOption.DOT_MATCHES_ALL),
+            """<dateoftrip startdate ="2008-05-11" enddate="2008-05-31T15:30:00Z"/>""",
+        )
+        val trip = one(document(written), Types.DIVE_TRIP)
+        assertEquals("2008-05-11", (trip.read("start_date") as Result.Usable).value.toString())
+        assertEquals("2008-05-31", (trip.read("end_date") as Result.Usable).value.toString())
+    }
+
+    @Test
+    fun `an item's own notes are read, not those of something inside it that comes first`() {
+        val site = one(
+            document(
+                """<divesite><site id="s1"><name>Reef</name>
+                  <sitedata><cave><notes><para>The cave.</para></notes></cave></sitedata>
+                  <notes><para>The site.</para></notes></site></divesite>""",
+            ),
+            Types.DIVE_SITE,
+        )
+        assertEquals("The site.", said(site, "remarks"))
+    }
 }
 
 class ReadDiveLinksTest {

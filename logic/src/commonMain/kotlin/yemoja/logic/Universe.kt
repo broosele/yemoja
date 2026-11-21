@@ -544,7 +544,7 @@ class Universe(
             return Outcome.Done()
         }
         val source = try {
-            Uddf.read(store.readText(""))
+            Uddf.read(bytes)
         } catch (refused: UddfFormatException) {
             return Outcome.Refused("$from should be UDDF: ${refused.message}")
         }
