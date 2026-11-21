@@ -2201,7 +2201,9 @@ private fun Dives(set: ItemSet, kept: Kept) {
     LaunchedEffect(chosen?.id) {
         if (holding != null && holding !in open) kept.open = open + holding
     }
-    Shown(kept.list, chosen?.id?.takeIf { holding == null || holding in open })
+    // Only a dive has a line. A trip chosen by its cell has none, and looking for one walked the
+    // whole table and left it at its end.
+    Shown(kept.list, chosen?.id?.takeIf { holding != null && holding in open })
     Column(modifier = Modifier.fillMaxHeight().padding(horizontal = GAP)) {
         Row(
             modifier = Modifier.fillMaxWidth().height(LINE),
@@ -2317,11 +2319,15 @@ private fun Shown(list: LazyListState, key: String?) {
 private suspend fun indexOf(list: LazyListState, key: String): Int? {
     val total = list.layoutInfo.totalItemsCount
     if (total == 0) return null
+    val from = list.firstVisibleItemIndex
+    val offset = list.firstVisibleItemScrollOffset
     for (at in 0..<total step STRIDE) {
         list.scrollToItem(at)
         val found = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
         if (found != null) return found.index
     }
+    // Not there, so the list is put back where the looking found it.
+    list.scrollToItem(from, offset)
     return null
 }
 
