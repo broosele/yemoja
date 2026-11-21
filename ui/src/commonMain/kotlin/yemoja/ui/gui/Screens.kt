@@ -1413,7 +1413,16 @@ private suspend fun give(universe: Universe, to: Named, giving: Giving) {
 private suspend fun look(universe: Universe, platform: Platform, reading: Reading) {
     reading.stage = Stage.LOOKING
     reading.said = null
-    val found = withContext(Dispatchers.Default) { universe.attached() }
+    val found = try {
+        withContext(Dispatchers.Default) { universe.attached() }
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (failed: Exception) {
+        // Said, and the deed given back. Unsaid, the stage stayed at looking for good.
+        reading.stage = Stage.DONE
+        reading.said = "Looking for a dive computer failed: ${failed.message ?: failed::class.simpleName}"
+        return
+    }
     reading.found = found
     when (found.size) {
         0 -> {
