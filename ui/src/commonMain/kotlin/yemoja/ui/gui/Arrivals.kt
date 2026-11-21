@@ -149,8 +149,22 @@ internal fun applied(
         val dive = arrivingIn(import, into, nextNumberIn(into), only = id).firstOrNull() ?: continue
         val decision = decisionOf(dive, reviewing)
         if (decision == Decision.SKIP) continue
+        val shown = all[at]
         val done = write {
-            when (val placed = if (dive.fix == null) Outcome.Done() else placed(import, dive, reviewing)) {
+            val placed = when {
+                dive.fix != null -> placed(import, dive, reviewing)
+                // The fix it was listed with has gone: another dive made at the same place named
+                // it, and this one was pointed at the site that made. Where its own row says
+                // somewhere else, or nowhere, that is still the answer.
+                shown.fix != null -> when (val placing = reviewing.placings[id]) {
+                    is Placing.At -> answered(import, dive, placing.site)
+                    Placing.Nowhere -> answered(import, dive, null)
+                    else -> Outcome.Done()
+                }
+
+                else -> Outcome.Done()
+            }
+            when (placed) {
                 is Outcome.Refused -> placed
                 is Outcome.Done -> takeIn(
                     import,

@@ -326,7 +326,11 @@ internal fun takeIn(import: Import, arriving: Arriving, onto: String?, number: I
     // but only where it was answered. An unanswered fix is a question nobody answered rather
     // than a site, and taking it in would put `unknown_dive_site` at a decimal position into
     // the logbook, which is exactly what `LOGIC-18` refuses.
-    arriving.site?.let { site ->
+    // Asked of the dive as it is staged now, not as it was listed. A fix is shared by every dive
+    // made within reach of it, so the site may still be staged for another of them after this
+    // one was pointed somewhere else, and clearing on the strength of that took the answer away.
+    val names = import.staged.logbook[arriving.id]?.let { siteNamedBy(it) }
+    arriving.site?.takeIf { it == names }?.let { site ->
         val staged = import.staged.logbook[site] ?: return@let
         val named = (staged.single<String>("name") as? Result.Usable)?.value
         if (named.isNullOrBlank()) {

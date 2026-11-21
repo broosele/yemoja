@@ -191,6 +191,63 @@ class AppliedTest {
         assertNotNull(made, "the new site is in the logbook")
     }
 
+    /** Two dives made at one place, which a download gives one fix between them. */
+    private fun shared(): Universe {
+        val into = logbook("dive_site.json" to SITES)
+        into.importFrom(
+            arriving(
+                "dive/2026-06-22#0.json" to FIXED,
+                "dive/2026-06-22#1.json" to FIXED.replace("09:00:00", "14:00:00"),
+                "dive_site.json" to FOUND,
+            ),
+            MemoryFileStore(emptyMap()),
+            Matching.NONE,
+        )
+        return into
+    }
+
+    private fun siteOf(universe: Universe, id: String): String? =
+        (universe.logbook[id]?.read("dive_site") as? Result.Usable<*>)?.value?.toString()
+
+    @Test
+    fun `two dives sharing a fix, both placed at a site already held, both name it`() {
+        val universe = shared()
+        val reviewing = Reviewing()
+        for (dive in universe.waiting()) reviewing.placings[dive.id] = Placing.At("gombe")
+        assertNull(applied(universe.importing!!, universe.logbook, reviewing).refusal)
+        assertEquals("@gombe", siteOf(universe, "2026-06-22#0"), "the first, whose fix the second still named")
+        assertEquals("@gombe", siteOf(universe, "2026-06-22#1"))
+        assertNull(universe.logbook["unknown_dive_site"])
+    }
+
+    @Test
+    fun `two dives sharing a fix, the first naming a new site, both land on it`() {
+        val universe = shared()
+        val reviewing = Reviewing()
+        val (first, second) = universe.waiting()
+        for (dive in listOf(first, second)) {
+            reviewing.placings[dive.id] = Placing.Named
+            reviewing.names[dive.id] = "Nionplas"
+        }
+        assertNull(applied(universe.importing!!, universe.logbook, reviewing).refusal)
+        val made = assertNotNull(universe.logbook.allOf(Types.DIVE_SITE).firstOrNull { titleOf(it) == "Nionplas" })
+        val id = universe.logbook.idOf(made)
+        assertEquals("@$id", siteOf(universe, "2026-06-22#0"))
+        assertEquals("@$id", siteOf(universe, "2026-06-22#1"), "not left naming a fix that is gone")
+    }
+
+    @Test
+    fun `two dives sharing a fix, the second placed elsewhere, keeps its own answer`() {
+        val universe = shared()
+        val reviewing = Reviewing()
+        val (first, second) = universe.waiting()
+        reviewing.placings[first.id] = Placing.Named
+        reviewing.names[first.id] = "Nionplas"
+        reviewing.placings[second.id] = Placing.At("gombe")
+        assertNull(applied(universe.importing!!, universe.logbook, reviewing).refusal)
+        assertEquals("@gombe", siteOf(universe, "2026-06-22#1"))
+    }
+
     @Test
     fun `a new site with no name is refused, and the review says at which dive`() {
         val universe = review()
