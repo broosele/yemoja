@@ -290,6 +290,9 @@ class Universe(
                     // both be given the same id: the ones already minted are counted as taken.
                     val minted = adds.map { it.first }
                     val carried = change.id
+                    if (carried == LogbookReader.UNITS) {
+                        return Outcome.Refused("$carried is a word a logbook's files keep for themselves, so no item can be called it")
+                    }
                     if (carried != null && (logbook[carried] != null || carried in minted)) {
                         return Outcome.Refused(
                             "$carried is taken, so nothing can be added under it",
@@ -361,7 +364,9 @@ class Universe(
      */
     private fun freeId(item: ReferenceableItem, minted: List<String>): String {
         val proposed = item.description.proposedId?.invoke(item) ?: unknownOf(item)
-        return freeName(proposed) { logbook[it] != null || it in minted }
+        // `units` is the file's own word, `DATA-46`. An item called it is read back as the file's
+        // units and is gone, so a name that proposes it is given the next one along.
+        return freeName(proposed) { it == LogbookReader.UNITS || logbook[it] != null || it in minted }
     }
 
     /**

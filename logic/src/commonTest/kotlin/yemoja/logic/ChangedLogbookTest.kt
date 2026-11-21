@@ -218,6 +218,20 @@ class ChangedLogbookTest {
                 .isFailure,
         )
     }
+
+    @Test
+    fun `nothing is called units, which a file keeps for itself`() {
+        // A gear item named Units proposes `units`, and in a file keyed by id that is the units block.
+        val (store, universe) = opened("gear.json" to """{"reel": {"name": "Reel"}}""")
+        val done = assertIs<Outcome.Done>(
+            universe.change(Operation.EDIT, Change.Add(Types.GEAR, mapOf("name" to "Units"))),
+        )
+        assertEquals(listOf("units#1"), done.added)
+        assertEquals("Units", text(saved(store).logbook["units#1"], "name"), "and it is there on the next opening")
+        assertIs<Outcome.Refused>(
+            universe.change(Operation.EDIT, Change.Add(Types.GEAR, mapOf("name" to "Other"), "units")),
+        )
+    }
 }
 
 /** What a new item is called, which the caller does not choose. `DATA-84`. */

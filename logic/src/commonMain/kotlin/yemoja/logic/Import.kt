@@ -349,7 +349,7 @@ class Import private constructor(
 
     private fun freeIn(id: String, going: List<Change>): String {
         val minted = going.filterIsInstance<Change.Add>().mapNotNull { it.id }
-        return freeName(id) { into.logbook[it] != null || it in minted }
+        return freeName(id) { it == LogbookReader.UNITS || into.logbook[it] != null || it in minted }
     }
 
     /** Take [ids] out of the staged logbook, which is what leaves the review shorter. */
