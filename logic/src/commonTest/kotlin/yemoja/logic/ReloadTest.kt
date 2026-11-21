@@ -94,4 +94,13 @@ class ReloadTest {
         val dives = (reef.read("dives") as? Result.Usable)?.value as? Collection<*>
         assertEquals(0, dives?.size, "the dive deleted since is no longer the site's")
     }
+
+    @Test
+    fun `a setting written behind the universe is read again too`() {
+        val (store, universe) = opened("settings.json" to """{"default_ascent_rate": 10}""")
+        assertEquals(10.0, universe.settings.number(Settings.DEFAULT_ASCENT_RATE))
+        store.writeText("settings.json", """{"default_ascent_rate": 6}""")
+        assertIs<Outcome.Done>(universe.reload())
+        assertEquals(6.0, universe.settings.number(Settings.DEFAULT_ASCENT_RATE))
+    }
 }

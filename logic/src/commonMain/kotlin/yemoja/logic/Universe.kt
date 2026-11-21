@@ -207,6 +207,7 @@ class Universe(
             return Outcome.Refused("the logbook could not be read again: ${refused.message}")
         }
         (store as? CachedFileStore)?.keep()
+        settings.forget()
         val named = manifest.user?.let { logbook[it.id] }
         user = if (named?.description == Types.PERSON) named else null
         revision += 1

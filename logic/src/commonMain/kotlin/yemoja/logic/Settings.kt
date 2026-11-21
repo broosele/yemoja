@@ -118,6 +118,11 @@ class Settings internal constructor(private val store: FileStore) {
 
     private val held = HashMap<SettingsFile, Map<String, Stored>>()
 
+    /** Drops what was read, so the files are asked again. For a logbook read again after another hand wrote to it. */
+    internal fun forget() {
+        held.clear()
+    }
+
     /** What [setting] holds, from the first layer that answers with something it can read. */
     fun number(setting: NumberSetting): Double? {
         for (file in layersOf(setting)) {
