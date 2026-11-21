@@ -930,10 +930,19 @@ class Screen(
     /** Write [given] to the field [ends] is at, and say whether it was taken. */
     private fun saved(ends: Ends.Value, given: Any?): Boolean {
         val owner = ends.item ?: return false
-        return holder().change(
+        val edited = item
+        val done = holder().change(
             Operation.EDIT,
             Change.Write(owner, ends.field.name, given),
         ) is Outcome.Done
+        // The list is in the order its type asks for, so a name or a date saved may move the item.
+        // The cursor follows it. Left on its row, it was on another item with the field still
+        // open, and the next thing typed went there.
+        if (done && edited != null) {
+            fresh()
+            items.indexOf(edited).takeIf { it >= 0 }?.let { chosen[tab] = it }
+        }
+        return done
     }
 
     /**
@@ -1123,7 +1132,9 @@ class Screen(
         // A mention is not a reference field, so it is asked before the field's own kind is.
         val mentions = mentionsOf(ends.field, ends.read, ends.item)
         if (mentions.isNotEmpty()) {
-            mentions.getOrNull(if (opened) chosenEntry else 0)?.let { open(it.id) }
+            // The cursor counts mentions only where the value is what is open. Inside an item it
+            // counts fields, and the field's first mention is the one meant.
+            mentions.getOrNull(if (opened && at is Ends.Value) chosenEntry else 0)?.let { open(it.id) }
             return
         }
         val naming = ends.field as? ReferenceDescription ?: return
@@ -1295,7 +1306,7 @@ class Screen(
             // The one place a key needs an answer rather than a label. What it is about is named,
             // since the cursor moved to whatever the list shows after it would be a poor thing to
             // guess from.
-            listOf("delete ${item?.let { set.idOf(it) }}?", "[del] delete", "[any key] keep")
+            listOf("delete ${item?.let { idOf(it) }}?", "[del] delete", "[any key] keep")
         } else if (editing != null) {
             // No quit: `q` is a letter being typed here. Ctrl-C still leaves and is not said,
             // being the one key nobody has to be told about. `TUI-6`.

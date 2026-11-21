@@ -165,6 +165,28 @@ class TypedFieldTest {
         assertTrue("[esc] cancel" in said, said)
         assertTrue("[q]" !in said, said)
     }
+
+    @Test
+    fun `a save that moves the item in its list takes the cursor with it`() {
+        // Regions are listed by name. Renamed past the others, this one goes to the end.
+        val (store, screen) = editable(
+            "region.json" to """{"a": {"name": "Anchor"}, "b": {"name": "Bay"}, "c": {"name": "Cove"}}""",
+        )
+        toTab(screen, "region")
+        toField(screen, "name")
+        edit(screen)
+        repeat("Anchor".length) { screen.press(Key.BACKSPACE) }
+        type(screen, "Zebra")
+        screen.press(Key.OPEN)
+        // Still on the item just renamed: typing again changes it, and not the one now in its row.
+        // One press, the field being open already.
+        screen.press(Key.OPEN)
+        assertEquals("Zebra", screen.typing)
+        type(screen, "!")
+        screen.press(Key.OPEN)
+        val saved = text(store, "region.json")
+        assertTrue("Zebra!" in saved && "Bay" in saved && "Cove" in saved, saved)
+    }
 }
 
 /** One entry of a list, which is edited by writing the whole list back. */
