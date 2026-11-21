@@ -146,7 +146,8 @@ class CachedFileStore(
             val path = line() ?: break
             val stamp = line() ?: break
             val length = line()?.toIntOrNull() ?: break
-            if (at + length > text.length) break
+            // A length no copy could have: below nought, or past the end however it is added up.
+            if (length < 0 || length > text.length - at) break
             found[path] = Copy(stamp, text.substring(at, at + length))
             at += length + 1
         }

@@ -116,4 +116,12 @@ class CachedFileStoreTest {
         store.writeText("person.json", "{}")
         assertEquals(emptyList(), store.wanting(), "what was written here is read back from memory")
     }
+
+    @Test
+    fun `a copy whose length no copy could have is no copy either`() {
+        for (length in listOf("-5", "2147483647")) {
+            copies.writeText("logbook.copy", "yemoja copy 1\ngear.json\n1/9\n$length\nshort")
+            assertEquals("""{"a": {}}""", store().readText("gear.json"), "a length no copy could have: $length")
+        }
+    }
 }
