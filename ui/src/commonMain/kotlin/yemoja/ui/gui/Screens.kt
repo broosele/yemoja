@@ -2457,7 +2457,9 @@ private fun Gear(set: ItemSet, chosen: Chosen?, kept: Kept, onChoose: (Chosen) -
             if (branch.key in closed) continue
             items(branch.held, key = { it.id }) { Entry(it, chosen, 1, took) }
             for (kind in branch.children) {
-                item(key = "branch:" + kind.key) {
+                // Keyed apart from a category too: a category typed as `a/b` beside a kind `b`
+                // under `a` would otherwise be one key twice, which a list refuses by throwing.
+                item(key = "kind:" + kind.key) {
                     BranchLine(
                         label = kind.label,
                         depth = 1,
