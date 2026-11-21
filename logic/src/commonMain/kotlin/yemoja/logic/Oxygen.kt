@@ -2,6 +2,7 @@ package yemoja.logic
 
 import kotlin.math.exp
 import kotlin.math.ln
+import kotlin.math.ceil
 import kotlin.math.pow
 
 /*
@@ -32,13 +33,28 @@ class OxygenClock private constructor(
      * This clock after [seconds] under water breathing oxygen whose partial pressure goes from
      * [from] to [to], in bar.
      *
-     * The pressure is taken as its average over the stretch, which is exact for a stop and close
-     * enough on an ascent, a minute of which spans a tenth of a bar. **Nothing is given back under
-     * water**: below the lowest limit the clock holds, and only [resting] moves it down. `LOGIC-38`.
+     * The pressure is taken as its average over a minute at most, which is exact for a stop and
+     * close enough on an ascent, a minute of which spans a tenth of a bar. A longer stretch whose
+     * pressure changes is taken a minute at a time: the limit shortens faster than the pressure
+     * rises, so one average over a slope of half an hour counted about a fifth too little.
+     * **Nothing is given back under water**: below the lowest limit the clock holds, and only
+     * [resting] moves it down. `LOGIC-38`.
      */
     fun breathing(from: Double, to: Double, seconds: Double): OxygenClock {
         require(seconds >= 0) { "seconds should be 0 or more, but was $seconds" }
         if (seconds == 0.0) return this
+        if (from != to && seconds > SECONDS_IN_MINUTE) {
+            val pieces = ceil(seconds / SECONDS_IN_MINUTE).toInt()
+            var clock = this
+            for (piece in 0..<pieces) {
+                clock = clock.breathing(
+                    from + (to - from) * piece / pieces,
+                    from + (to - from) * (piece + 1) / pieces,
+                    seconds / pieces,
+                )
+            }
+            return clock
+        }
         val minutes = seconds / SECONDS_IN_MINUTE
         val oxygen = (from + to) / 2
         val spent = limitFor(oxygen)?.let { percentCns + minutes / it * 100 } ?: percentCns

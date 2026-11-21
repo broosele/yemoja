@@ -73,12 +73,19 @@ class OxygenTest {
     }
 
     @Test
-    fun `a changing pressure is taken at its average`() {
-        val across = OxygenClock.CLEAR.breathing(0.6, 1.4, 10 * MINUTE)
-        val middle = steady(1.0, 10.0)
+    fun `a changing pressure is taken at its average, a minute at a time`() {
+        val minute = OxygenClock.CLEAR.breathing(0.9, 1.1, MINUTE)
+        near(steady(1.0, 1.0).percentCns, minute.percentCns)
+        near(steady(1.0, 1.0).otu, minute.otu)
 
-        near(middle.percentCns, across.percentCns)
-        near(middle.otu, across.otu)
+        // Ten minutes from 0.6 to 1.4 bar are ten stretches, each at its own middle. The limit
+        // shortens faster than the pressure rises, so that is more than ten minutes at 1.0.
+        val across = OxygenClock.CLEAR.breathing(0.6, 1.4, 10 * MINUTE)
+        var stepped = OxygenClock.CLEAR
+        for (at in 0..<10) stepped = stepped.breathing(0.6 + 0.08 * at, 0.68 + 0.08 * at, MINUTE)
+        near(stepped.percentCns, across.percentCns)
+        near(stepped.otu, across.otu)
+        assertTrue(across.percentCns > steady(1.0, 10.0).percentCns)
     }
 
     @Test
