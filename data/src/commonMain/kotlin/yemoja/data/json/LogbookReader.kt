@@ -83,20 +83,47 @@ object LogbookReader {
         store: FileStore,
         types: List<ItemDescription>,
         manifest: Manifest = manifest(store),
-    ): ItemSet {
-        val set = ItemSet(types, manifest.user)
-        for (description in types) {
-            val named = manifest.libraries[description.name].orEmpty()
-            for ((id, held) in itemsOf(store, description.name, named)) {
-                val item = ItemReader.read(description, held.members, set, held.units)
-                try {
-                    set.add(id, item)
-                } catch (refused: IllegalArgumentException) {
-                    throw LogbookFormatException("${description.name} $id: ${refused.message}")
-                }
+    ): ItemSet = ItemSet(types, manifest.user).also { fill(it, heldIn(store, types, manifest)) }
+
+    /**
+     * Reads the logbook in [store] again into [set], in place of everything [set] held.
+     *
+     * An item belongs to the set it was read into and asks that set for whatever it derives, so a
+     * logbook read again has to land in the set already in use. Items read into a second set and
+     * moved across would go on asking the second one, which nothing changes afterwards.
+     *
+     * **It lands whole or not at all.** Everything is read and tried before [set] is touched, so a
+     * file that will not read throws as [read] does and leaves [set] as it was.
+     */
+    fun readInto(set: ItemSet, store: FileStore, manifest: Manifest = manifest(store)) {
+        val held = heldIn(store, set.descriptions, manifest)
+        fill(ItemSet(set.descriptions, manifest.user), held)
+        for (description in set.descriptions) {
+            for (item in set.allOf(description)) set.idOf(item)?.let { set.remove(it) }
+        }
+        fill(set, held)
+        set.user = manifest.user
+    }
+
+    /** Everything the files hold, type by type, before any of it is made into an item. */
+    private fun heldIn(
+        store: FileStore,
+        types: List<ItemDescription>,
+        manifest: Manifest,
+    ): List<Triple<ItemDescription, String, Held>> = types.flatMap { description ->
+        val named = manifest.libraries[description.name].orEmpty()
+        itemsOf(store, description.name, named).map { (id, held) -> Triple(description, id, held) }
+    }
+
+    private fun fill(set: ItemSet, read: List<Triple<ItemDescription, String, Held>>) {
+        for ((description, id, held) in read) {
+            val item = ItemReader.read(description, held.members, set, held.units)
+            try {
+                set.add(id, item)
+            } catch (refused: IllegalArgumentException) {
+                throw LogbookFormatException("${description.name} $id: ${refused.message}")
             }
         }
-        return set
     }
 
     /**

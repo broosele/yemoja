@@ -78,4 +78,20 @@ class ReloadTest {
         universe.reload()
         assertNull(universe.user, "a manifest naming nobody the logbook holds names nobody")
     }
+
+    @Test
+    fun `an item read again belongs to the logbook, so what it derives follows later changes`() {
+        val (_, universe) = opened(
+            "dive/2026-06-01#0.json" to """{"dive_site": "@reef"}""",
+            "dive_site.json" to """{"reef": {"name": "Reef"}}""",
+        )
+        assertIs<Outcome.Done>(universe.reload())
+        val reef = universe.logbook["reef"]!!
+        assertTrue(reef.set === universe.logbook, "not the set it was read through")
+        assertIs<Outcome.Done>(
+            universe.change(Operation.EDIT, Change.Delete("2026-06-01#0")),
+        )
+        val dives = (reef.read("dives") as? Result.Usable)?.value as? Collection<*>
+        assertEquals(0, dives?.size, "the dive deleted since is no longer the site's")
+    }
 }

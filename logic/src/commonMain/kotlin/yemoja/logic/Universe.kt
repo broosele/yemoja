@@ -200,20 +200,13 @@ class Universe(
     fun reload(): Outcome {
         // Read afresh: whatever the store remembers of the files may be what changed. `JSON-28`.
         store.forget()
-        val (manifest, fresh) = try {
-            val manifest = LogbookReader.manifest(store)
-            manifest to LogbookReader.read(store, logbook.descriptions, manifest)
+        // Into the set already held: an item asks the set it was read into for what it derives.
+        val manifest = try {
+            LogbookReader.manifest(store).also { LogbookReader.readInto(logbook, store, it) }
         } catch (refused: RuntimeException) {
             return Outcome.Refused("the logbook could not be read again: ${refused.message}")
         }
         (store as? CachedFileStore)?.keep()
-        for (description in logbook.descriptions) {
-            for (item in logbook.allOf(description)) logbook.idOf(item)?.let { logbook.remove(it) }
-        }
-        for (description in fresh.descriptions) {
-            for (item in fresh.allOf(description)) fresh.idOf(item)?.let { logbook.add(it, item) }
-        }
-        logbook.user = manifest.user
         val named = manifest.user?.let { logbook[it.id] }
         user = if (named?.description == Types.PERSON) named else null
         revision += 1
