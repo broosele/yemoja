@@ -3199,9 +3199,11 @@ private fun ItemCard(
     val changer = LocalChanger.current
     val edition = changer.edition
     val editing = kept.editing == chosen.id
-    var refused by remember(chosen) { mutableStateOf<String?>(null) }
-    // Afresh for each opening of the form, so a form left by back leaves nothing behind.
-    val draft = remember(chosen, editing) { Draft() }
+    var refused by remember(chosen.id) { mutableStateOf<String?>(null) }
+    // Afresh for each opening of the form, so a form left by back leaves nothing behind. By the
+    // id and not the choice itself: a click on the row of the item being edited makes another
+    // choice of the same item, and everything typed went with the old one.
+    val draft = remember(chosen.id, editing) { Draft() }
     Surface(
         modifier = if (scrolls) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
