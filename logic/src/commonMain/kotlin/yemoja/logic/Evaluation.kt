@@ -554,7 +554,10 @@ private fun walked(
             // Once a crossing, as the ceiling is: a fast rise drawn as three segments is one.
             if (ascentRate != null) {
                 val rate = (before.metres - point.metres) / minutes
-                if (rate > ascentRate && !hurried) {
+                // Past the rate by more than arithmetic leaves over: twenty-one metres in
+                // eighty-four seconds is fifteen a minute, and divides out a hair above it.
+                val fast = rate > ascentRate * (1 + RATE_TOLERANCE)
+                if (fast && !hurried) {
                     findings += Finding(
                         before.second,
                         Severity.WARNING,
@@ -562,7 +565,7 @@ private fun walked(
                         "come up at most ${metres(ascentRate)}/min, not ${metres(rate)}/min",
                     )
                 }
-                hurried = rate > ascentRate
+                hurried = fast
             }
         }
         firstStop = firstStopAfter(tissues, firstStop, model, surface)
@@ -1705,6 +1708,9 @@ const val MOST_NARCOTIC_DEPTH = 50.0
  * anything shown, so that a depth turned into pressure and back is not judged by its rounding.
  */
 internal const val NARCOTIC_TOLERANCE = 1e-6
+
+/** How far past its rate an ascent may be worked out to be and still be at it, as a proportion. */
+private const val RATE_TOLERANCE = 1e-9
 
 private const val SECONDS_IN_MINUTE = 60.0
 

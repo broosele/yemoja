@@ -174,6 +174,16 @@ class EvaluationTest {
     }
 
     @Test
+    fun `an ascent at exactly its rate is not one past it`() {
+        // 21 / (84 / 60.0) is 15.000000000000002.
+        val run = """"ascent_rate": 15, "depth": [[0, 0], [120, 27], [600, 27], [684, 6], [900, 6], [924, 0]]"""
+        val findings = done(planned(run)).findings
+        assertTrue(findings.none { it.what == "Ascent rate violation" }, "$findings")
+        val fast = """"ascent_rate": 15, "depth": [[0, 0], [120, 27], [600, 27], [680, 6], [900, 6], [924, 0]]"""
+        assertTrue(done(planned(fast)).findings.any { it.what == "Ascent rate violation" })
+    }
+
+    @Test
     fun `a gas with less nitrogen in it loads less`() {
         val air = done(planned(DEEP)).surfacing
         val nitrox = done(
