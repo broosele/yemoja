@@ -202,7 +202,7 @@ Where ids are carried, an incoming item is met in one of three ways:
 |---|---|---|
 | **Nothing** | no item answers to its id | added under the id it came with |
 | **The same** | an item of its own type under its own id | each field it holds is written onto that item |
-| **Something else** | its id is taken by another type | nothing; it cannot go in |
+| **Something else** | its id is taken by another type | nothing; it cannot go in, and it stays in the review |
 
 **The id comes across rather than being minted.** An id is what matches an item between
 two logbooks and it is what the references in the same import point at: mint a new one
@@ -220,7 +220,19 @@ narrower still: its own profile, and only the dive fields left empty, `RECON-7`.
 **Something else** is rare and real: two logbooks can each mint `north_sea`, one for a
 region and one for a person. Nothing is written for one, since giving it another id would
 break every reference to it in the same import, and rewriting those is the work a
-matching rule does rather than something applying should improvise.
+matching rule does rather than something applying should improvise. It is left staged
+rather than dropped, taking it in alone is refused with the reason, and a front end says
+how many were left out.
+
+**Where ids are minted, a reference follows the item it names.** A source with minted ids
+can bring a site called `blue_hole` into a logbook that has another: the site lands as
+`blue_hole#1`, and the dive that arrived with it is pointed there in the same change, as
+is whatever is still staged where items are taken in one at a time. An item taken in onto
+one already held is followed the same way.
+
+**Starting an import empties the folder first.** A review put down is still staged, and no
+front end takes one up again; read back with the next source's items it would be matched
+by that source's rule, so a stranger's `2024-06-15#0` met the user's own as the same dive.
 
 ### What is built
 

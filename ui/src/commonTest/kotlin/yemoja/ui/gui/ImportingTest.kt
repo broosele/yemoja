@@ -109,6 +109,24 @@ class ImportingTest {
         val one = summaryOf(listOf(Counted("Person", "People", 1, 0)))!!
         assertTrue("1 person." in one, "one of them is a person rather than a people: $one")
     }
+
+    @Test
+    fun `the closing word counts what was new, and says what was left out`() {
+        val into = logbook(
+            "dive_site.json" to """{"blue": {"name": "Blue Hole"}}""",
+            "region.json" to """{"north_sea": {"name": "North Sea"}}""",
+        )
+        staged(
+            into,
+            Matching.BY_ID,
+            "dive_site.json" to """{"blue": {"name": "Blue Hole"}, "quarry": {"name": "The Quarry"}}""",
+            "person.json" to """{"north_sea": {"first_name": "Tom"}}""",
+        )
+        assertEquals(
+            "1 item was added to your logbook. 1 item was left out, because its id names something else here.",
+            afterDeciding(into, Taken(0, null)).said,
+        )
+    }
 }
 
 /*

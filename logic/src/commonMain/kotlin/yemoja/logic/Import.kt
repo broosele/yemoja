@@ -108,10 +108,26 @@ class Import private constructor(
      * review as it was and the reason can be shown against an item still on the screen.
      */
     fun insert(id: String, onto: String? = null): Outcome {
-        val done = into.change(Operation.IMPORT, *changesFor(listOf(id), onto).toTypedArray())
-        if (done is Outcome.Done) drop(listOf(id))
+        if (onto == null && meeting(id) == Meeting.SOMETHING_ELSE) {
+            val taken = into.logbook[id]?.description?.name
+            return Outcome.Refused("$id is a $taken in this logbook already, so nothing else can be taken in under it")
+        }
+        val landing = LinkedHashMap<String, String>()
+        val done = into.change(Operation.IMPORT, *changesFor(listOf(id), onto, landing).toTypedArray())
+        if (done is Outcome.Done) {
+            drop(listOf(id))
+            repoint(landing)
+        }
         return done
     }
+
+    /**
+     * The staged items whose id is taken by something of another type, which cannot go in.
+     *
+     * They stay staged when the rest is applied, so a review can say what was left behind.
+     */
+    val leftOut: List<String>
+        get() = incoming.mapNotNull { staged.logbook.idOf(it) }.filter { meeting(it) == Meeting.SOMETHING_ELSE }
 
     /**
      * Whether taking [id] in is a question rather than a fact.
@@ -213,13 +229,62 @@ class Import private constructor(
         val ids = staged.logbook.descriptions
             .flatMap { staged.logbook.allOf(it) }
             .mapNotNull { staged.logbook.idOf(it) }
-        val done = into.change(Operation.IMPORT, *changesFor(ids).toTypedArray())
-        if (done is Outcome.Done) drop(ids)
+        // Asked before anything lands. What cannot go in is not taken out of the review either.
+        val going = ids.filter { meeting(it) != Meeting.SOMETHING_ELSE }
+        val done = into.change(Operation.IMPORT, *changesFor(going).toTypedArray())
+        if (done is Outcome.Done) drop(going)
         return done
     }
 
-    /** What putting the items called [ids] into the logbook comes to. */
-    private fun changesFor(ids: List<String>, onto: String? = null): List<Change> {
+    /**
+     * What putting the items called [ids] into the logbook comes to.
+     *
+     * [landing] is filled with each id that lands under another: one minted afresh because its
+     * name was taken, and one taken in onto an item already held. What the same change writes is
+     * pointed at where each went, so a dive arriving with its site still names that site and not
+     * whatever the logbook already had under the site's old id.
+     */
+    private fun changesFor(
+        ids: List<String>,
+        onto: String? = null,
+        landing: MutableMap<String, String> = LinkedHashMap(),
+    ): List<Change> {
+        val made = madeFor(ids, onto, landing)
+        if (landing.isEmpty()) return made
+        return made.map { change ->
+            when (change) {
+                is Change.Add -> Change.Add(
+                    change.description,
+                    change.fields.mapValues { (_, given) -> (given as? Stored)?.let { repointed(it, landing) } ?: given },
+                    change.id,
+                )
+
+                is Change.Write -> Change.Write(
+                    change.item,
+                    change.field,
+                    (change.given as? Stored)?.let { repointed(it, landing) } ?: change.given,
+                )
+
+                else -> change
+            }
+        }
+    }
+
+    /** Points whatever is still staged at where the ids in [landing] went. */
+    private fun repoint(landing: Map<String, String>) {
+        if (landing.isEmpty()) return
+        val writes = ArrayList<Change>()
+        for (item in incoming) {
+            for ((field, held) in ItemWriter.write(item, Units.DEFAULT).members) {
+                if (item.description[field] == null) continue
+                val pointed = repointed(held, landing)
+                if (pointed != held) writes += Change.Write(item, field, pointed)
+            }
+        }
+        if (writes.isNotEmpty()) staged.change(Operation.EDIT, *writes.toTypedArray())
+    }
+
+    private fun madeFor(ids: List<String>, onto: String?, landing: MutableMap<String, String>): List<Change> {
         val changes = ArrayList<Change>()
         for (id in ids) {
             val item = staged.logbook[id] ?: continue
@@ -229,6 +294,7 @@ class Import private constructor(
             val chosen = onto?.let { into.logbook[it] }?.takeIf { it.description == description }
             if (chosen != null) {
                 changes += writesOnto(chosen, held)
+                if (onto != id) landing[id] = onto
                 continue
             }
             when (meeting(id)) {
@@ -236,7 +302,11 @@ class Import private constructor(
                 // matched: under `BY_ID` a taken id is a match rather than a clash.
                 // An item staged under the name it had nothing to be named after is given the id
                 // its own fields propose, a review having filled in what the source could not.
-                Meeting.NOTHING -> changes += Change.Add(description, held, freeIn(proposedFor(item, id), changes))
+                Meeting.NOTHING -> {
+                    val free = freeIn(proposedFor(item, id), changes)
+                    if (free != id) landing[id] = free
+                    changes += Change.Add(description, held, free)
+                }
                 Meeting.THE_SAME -> {
                     val there = into.logbook[id] ?: continue
                     changes += writesOnto(there, held)
@@ -268,9 +338,7 @@ class Import private constructor(
     /**
      * The first name free from [id], counting what [going] is already adding.
      *
-     * **A reference to a renamed item is not followed.** Nothing read from a source with minted
-     * ids points at anything else read from it yet, so there is nothing to follow; a source that
-     * did would need this to rewrite what names it, and that is not built.
+     * A reference to an item that lands under another id is pointed at it. See [changesFor].
      */
     private fun proposedFor(item: Item, id: String): String =
         if (id.removeSuffix(indexIn(id)) != unknownOf(item)) id
@@ -314,6 +382,17 @@ class Import private constructor(
             val of = byType.values.sumOf { it.size }
             var done = 0
             told(done, of)
+            // A review put down and never taken up is still in the folder. Left there it would be
+            // read back with these, and matched by this source's rule rather than its own.
+            for (description in incoming.descriptions) {
+                val type = description.name
+                if (staging.isFile("$type.json")) staging.delete("$type.json")
+                if (staging.isFolder(type)) {
+                    for (name in staging.namesIn(type)) {
+                        if (staging.isFile("$type/$name")) staging.delete("$type/$name")
+                    }
+                }
+            }
             for ((description, items) in byType) {
                 // A file an item: each is taken out of the folder as it is decided, and taking
                 // one out of a shared file writes the rest of it back.
@@ -359,6 +438,17 @@ class Import private constructor(
 
         private const val MATCHING = "matching"
     }
+}
+
+/** [stored] with each reference to an id in [landing] naming where that id went instead. */
+internal fun repointed(stored: Stored, landing: Map<String, String>): Stored = when (stored) {
+    is Stored.Leaf -> {
+        val named = (stored.value as? String)?.takeIf { it.startsWith("@") }?.let { landing[it.substring(1)] }
+        if (named == null) stored else Stored.Leaf("@$named")
+    }
+
+    is Stored.Elements -> Stored.Elements(stored.elements.map { repointed(it, landing) })
+    is Stored.Members -> Stored.Members(stored.members.mapValues { (_, value) -> repointed(value, landing) })
 }
 
 /**

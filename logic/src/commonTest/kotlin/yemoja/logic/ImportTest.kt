@@ -172,6 +172,75 @@ class AppliedImportTest {
     }
 
     @Test
+    fun `what cannot go in stays in the review, and taking it in alone says why`() {
+        val (_, into) = logbook("region.json" to """{"north_sea": {"name": "Mine"}}""")
+        val (_, import) = staged(
+            arrayOf(
+                "person.json" to """{"north_sea": {"first_name": "Tom"}}""",
+                "region.json" to """{"baltic": {"name": "Baltic"}}""",
+            ),
+            into,
+        )
+        assertEquals(listOf("north_sea"), import.leftOut)
+        assertIs<Outcome.Done>(import.apply())
+        assertEquals("Baltic", nameOf(into, "baltic"))
+        assertEquals(listOf("north_sea"), import.incoming.map { import.staged.logbook.idOf(it) }, "not dropped unsaid")
+        val refused = assertIs<Outcome.Refused>(import.insert("north_sea"))
+        assertEquals(
+            "north_sea is a region in this logbook already, so nothing else can be taken in under it",
+            refused.reason,
+        )
+    }
+
+    @Test
+    fun `a review left behind is not read back with the next import`() {
+        val (_, into) = logbook("region.json" to "{}")
+        val staging = MemoryFileStore(emptyMap())
+        Import.begin(arriving("region.json" to """{"a": {"name": "A"}}"""), staging, into, Matching.NONE)
+        val next = Import.begin(arriving("region.json" to """{"b": {"name": "B"}}"""), staging, into)
+        assertEquals(listOf("b"), next.incoming.map { next.staged.logbook.idOf(it) })
+    }
+
+    @Test
+    fun `a dive arriving with its site still names it where the site's id was taken`() {
+        val (store, into) = logbook("dive_site.json" to """{"blue_hole": {"name": "Mine"}}""")
+        val staging = MemoryFileStore(emptyMap())
+        val import = Import.begin(
+            arriving(
+                "dive_site.json" to """{"blue_hole": {"name": "Theirs"}}""",
+                "dive/2024-06-15#0.json" to """{"dive_site": "@blue_hole", "buddies": ["@blue_hole"]}""",
+            ),
+            staging,
+            into,
+            Matching.NONE,
+        )
+        assertIs<Outcome.Done>(import.apply())
+        assertEquals("Mine", nameOf(into, "blue_hole"))
+        assertEquals("Theirs", nameOf(into, "blue_hole#1"))
+        val dive = store.readText(if (store.isFile("dive.json")) "dive.json" else "dive/2024-06-15#0.json")
+        assertTrue("\"dive_site\": \"@blue_hole#1\"" in dive, dive)
+        assertTrue("\"@blue_hole\"" !in dive, "a reference inside a list follows too: $dive")
+    }
+
+    @Test
+    fun `taken in one at a time, what is still staged is pointed at where the first went`() {
+        val (_, into) = logbook("dive_site.json" to """{"blue_hole": {"name": "Mine"}}""")
+        val staging = MemoryFileStore(emptyMap())
+        val import = Import.begin(
+            arriving(
+                "dive_site.json" to """{"blue_hole": {"name": "Theirs"}}""",
+                "dive/2024-06-15#0.json" to """{"dive_site": "@blue_hole"}""",
+            ),
+            staging,
+            into,
+            Matching.NONE,
+        )
+        assertEquals(listOf("blue_hole#1"), assertIs<Outcome.Done>(import.insert("blue_hole")).added)
+        val staged = staging.readText("dive/2024-06-15#0.json")
+        assertTrue("@blue_hole#1" in staged, staged)
+    }
+
+    @Test
     fun `applying twice does nothing the second time`() {
         // What was added answers to its id afterwards, so it is met as the same item.
         val (_, into) = logbook("region.json" to "{}")

@@ -94,9 +94,17 @@ internal fun afterDeciding(universe: Universe, taken: Taken): Decided {
     if (taken.refusal != null || arrived > 0) {
         return Decided(arrived, taken.refusal ?: takenSaid(taken.many))
     }
+    val left = import.leftOut.size
     val rest = theRest(import)
     universe.stopImporting()
-    return Decided(0, rest.refusal ?: takenSaid(taken.many + rest.many))
+    return Decided(0, rest.refusal ?: (takenSaid(taken.many + rest.many) + leftSaid(left)))
+}
+
+/** What to add about items whose id is taken by something of another type, `RECON-6`. */
+internal fun leftSaid(many: Int): String = when (many) {
+    0 -> ""
+    1 -> " 1 item was left out, because its id names something else here."
+    else -> " $many items were left out, because their ids name something else here."
 }
 
 internal fun takenSaid(many: Int): String = when (many) {
@@ -112,10 +120,11 @@ internal fun takenSaid(many: Int): String = when (many) {
  * id it came with or is new, so there is nothing to ask and nothing to choose. `RECON-6`.
  */
 private fun theRest(import: Import): Taken {
-    val many = import.incoming.size
-    if (many == 0) return Taken(0, null)
+    if (import.incoming.isEmpty()) return Taken(0, null)
     return when (val done = import.apply()) {
         is Outcome.Refused -> Taken(0, done.reason)
-        is Outcome.Done -> Taken(many, null)
+        // What was new, and not what was written onto an item already held: a logbook imported
+        // onto itself adds nothing.
+        is Outcome.Done -> Taken(done.added.size, null)
     }
 }
