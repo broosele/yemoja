@@ -57,6 +57,16 @@ class ChangedItemTest {
     }
 
     @Test
+    fun `a number past what a whole one holds is still written back`() {
+        // 1e30 in a file is a number, however unlikely a height. Saving it threw.
+        val box = postbox("height" to 1e30)
+        assertEquals(Stored.Leaf(1e30), ItemWriter.write(box, Units.DEFAULT).members["height"])
+        val tall = postbox("height" to 1e305)
+        assertEquals(Stored.Leaf(1e305), ItemWriter.write(tall, Units.DEFAULT).members["height"])
+        assertEquals(Stored.Leaf(12L), ItemWriter.write(postbox("height" to 12.0), Units.DEFAULT).members["height"])
+    }
+
+    @Test
     fun `a value is judged by its field, not taken as it comes`() {
         // `DATA-66`: a form goes through the same door a file does, and is trusted no further.
         val item = postbox()

@@ -229,6 +229,8 @@ private fun written(value: Double, decimals: Int): String {
     // Away from nought on a half, as a person rounds: `round` goes to the even digit, which made
     // 0.0025 into 0.002 and 0.0035 into 0.004.
     val scaled = value * scale
+    // Too large to scale has no digits after the point to round away.
+    if (!scaled.isFinite()) return plain(value.toString())
     val whole = if (scaled < 0) -floor(-scaled + 0.5) else floor(scaled + 0.5)
     return plain((whole / scale).toString())
 }

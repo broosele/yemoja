@@ -128,10 +128,11 @@ object ItemWriter {
         return when (field.valueType) {
             Boolean::class -> Stored.Leaf(value as Boolean)
             Int::class -> Stored.Leaf(written.toLong())
-            // A whole one is written whole, `DATA-88`, so the point is what tells them apart.
+            // A whole one is written whole, `DATA-88`, so the point is what tells them apart. One
+            // past what a Long holds is still a number, and is written as the Double it is.
             Double::class ->
                 if ('.' in written) Stored.Leaf(written.toDouble())
-                else Stored.Leaf(written.toLong())
+                else Stored.Leaf(written.toLongOrNull() ?: written.toDouble())
 
             else -> Stored.Leaf(written)
         }
