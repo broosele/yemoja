@@ -150,8 +150,16 @@ data class Recording(
  */
 interface DiveComputer {
 
-    /** What to call it, which is what a downloaded profile is filed under. */
+    /** What to call it where a list of devices shows it, which may say how it is connected. */
     val name: String
+
+    /**
+     * The make and model alone, which is what a downloaded profile is filed under.
+     *
+     * [name] where a device has nothing more to say. A logbook's recordings are found again by
+     * this, so a name carrying *over Bluetooth* or a serial port never matched one. `LOGIC-23`.
+     */
+    val model: String get() = name
 
     /**
      * Every dive it holds, oldest first, read as the sequence is walked.

@@ -75,7 +75,7 @@ class DeviceRead internal constructor(
         val session = object : Session {
             override fun resume(serial: String?): String? {
                 if (serial != null) this@DeviceRead.serial = serial
-                return Download.after(marks, computer.name, serial)
+                return Download.after(marks, computer.model, serial)
             }
 
             override fun accessCode(name: String): ByteArray? = bytesOf(codeAdvertising(name))

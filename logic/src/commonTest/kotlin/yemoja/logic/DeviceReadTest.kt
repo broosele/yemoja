@@ -156,6 +156,22 @@ class DeviceReadTest {
         )
         assertIs<Outcome.Refused>(universe.arrive(read), "nothing left to offer")
     }
+
+    @Test
+    fun `a device that never says its serial is found again by its model, however it is connected`() {
+        // The list shows how it is connected; the recordings are filed under the model alone.
+        var resumedFrom: String? = "not asked"
+        val device = object : DiveComputer {
+            override val name: String = "Reef over Bluetooth"
+            override val model: String = "Reef"
+            override fun recordings(session: Session): Sequence<Recording> {
+                resumedFrom = session.resume(null)
+                return emptySequence()
+            }
+        }
+        universe().readerOf(device).run()
+        assertEquals("aa", resumedFrom)
+    }
 }
 
 /** How many dives [import] holds for review. */

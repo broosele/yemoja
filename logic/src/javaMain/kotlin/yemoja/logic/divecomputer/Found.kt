@@ -186,6 +186,14 @@ internal class Attached(
     private val open: (Session) -> Pointer?,
 ) : DiveComputer {
 
+    // The model's own name and not the transport it came by: one computer read over two is one
+    // computer. `LOGIC-23`.
+    override val model: String =
+        listOfNotNull(
+            library.dc_descriptor_get_vendor(descriptor),
+            library.dc_descriptor_get_product(descriptor),
+        ).joinToString(" ")
+
     override fun recordings(session: Session): Sequence<Recording> {
         Heard.clear()
         // A read that failed is said to have failed. Reported as reading nothing, it read as
@@ -195,7 +203,12 @@ internal class Attached(
         val opened = library.dc_device_open(device, context, descriptor, stream)
         if (opened != Libdivecomputer.SUCCESS) {
             library.dc_iostream_close(stream)
-            if (session.cancelled || opened == Libdivecomputer.CANCELLED) return emptySequence()
+            if (session.cancelled) return emptySequence()
+            // Cancelled by nobody is a code asked for and not given. Read as nothing, it said
+            // every dive was in the logbook already.
+            if (opened == Libdivecomputer.CANCELLED) {
+                throw ReadFailed("it asked for its code and none was given${Heard.said()}")
+            }
             throw ReadFailed("it would not open: ${statusSaid(opened)}${Heard.said()}")
         }
         // Where the last download got to, so the device reports only what came after. `DATA-90`.
@@ -223,16 +236,15 @@ internal class Attached(
         library.dc_device_set_cancel(device.value, cancel, null)
         val held = ArrayList<Recording>()
         var unreadable = 0
-        // The model's own name for the recording to be filed under, not the transport it came by:
-        // one computer read over two is one computer. `LOGIC-23`.
-        val model = listOfNotNull(
-            library.dc_descriptor_get_vendor(descriptor),
-            library.dc_descriptor_get_product(descriptor),
-        ).joinToString(" ")
         val callback = Libdivecomputer.DiveCallback { data, size, fingerprint, fsize, _ ->
-            val known = hexOf(fingerprint, fsize)
-            recordingOf(library, device.value, data, size, model, serial, known)?.let { held += it }
-                ?: unreadable++
+            // Nothing is thrown out of here. Thrown, it goes back to the library as nought, which
+            // is how a callback says stop: every older dive was dropped and nothing was said.
+            val read = try {
+                recordingOf(library, device.value, data, size, model, serial, hexOf(fingerprint, fsize))
+            } catch (unreadableDive: Exception) {
+                null
+            }
+            if (read == null) unreadable++ else held += read
             // Non-zero carries on; a download that stopped at the first dive would be a download
             // of one dive.
             1
@@ -373,6 +385,13 @@ private fun recordingOf(
     }
 }
 
+/** What [make] makes, or nothing where what it was given is not a date or a time. */
+private fun <T> made(make: () -> T): T? = try {
+    make()
+} catch (refused: IllegalArgumentException) {
+    null
+}
+
 /** What one parser says, as a recording. */
 private fun readingOf(
     library: Libdivecomputer,
@@ -391,8 +410,10 @@ private fun readingOf(
         computer = name,
         serial = serial,
         fingerprints = listOfNotNull(fingerprint),
-        began = if (when_) Date(clock.year, clock.month, clock.day) else null,
-        at = if (when_) Time(clock.hour, clock.minute, clock.second) else null,
+        // A clock that was never set says month nought. The dive is kept without a day rather than
+        // lost for one.
+        began = if (when_) made { Date(clock.year, clock.month, clock.day) } else null,
+        at = if (when_) made { Time(clock.hour, clock.minute, clock.second) } else null,
         offset = clock.timezone.takeIf { when_ && it != CDateTime.NONE },
         duration = wholeOf(library, parser, Field.DIVETIME)?.toDouble(),
         maxDepth = realOf(library, parser, Field.MAXDEPTH),
