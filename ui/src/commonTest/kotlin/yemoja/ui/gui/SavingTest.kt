@@ -371,6 +371,23 @@ class SavingRoundTripTest {
         assertEquals("30", back.segments.first().depth, "and the run is the new one")
         assertEquals(1, profilesOf(logbook.logbook[id]!!).size)
     }
+
+    @Test
+    fun `a plan saved over itself no longer follows a dive the planner was told to stop following`() {
+        val fields = fieldsOf(shaping(Segment("30"), Segment("30", duration = "20")))
+        val logbook = emptyLogbook()
+        val following = fields + ("previous_profile" to Stored.Leaf("@other#0*p1"))
+        val made = assertIs<Outcome.Done>(
+            logbook.change(Operation.EDIT, *newDiveOf("Plan_A", following).toTypedArray()),
+        )
+        val held = logbook.logbook[made.added.single()]!!
+        assertIs<Result.Usable<*>>(profilesOf(held).getValue("Plan_A").read("previous_profile"))
+        assertIs<Outcome.Done>(logbook.change(Operation.EDIT, *onDiveOf(held, "Plan_A", fields).toTypedArray()))
+        assertIs<Result.Absent>(
+            profilesOf(held).getValue("Plan_A").read("previous_profile"),
+            "what the planner no longer sets is gone",
+        )
+    }
 }
 
 class OpeningTest {

@@ -277,6 +277,9 @@ internal fun plansIn(universe: Universe): List<Pair<Bound.Editing, String>> =
             .map { (key, _) -> Bound.Editing(id, key) to "$id: ${prettyOf(key)}" }
     }.sortedByDescending { it.second }
 
+/** The fields nobody writes on a plan but the planner, and which it leaves out where they are not set. */
+private val PLANNERS_OWN: Set<String> = setOf("previous_profile", "stress_factor", "problem_solving_time", "lost_gas")
+
 /** The changes that make a new dive holding only the plan [fields], under [key]. */
 internal fun newDiveOf(key: String, fields: Map<String, Stored>, dive: Map<String, Stored> = emptyMap()): List<Change> =
     listOf(
@@ -291,7 +294,7 @@ internal fun newDiveOf(key: String, fields: Map<String, Stored>, dive: Map<Strin
 
 /**
  * The changes that put the plan [fields] on [dive] under [key]: a new profile where there is none
- * under it, or over the one there, keeping whatever else was written on it.
+ * under it, or over the one there, keeping whatever else was written on it by hand.
  *
  * A dive with no profile before takes the plan as its primary one, as a new dive does; one with a
  * recording keeps the recording.
@@ -303,7 +306,11 @@ internal fun onDiveOf(
     diveFields: Map<String, Stored> = emptyMap(),
 ): List<Change> {
     val written = writtenEntriesOf(dive, PROFILES)
-    val kept = (written[key] as? Stored.Members)?.members.orEmpty()
+    val held = (written[key] as? Stored.Members)?.members.orEmpty()
+    // What only the planner writes, and writes only where it is set, goes with a plan saved whole.
+    // Kept, a plan no longer set to follow a dive still followed it, and was worked out on what
+    // that dive left in the tissues while the planner showed it starting clean.
+    val kept = if ("planned" in fields) held - PLANNERS_OWN else held
     written[key] = Stored.Members(kept + fields)
     val changes = mutableListOf<Change>(Change.Write(dive, PROFILES, Stored.Members(written)))
     if (written.size == 1) changes += Change.Write(dive, "primary_profile", Stored.Leaf("*$key"))
