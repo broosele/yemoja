@@ -156,6 +156,10 @@ class Hosted(
         } catch (waited: TimeoutCancellationException) {
             close()
             throw failedBy(IllegalStateException(silentOf()))
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            // Stopped by whoever started it, which is not a failure to report as one.
+            close()
+            throw cancelled
         } catch (refused: Exception) {
             close()
             throw failedBy(refused)
@@ -403,10 +407,13 @@ private class Refusing(
             refused += called
             return RequestPermissionResponse(RequestPermissionOutcome.Cancelled)
         }
-        // Standing where it is offered: what is allowed here is allowed for the conversation,
-        // and one that asks about eight hundred dives would otherwise ask four hundred times.
-        val allowed = permissions.firstOrNull { it.kind == PermissionOptionKind.ALLOW_ALWAYS }
-            ?: permissions.firstOrNull { it.kind == PermissionOptionKind.ALLOW_ONCE }
+        // Standing where it is offered, for the tools served here: one that asks about eight
+        // hundred dives would otherwise ask four hundred times. The agent's own file and fetch
+        // tools are allowed this once. Allowed standing, an agent stops asking, and a box unticked
+        // afterwards or a path outside the logbook would never be put to this again. `API-5`.
+        val once = permissions.firstOrNull { it.kind == PermissionOptionKind.ALLOW_ONCE }
+        val standing = permissions.firstOrNull { it.kind == PermissionOptionKind.ALLOW_ALWAYS }
+        val allowed = (if (ours(called)) standing ?: once else once)
             ?: return RequestPermissionResponse(RequestPermissionOutcome.Cancelled)
         return RequestPermissionResponse(RequestPermissionOutcome.Selected(allowed.optionId))
     }
@@ -424,8 +431,9 @@ private class Refusing(
             throw NotImplementedError(NOT_FOR_AGENTS)
         }
         val lines = java.io.File(path).readLines()
-        val from = line?.toInt()?.minus(1)?.coerceIn(0, lines.size) ?: 0
-        val upTo = limit?.toInt()?.let { (from + it).coerceAtMost(lines.size) } ?: lines.size
+        // As Longs: both arrive unsigned, and one past what an Int holds went negative.
+        val from = (line?.toLong()?.minus(1) ?: 0L).coerceIn(0L, lines.size.toLong()).toInt()
+        val upTo = limit?.toLong()?.let { (from + it).coerceAtMost(lines.size.toLong()).toInt() } ?: lines.size
         return ReadTextFileResponse(lines.subList(from, upTo).joinToString("\n"))
     }
 
@@ -452,8 +460,14 @@ private class Refusing(
  * and for the same reason: what is in it is not part of the logbook and must not be read as
  * though it were.
  */
-private fun workingBeside(folder: String): java.io.File =
-    java.io.File(folder.trimEnd('/', '\\') + BESIDE).also { it.mkdirs() }
+private fun workingBeside(folder: String): java.io.File {
+    val trimmed = folder.trimEnd('/', '\\')
+    // A logbook at the root of a drive has nothing to be beside. `D:` with a name after it is a
+    // path relative to wherever the process happens to be on that drive, so the folder goes inside.
+    val atRoot = trimmed.isEmpty() || trimmed.endsWith(":")
+    val beside = if (atRoot) java.io.File(folder, BESIDE) else java.io.File(trimmed + BESIDE)
+    return beside.also { it.mkdirs() }
+}
 
 /** What an agent's own folder is called, beside the logbook. */
 private const val BESIDE = ".agent"
