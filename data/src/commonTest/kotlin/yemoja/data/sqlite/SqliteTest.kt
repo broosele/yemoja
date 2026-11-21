@@ -118,4 +118,44 @@ class SqliteTest {
         val refused = assertFailsWith<SqliteFormatException> { SqliteFile(cut).rows("lines") }
         assertTrue("page" in refused.message!!, refused.message)
     }
+
+    @Test
+    fun `a file damaged anywhere is refused as damaged, and nothing else is thrown`() {
+        @OptIn(ExperimentalEncodingApi::class)
+        val whole = Base64.decode(FIXTURE)
+        // The same damage every run: one byte overwritten at a time, across the whole file.
+        var seed = 12345
+        repeat(4000) {
+            seed = seed * 1103515245 + 12345
+            val at = (seed ushr 8) % whole.size
+            seed = seed * 1103515245 + 12345
+            val damaged = whole.copyOf().also { it[at] = (seed ushr 16).toByte() }
+            try {
+                val file = SqliteFile(damaged)
+                for (table in file.tables) {
+                    try {
+                        file.rows(table)
+                    } catch (refused: SqliteFormatException) {
+                        // Said as a damaged file, which is the whole of what is asked.
+                    }
+                }
+            } catch (refused: SqliteFormatException) {
+                // As above.
+            }
+        }
+    }
+
+    @Test
+    fun `the column that is the row's id is known however its key is declared`() {
+        fun alias(sql: String): Int? = columnsOf(sql).second
+        assertEquals(0, alias("CREATE TABLE t (ID INTEGER PRIMARY KEY, a TEXT)"))
+        assertEquals(0, alias("CREATE TABLE t (ID INTEGER NOT NULL PRIMARY KEY, a TEXT)"))
+        assertEquals(1, alias("CREATE TABLE t (a TEXT, \"ID\" INTEGER CONSTRAINT pk PRIMARY KEY AUTOINCREMENT)"))
+        assertEquals(0, alias("CREATE TABLE t (ID INTEGER, a TEXT, PRIMARY KEY (ID))"))
+        assertEquals(0, alias("CREATE TABLE t (ID INTEGER, a TEXT, CONSTRAINT pk PRIMARY KEY (\"ID\" ASC))"))
+        assertNull(alias("CREATE TABLE t (ID INT PRIMARY KEY, a TEXT)"), "INT is not INTEGER to SQLite here")
+        assertNull(alias("CREATE TABLE t (ID INTEGER PRIMARY KEY DESC, a TEXT)"))
+        assertNull(alias("CREATE TABLE t (ID INTEGER, a TEXT, PRIMARY KEY (ID, a))"))
+        assertNull(alias("CREATE TABLE t (ID INTEGER, a TEXT, PRIMARY KEY (a))"))
+    }
 }

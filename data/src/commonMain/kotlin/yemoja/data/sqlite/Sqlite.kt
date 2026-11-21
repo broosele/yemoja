@@ -50,7 +50,7 @@ class SqliteFile(private val bytes: ByteArray) {
             throw SqliteFormatException("text should be UTF-8, but the file says encoding $encoding")
         }
         val tables = LinkedHashMap<String, Table>()
-        for (row in rowsOf(1)) {
+        for (row in read { rowsOf(1) }) {
             val values = row.second
             if (values.getOrNull(0) != "table") continue
             val name = values.getOrNull(1) as? String ?: continue
@@ -85,12 +85,26 @@ class SqliteFile(private val bytes: ByteArray) {
     fun rows(table: String): List<Map<String, Any?>>? {
         val held = schema[table] ?: return null
         if (held.root == 0) throw SqliteFormatException("$table is a table WITHOUT ROWID, which this reader does not read")
-        return rowsOf(held.root).map { (id, values) ->
+        return read { rowsOf(held.root) }.map { (id, values) ->
             held.columns.withIndex().associate { (at, column) ->
                 // The column that is the row's id is stored as nothing, the id standing in for it.
                 column to if (at == held.alias) id else values.getOrNull(at)
             }
         }
+    }
+
+    /**
+     * What [walk] reads, with anything a damaged file makes it throw said as a damaged file.
+     *
+     * A pointer, a length or a size in a file cut short or overwritten can name anywhere. Each is
+     * a fault in the file and not in the code, and a caller catches [SqliteFormatException] alone.
+     */
+    private fun <T> read(walk: () -> T): T = try {
+        walk()
+    } catch (refused: SqliteFormatException) {
+        throw refused
+    } catch (damaged: RuntimeException) {
+        throw SqliteFormatException("the file is damaged: a row or a page in it points outside itself")
     }
 
     // --- The tree a table is kept in.
@@ -131,6 +145,9 @@ class SqliteFile(private val bytes: ByteArray) {
     private fun leafCell(at: Int): Pair<Long, List<Any?>> {
         val (size, afterSize) = varint(at)
         val (id, afterId) = varint(afterSize)
+        if (size < 0 || size > bytes.size) {
+            throw SqliteFormatException("a row should fit the file, which holds ${bytes.size} bytes, but says it is $size long")
+        }
         val payload = size.toInt()
         // How much of the payload sits in the cell, the rest running on through overflow pages.
         val most = usable - 35
@@ -255,20 +272,33 @@ private fun signed(bytes: ByteArray, at: Int, length: Int): Long {
  *
  * Only the names are taken. A constraint written as an entry of its own, `PRIMARY KEY (a, b)`, is
  * not a column. A column declared `INTEGER PRIMARY KEY` is the row's id under another name, and
- * SQLite stores nothing for it in the row.
+ * SQLite stores nothing for it in the row. So is one whose type is exactly `INTEGER` with the key
+ * declared later in its entry, or as a constraint of the table naming that column alone.
  */
-private fun columnsOf(sql: String): Pair<List<String>, Int?> {
+internal fun columnsOf(sql: String): Pair<List<String>, Int?> {
     val open = sql.indexOf('(')
     val close = sql.lastIndexOf(')')
     if (open < 0 || close < open) throw SqliteFormatException("a table should list its columns: $sql")
     val columns = ArrayList<String>()
+    val integers = HashSet<Int>()
     var alias: Int? = null
+    var keyed: String? = null
     for (entry in splitTopLevel(sql.substring(open + 1, close))) {
         val trimmed = entry.trim()
-        if (trimmed.isEmpty() || CONSTRAINT.containsMatchIn(trimmed)) continue
+        if (trimmed.isEmpty()) continue
+        if (CONSTRAINT.containsMatchIn(trimmed)) {
+            TABLE_KEY.find(trimmed)?.let { keyed = it.groupValues[1].trim().trim('"', '`', '[', ']', '\'') }
+            continue
+        }
         val (name, rest) = nameOf(trimmed)
-        if (INTEGER_KEY.containsMatchIn(rest)) alias = columns.size
+        if (INTEGER_TYPE.containsMatchIn(rest)) {
+            integers += columns.size
+            if (COLUMN_KEY.containsMatchIn(rest)) alias = columns.size
+        }
         columns += name
+    }
+    if (alias == null && keyed != null) {
+        alias = columns.indexOfFirst { it.equals(keyed, ignoreCase = true) }.takeIf { it in integers }
     }
     return columns to alias
 }
@@ -316,5 +346,17 @@ private fun nameOf(entry: String): Pair<String, String> {
 /** An entry of a table's list that is a constraint on the table rather than a column. */
 private val CONSTRAINT = Regex("""^(CONSTRAINT|PRIMARY\s+KEY|UNIQUE|CHECK|FOREIGN\s+KEY)\b""", RegexOption.IGNORE_CASE)
 
-/** A column declared as the row's id: `INTEGER PRIMARY KEY`, its type spelt exactly so. */
-private val INTEGER_KEY = Regex("""^\s*INTEGER\s+PRIMARY\s+KEY\b""", RegexOption.IGNORE_CASE)
+/** A column whose type is `INTEGER`, spelt exactly so, with nothing but constraints after it. */
+private val INTEGER_TYPE = Regex(
+    """^\s*INTEGER(\s*$|\s+(CONSTRAINT|PRIMARY|NOT|NULL|UNIQUE|CHECK|DEFAULT|COLLATE|REFERENCES|GENERATED|AS)\b)""",
+    RegexOption.IGNORE_CASE,
+)
+
+/** A column's own primary key, in the order that makes it the row's id: `DESC` does not. */
+private val COLUMN_KEY = Regex("""\bPRIMARY\s+KEY\b(?!\s+DESC\b)""", RegexOption.IGNORE_CASE)
+
+/** A table's primary key naming one column, which is then the row's id where it is an `INTEGER`. */
+private val TABLE_KEY = Regex(
+    """^(?:CONSTRAINT\s+\S+\s+)?PRIMARY\s+KEY\s*\(\s*([^,()]+?)(?:\s+ASC)?\s*\)""",
+    RegexOption.IGNORE_CASE,
+)
