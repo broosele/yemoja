@@ -94,7 +94,7 @@ private fun plannedOf(members: Map<String, Stored>, name: String): Made {
             depth = textOf(held["depth"]).orEmpty(),
             // Seconds, as a logbook writes a time, or minutes and seconds as the form takes them.
             duration = textOf(held["duration"])?.let { written ->
-                written.toDoubleOrNull()?.let { clockOf(it.roundToInt()) } ?: written
+                written.toDoubleOrNull()?.takeIf { it.isFinite() }?.let { clockOf(it.roundToInt()) } ?: written
             }.orEmpty(),
             rate = textOf(held["rate"]).orEmpty(),
             // A cylinder is named by its number, as it is everywhere else here, `API-7`, and a

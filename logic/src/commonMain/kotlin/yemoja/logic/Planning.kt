@@ -265,9 +265,9 @@ private fun isBlank(segment: Segment): Boolean =
 fun needsDuration(segments: List<Segment>, index: Int): Boolean {
     val segment = segments[index]
     if (isBlank(segment) || segment.duration.isNotBlank()) return false
-    val to = segment.depth.trim().toDoubleOrNull() ?: return false
+    val to = segment.depth.trim().finiteOrNull() ?: return false
     val before = segments.subList(0, index).lastOrNull { !isBlank(it) }
-    val from = if (before == null) 0.0 else before.depth.trim().toDoubleOrNull() ?: return false
+    val from = if (before == null) 0.0 else before.depth.trim().finiteOrNull() ?: return false
     return to == from
 }
 
@@ -296,7 +296,7 @@ fun laidOf(
             continue
         }
         val line = "Line ${index + 1}"
-        val to = segment.depth.trim().toDoubleOrNull()?.takeIf { it >= 0 }
+        val to = segment.depth.trim().finiteOrNull()?.takeIf { it >= 0 }
             ?: return legs to if (segment.depth.isBlank()) {
                 "$line needs a depth"
             } else {
@@ -310,13 +310,17 @@ fun laidOf(
             durationOf(segment.duration) ?: return legs to durationWrong(line, segment.duration)
         } else {
             val rate = if (segment.rate.isNotBlank()) {
-                segment.rate.trim().toDoubleOrNull()?.takeIf { it > 0 }
+                segment.rate.trim().finiteOrNull()?.takeIf { it > 0 }
                     ?: return legs to "$line rate should be more than 0 m/min, not ${said(segment.rate)}"
             } else {
                 (if (to > from) descentRate else ascentRate) ?: return legs to null
             }
             timedBy = rate
-            maxOf(ceil(abs(to - from) / rate * SECONDS_IN_MINUTE).toInt(), 1)
+            val travel = ceil(abs(to - from) / rate * SECONDS_IN_MINUTE)
+            if (travel > LONGEST_LINE) {
+                return legs to "$line should take at most $LONGEST_LINE_HOURS hours, and at ${plain(rate)} m/min it takes longer"
+            }
+            maxOf(travel.toInt(), 1)
         }
         val named = segment.gas?.takeIf { it == LOOP || it in 0..<gases }
         gas = named ?: if (gas == LOOP) LOOP else gas.coerceIn(0, gases - 1)
@@ -331,10 +335,19 @@ fun laidOf(
  * Seconds a duration [typed] says, as `2:13` or as minutes, or null where it says none worth a
  * line. Read as every clock in the application is read.
  */
-fun durationOf(typed: String): Int? = secondsOf(typed.trim())?.takeIf { it > 0 }?.toInt()
+fun durationOf(typed: String): Int? = secondsOf(typed.trim())?.takeIf { it in 1..LONGEST_LINE }?.toInt()
 
 private fun durationWrong(line: String, typed: String): String =
-    "$line duration should be m:ss or minutes, such as 2:13 or 25, not ${said(typed)}"
+    if ((secondsOf(typed.trim()) ?: 0) > LONGEST_LINE) {
+        "$line duration should be at most $LONGEST_LINE_HOURS hours, not ${said(typed)}"
+    } else {
+        "$line duration should be m:ss or minutes, such as 2:13 or 25, not ${said(typed)}"
+    }
+
+private const val LONGEST_LINE_HOURS = 24
+
+/** The longest one line of a plan may take, in seconds. An ascent is refused past the same. */
+private const val LONGEST_LINE = LONGEST_LINE_HOURS * 60 * 60
 
 /**
  * Conditions are the plan's settings once read.
@@ -400,7 +413,7 @@ fun conditionsOf(shaping: Planned): Pair<Conditions?, String?> {
                 ?: return null to numberWrong("Setpoint low", within, shaping.setpointLow)
             val high = positiveOf(shaping.setpointHigh)?.takeIf { it <= bottom }
                 ?: return null to numberWrong("Setpoint high", within, shaping.setpointHigh)
-            val switchDepth = shaping.setpointSwitchDepth.trim().toDoubleOrNull()?.takeIf { it >= 0 }
+            val switchDepth = shaping.setpointSwitchDepth.trim().finiteOrNull()?.takeIf { it >= 0 }
                 ?: return null to numberWrong("Setpoint switch depth", "0 m or more", shaping.setpointSwitchDepth)
             val diluents = shaping.gases.indices.filter { shaping.gases[it].role == Role.DILUENT }
             val diluent = diluents.singleOrNull() ?: return null to if (diluents.isEmpty()) {
@@ -427,7 +440,7 @@ fun conditionsOf(shaping: Planned): Pair<Conditions?, String?> {
         ?: return null to numberWrong("Descent rate", "more than 0 m/min", shaping.descentRate)
     val ascent = positiveOf(shaping.ascentRate)
         ?: return null to numberWrong("Ascent rate", "more than 0 m/min", shaping.ascentRate)
-    val minutes = shaping.safetyMinutes.trim().toDoubleOrNull()?.takeIf { it >= 0 }
+    val minutes = shaping.safetyMinutes.trim().finiteOrNull()?.takeIf { it >= 0 }
         ?: return null to numberWrong("Safety stop duration", "0 min or more", shaping.safetyMinutes)
     val safety = if (minutes == 0.0) {
         0.0
@@ -435,12 +448,12 @@ fun conditionsOf(shaping: Planned): Pair<Conditions?, String?> {
         positiveOf(shaping.safetyDepth)
             ?: return null to numberWrong("Safety stop depth", "more than 0 m", shaping.safetyDepth)
     }
-    val last = shaping.lastStop.trim().toDoubleOrNull()?.takeIf { it >= 0 }
+    val last = shaping.lastStop.trim().finiteOrNull()?.takeIf { it >= 0 }
         ?: return null to numberWrong("Last stop", "0 m or more", shaping.lastStop)
     val density = densityOfWater(shaping.water)
         ?: return null to "Water should be salt or fresh"
     val within = Settings.DEFAULT_ATMOSPHERIC_PRESSURE.range
-    val atmospheric = shaping.atmosphericPressure.trim().toDoubleOrNull()?.takeIf { it in within }
+    val atmospheric = shaping.atmosphericPressure.trim().finiteOrNull()?.takeIf { it in within }
         ?: return null to numberWrong(
             "Atmospheric pressure",
             "${plain(within.start)} to ${plain(within.endInclusive)} bar",
@@ -469,9 +482,9 @@ fun conditionsOf(shaping: Planned): Pair<Conditions?, String?> {
 /** The source the cylinder [breathed] is, held to the limit its role gives it under [conditions]. */
 fun sourceOf(breathed: Breathed, gas: Gas, conditions: Conditions): Source = Source(
     gas = gas,
-    sac = breathed.sac.trim().toDoubleOrNull(),
-    volume = breathed.size.trim().toDoubleOrNull(),
-    fill = breathed.fill.trim().toDoubleOrNull(),
+    sac = breathed.sac.trim().finiteOrNull(),
+    volume = breathed.size.trim().finiteOrNull(),
+    fill = breathed.fill.trim().finiteOrNull(),
     mostOxygen = limitOf(breathed.role, conditions),
     ascentMayChoose = breathed.role == Role.BOTTOM || breathed.role == Role.DECO,
     leastOxygen = conditions.leastOxygen,
@@ -538,6 +551,18 @@ fun shapedOf(shaping: Planned, universe: Universe? = null, residual: Residual.Do
             },
             legs,
         )
+        // A cylinder that says nothing of itself is one nobody filled in. One that says less than
+        // nothing is breathed backwards: the gauge rises and the reserve comes out as none needed.
+        for ((what, rule, typed) in listOf(
+            Triple("SAC", "more than 0 L/min", breathed.sac),
+            Triple("volume", "more than 0 L", breathed.size),
+            Triple("start pressure", "more than 0 bar", breathed.fill),
+        )) {
+            val given = typed.trim().toDoubleOrNull() ?: continue
+            if (!given.isFinite() || given <= 0) {
+                return Shaped.Wrong(numberWrong("${gasLabelOf(index)} $what", rule, typed), legs)
+            }
+        }
         sources[gasKeyOf(index)] = sourceOf(breathed, gas, conditions)
     }
     // A start that will not read, or a run followed that cannot be, is the plan's fault as a
@@ -704,7 +729,7 @@ fun reckonedOf(shaping: Planned, done: Worked.Done, conditions: Conditions): Rec
         val hit = co2HitSecondsOf(shaping) ?: return Reckoned(
             mapOf(Scenario.BAILOUT to Reckoning.Wrong(numberWrong("CO₂ hit time", "0 minutes or more", shaping.co2HitMinutes))),
         )
-        val factor = shaping.co2HitFactor.trim().toDoubleOrNull()?.takeIf { it >= 1 } ?: return Reckoned(
+        val factor = shaping.co2HitFactor.trim().finiteOrNull()?.takeIf { it >= 1 } ?: return Reckoned(
             mapOf(Scenario.BAILOUT to Reckoning.Wrong(numberWrong("CO₂ hit factor", "1 or more", shaping.co2HitFactor))),
         )
         val bailout = when (
@@ -742,7 +767,7 @@ fun reckonedOf(shaping: Planned, done: Worked.Done, conditions: Conditions): Rec
         )
     }
     val shared = if (shaping.sharedScenario) {
-        val factor = shaping.stressFactor.trim().toDoubleOrNull()?.takeIf { it >= 1 }
+        val factor = shaping.stressFactor.trim().finiteOrNull()?.takeIf { it >= 1 }
         if (factor == null) {
             Reckoning.Wrong(numberWrong("Stress factor", "1 or more", shaping.stressFactor))
         } else {
@@ -796,7 +821,7 @@ fun missingSaid(shaping: Planned, only: Role? = null): String? {
     // Only the lost-gas scenario loses a cylinder, so one asked about by role loses none.
     val lost = shaping.lostIndex()?.takeIf { shaping.lostGasTried() && only == null }
     val missing = shaping.gases.withIndex().filter { (index, breathed) ->
-        index != lost && (only == null || breathed.role == only) && breathed.sac.trim().toDoubleOrNull() == null
+        index != lost && (only == null || breathed.role == only) && breathed.sac.trim().finiteOrNull() == null
     }.map { (index, breathed) -> "${gasLabelOf(index)}: ${lackedBy(breathed).joinToString(", ")}" }
     if (missing.isEmpty()) return null
     return "Cannot be calculated (missing for ${missing.joinToString("; ")})"
@@ -804,9 +829,9 @@ fun missingSaid(shaping: Planned, only: Role? = null): String? {
 
 /** What of its rate, its volume and its start pressure [breathed] does not say. */
 private fun lackedBy(breathed: Breathed): List<String> = listOfNotNull(
-    "SAC".takeIf { breathed.sac.trim().toDoubleOrNull() == null },
-    "volume".takeIf { breathed.size.trim().toDoubleOrNull() == null },
-    "start pressure".takeIf { breathed.fill.trim().toDoubleOrNull() == null },
+    "SAC".takeIf { breathed.sac.trim().finiteOrNull() == null },
+    "volume".takeIf { breathed.size.trim().finiteOrNull() == null },
+    "start pressure".takeIf { breathed.fill.trim().finiteOrNull() == null },
 )
 
 /**
@@ -855,11 +880,11 @@ fun scenarioSaid(scenario: Scenario, reserve: Reserve.Done, shaping: Planned): S
 
 /** The CO₂ hit time [shaping] asks for, in whole seconds, or null where it will not read. */
 fun co2HitSecondsOf(shaping: Planned): Int? =
-    shaping.co2HitMinutes.trim().toDoubleOrNull()?.takeIf { it >= 0 }?.let { (it * SECONDS_IN_MINUTE).roundToInt() }
+    shaping.co2HitMinutes.trim().finiteOrNull()?.takeIf { it >= 0 }?.let { (it * SECONDS_IN_MINUTE).roundToInt() }
 
 /** The problem-solving time [shaping] asks for, in whole seconds, or null where it will not read. */
 fun problemSecondsOf(shaping: Planned): Int? =
-    shaping.problemMinutes.trim().toDoubleOrNull()?.takeIf { it >= 0 }?.let { (it * SECONDS_IN_MINUTE).roundToInt() }
+    shaping.problemMinutes.trim().finiteOrNull()?.takeIf { it >= 0 }?.let { (it * SECONDS_IN_MINUTE).roundToInt() }
 
 /** The deco cylinder a buddy goes to first, being the one breathable deepest, as its line names it. */
 private fun decoReachedSaid(shaping: Planned): String? {
@@ -922,7 +947,7 @@ fun uncheckedSaid(reckoned: Reckoned, shaping: Planned): String? {
     val unchecked = reckoned.done.values.filter { !it.judged }.flatMap { it.kept.keys }
         .map { gasIndexOf(it) }.distinct().sorted().filter {
             val breathed = shaping.gases[it]
-            breathed.size.trim().toDoubleOrNull() == null || breathed.fill.trim().toDoubleOrNull() == null
+            breathed.size.trim().finiteOrNull() == null || breathed.fill.trim().finiteOrNull() == null
         }
     if (unchecked.isEmpty()) return null
     return unchecked.joinToString("; ") { index ->
@@ -1092,10 +1117,13 @@ private fun gasOf(typed: String): Gas? = try {
 
 /** A percentage from 1 to 100 as a proportion, or absent where [typed] is not one. `GUI-41`. */
 private fun percentageOf(typed: String): Double? =
-    typed.trim().removeSuffix("%").trim().toDoubleOrNull()?.takeIf { it in 1.0..PERCENT }
+    typed.trim().removeSuffix("%").trim().finiteOrNull()?.takeIf { it in 1.0..PERCENT }
         ?.let { it / PERCENT }
 
-private fun positiveOf(typed: String): Double? = typed.trim().toDoubleOrNull()?.takeIf { it > 0 }
+/** The number this says, where it is one somebody could have measured. `Infinity` and `NaN` parse and are neither. */
+private fun String.finiteOrNull(): Double? = toDoubleOrNull()?.takeIf { it.isFinite() }
+
+private fun positiveOf(typed: String): Double? = typed.trim().finiteOrNull()?.takeIf { it > 0 }
 
 /** What to say of a gradient factor that will not do. */
 private fun factorWrong(which: String, typed: String): String = numberWrong("GF $which", "1 to 100 %", typed)
@@ -1126,8 +1154,10 @@ fun plain(value: Double, decimals: Int = 3): String {
 internal fun secondsOf(clock: String): Long? {
     val sign = if (clock.startsWith("-")) -1 else 1
     val parts = clock.removePrefix("-").split(':')
+    // One sign, taken above. A second would be multiplied away, and `--5` read as five minutes.
+    if (parts[0].startsWith("-") || parts[0].startsWith("+")) return null
     return when (parts.size) {
-        1 -> parts[0].toDoubleOrNull()?.let { kotlin.math.round(it * 60).toLong() * sign }
+        1 -> parts[0].toDoubleOrNull()?.takeIf { it.isFinite() }?.let { kotlin.math.round(it * 60).toLong() * sign }
         2 -> {
             val minutes = parts[0].toLongOrNull() ?: return null
             val seconds = parts[1].toLongOrNull() ?: return null

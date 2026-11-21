@@ -562,4 +562,29 @@ class CalculatedTest {
             )
         }
     }
+
+    @Test
+    fun `a cylinder that says less than nothing of itself is refused`() {
+        fun with(size: String = "24", fill: String = "232", sac: String = "20"): String =
+            assertIs<Calculated.Refused>(
+                calculated(table(gases = listOf(Breathed("air", Role.BOTTOM, size, fill, sac)))),
+            ).reason
+        assertEquals("Gas 1 SAC should be more than 0 L/min, not \"-20\"", with(sac = "-20"))
+        assertEquals("Gas 1 SAC should be more than 0 L/min, not \"Infinity\"", with(sac = "Infinity"))
+        assertEquals("Gas 1 volume should be more than 0 L, not \"0\"", with(size = "0"))
+        assertEquals("Gas 1 start pressure should be more than 0 bar, not \"-1\"", with(fill = "-1"))
+        // Left empty it is a cylinder nobody filled in, and the plan is still worked out.
+        assertIs<Calculated.Done>(calculated(table(gases = listOf(Breathed("air")))))
+    }
+
+    @Test
+    fun `a line too long or too far to be a dive is refused rather than worked out`() {
+        fun refusal(planned: Planned): String = assertIs<Calculated.Refused>(calculated(planned)).reason
+        assertEquals("Line 2 duration should be at most 24 hours, not \"40000000\"", refusal(table(stay = "40000000")))
+        assertEquals("Line 2 duration should be at most 24 hours, not \"1e30\"", refusal(table(stay = "1e30")))
+        assertTrue("Line 2 duration should be m:ss" in refusal(table(stay = "--5")))
+        assertTrue("Line 2 duration should be m:ss" in refusal(table(stay = "NaN")))
+        assertEquals("Line 1 depth should be 0 m or more, not \"Infinity\"", refusal(table("Infinity")))
+        assertTrue("Line 1 should take at most 24 hours" in refusal(table("1e30")), refusal(table("1e30")))
+    }
 }
