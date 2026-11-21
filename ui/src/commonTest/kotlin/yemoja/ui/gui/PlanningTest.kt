@@ -226,6 +226,17 @@ class PlanningTest {
         )["d#0"]!!
         assertTrue(!isPlanned(profile(recorded, "p1")))
     }
+
+    @Test
+    fun `a figure that counts against the reader is rounded up, and a wait to the minute above`() {
+        assertEquals(80, wholeUp(79.9))
+        assertEquals(80, wholeUp(80.0000000001), "what arithmetic left over is not a percent more")
+        assertEquals(0, wholeUp(0.0))
+        assertEquals("1 hour and 1 minute", owedSaid(3601.0))
+        assertEquals("1 hour", owedSaid(3600.0))
+        assertEquals("none", owedSaid(0.0))
+        assertEquals("more than 2 days", owedSaid(null))
+    }
 }
 
 private fun secondOf(sample: Stored): Int =

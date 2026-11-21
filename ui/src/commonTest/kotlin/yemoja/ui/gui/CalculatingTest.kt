@@ -266,4 +266,10 @@ class MinimumAskedTest {
         assertTrue(rangeWrong("TMX5/85", shallowest, deepest)!!.startsWith("TMX5/85 has no usable depth"))
         assertEquals(null, rangeWrong("TMX10/70", minimumAsked("TMX10/70", "0.16"), modAsked("TMX10/70", "1.4")))
     }
+
+    @Test
+    fun `a limit is shown to the tenth below, never longer than the model gave`() {
+        val shown = assertIs<Answer.Value>(ndlAsked("30", "AIR", "85", 18.0)).value
+        assertEquals(shown, kotlin.math.floor(shown * 10 + 1e-9) / 10, 1e-12, "a whole number of tenths")
+    }
 }

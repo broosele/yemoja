@@ -275,7 +275,8 @@ internal fun ndlAsked(depth: String, gas: String, gradientHigh: String, descentR
     // factor's question, and the low one only says how deep a first stop is taken. `LOGIC-37`.
     val seconds = noDecompressionLimit(metres, breathed, high / PERCENT, descentRate)
         ?: return Answer.Said("No limit")
-    return Answer.Value(seconds / SECONDS_IN_MINUTE)
+    // Down to the tenth the form shows. A limit rounded to the nearest would read 19.96 as 20.
+    return Answer.Value(floor(seconds / SECONDS_IN_MINUTE * 10) / 10)
 }
 
 /**

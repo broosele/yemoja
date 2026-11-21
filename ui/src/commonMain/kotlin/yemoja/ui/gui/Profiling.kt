@@ -1005,7 +1005,7 @@ private fun Cylinders(
         }
         val worked = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.outline)
         val deepest = deepestSaid(breathed, conditions)
-        val used = done?.evaluated?.gasUsed?.get(key)?.let { "${it.roundToInt()} L" }.orEmpty()
+        val used = done?.evaluated?.gasUsed?.get(key)?.let { "${wholeUp(it)} L" }.orEmpty()
         val ends = done?.evaluated?.pressures?.get(key)?.let { ending(it) }.orEmpty()
         val kept = reckoned?.let { keptSaid(it, key) }.orEmpty()
         // Red where the cylinder ends with less than this, as a line too deep for its gas is.
@@ -1201,13 +1201,10 @@ private fun Figures(evaluated: Evaluated.Done) {
         horizontalArrangement = Arrangement.spacedBy(GAP * 3),
         verticalArrangement = Arrangement.spacedBy(HALF),
     ) {
-        Figure("CNS", "${evaluated.oxygen.percentCns.toInt()}%", PlannerTips.CNS)
-        Figure("OTU", "${evaluated.oxygen.otu.toInt()}", PlannerTips.OTU)
-        Figure("No-fly time", evaluated.noFlight?.let { waitSaid(it) } ?: "more than a day", PlannerTips.NO_FLY)
-        Figure(
-            "Desaturation time",
-            evaluated.desaturation?.let { waitSaid(it) } ?: "more than a day",
-            PlannerTips.DESATURATION)
+        Figure("CNS", "${wholeUp(evaluated.oxygen.percentCns)}%", PlannerTips.CNS)
+        Figure("OTU", "${wholeUp(evaluated.oxygen.otu)}", PlannerTips.OTU)
+        Figure("No-fly time", owedSaid(evaluated.noFlight), PlannerTips.NO_FLY)
+        Figure("Desaturation time", owedSaid(evaluated.desaturation), PlannerTips.DESATURATION)
     }
 }
 

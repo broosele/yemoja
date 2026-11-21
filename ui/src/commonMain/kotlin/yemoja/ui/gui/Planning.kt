@@ -1,5 +1,6 @@
 package yemoja.ui.gui
 
+import kotlin.math.ceil
 import kotlin.math.roundToLong
 import yemoja.data.Element
 import yemoja.data.Item
@@ -7,6 +8,7 @@ import yemoja.data.OwnedItem
 import yemoja.data.Result
 import yemoja.data.Series
 import yemoja.data.Stored
+import yemoja.logic.LONGEST_WAIT_DAYS
 import yemoja.logic.Evaluated
 import yemoja.logic.Refusal
 import yemoja.logic.Severity
@@ -128,13 +130,13 @@ internal fun runFiguresOf(
     for ((key, litres) in evaluated.gasUsed) {
         val tank = tanks[key] ?: key
         val left = evaluated.pressures[key]?.let { ending(it) }
-        val said = "${litres.toInt()} L" + if (left == null) "" else ", ending at $left"
+        val said = "${wholeUp(litres)} L" + if (left == null) "" else ", ending at $left"
         figures += worked("$tank used", said)
     }
-    figures += worked("CNS", "${evaluated.oxygen.percentCns.toInt()}%")
-    figures += worked("OTU", "${evaluated.oxygen.otu.toInt()}")
-    evaluated.noFlight?.let { figures += worked("No-fly time", waitSaid(it)) }
-    evaluated.desaturation?.let { figures += worked("Desaturation time", waitSaid(it)) }
+    figures += worked("CNS", "${wholeUp(evaluated.oxygen.percentCns)}%")
+    figures += worked("OTU", "${wholeUp(evaluated.oxygen.otu)}")
+    figures += worked("No-fly time", owedSaid(evaluated.noFlight))
+    figures += worked("Desaturation time", owedSaid(evaluated.desaturation))
     return figures
 }
 
@@ -199,6 +201,30 @@ private fun metresSaid(depth: Double): String {
 /** A wait as a reader says one, and *none* where there is nothing to wait for. */
 internal fun waitSaid(seconds: Double): String =
     if (seconds <= 0) "none" else spanOf(seconds)
+
+/**
+ * A wait the model asks for before flying or before the tissues have settled, or that it is longer
+ * than the model follows one where [seconds] is absent.
+ *
+ * Rounded up to the minute. A wait cut short by the rounding is one a reader would end early.
+ */
+internal fun owedSaid(seconds: Double?): String = when {
+    seconds == null -> "more than $LONGEST_WAIT_DAYS days"
+    seconds <= 0 -> "none"
+    else -> spanOf(ceil(seconds / SECONDS_IN_A_MINUTE) * SECONDS_IN_A_MINUTE)
+}
+
+/**
+ * A figure that counts against the reader, as the whole number at or above it.
+ *
+ * Oxygen exposure and gas used are read as limits, so 79.9 % is shown as 80 % and never as 79 %.
+ * What arithmetic leaves a hair above a whole number is not rounded up to the next.
+ */
+internal fun wholeUp(value: Double): Int = ceil(value - WHOLE_SLACK).toInt()
+
+private const val WHOLE_SLACK = 1e-6
+
+private const val SECONDS_IN_A_MINUTE = 60.0
 
 /** What a projected gauge ends at, as bar, and *empty* where the run asks for more than it holds. */
 internal fun ending(pressures: Series): String? {

@@ -62,7 +62,7 @@ internal fun followedSaid(shaping: Planned, universe: Universe?, followed: Follo
                         followed.dive,
                         followed.following.key
                     )
-                }; CNS ${followed.residual.oxygen.percentCns.toInt()} % at the start"
+                }; CNS ${wholeUp(followed.residual.oxygen.percentCns)} % at the start"
 
     Followed.Fresh -> {
         val logbook = universe?.logbook

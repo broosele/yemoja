@@ -531,8 +531,10 @@ private val LN_2 = ln(2.0)
 /** How far a no-decompression limit is looked for before it is called no limit at all. */
 private const val LONGEST_SEARCH = 24 * 60 * SECONDS_IN_MINUTE
 
-/** How long a wait on the surface is followed before it is called one that does not end. */
-private const val LONGEST_WAIT = 48 * 60 * SECONDS_IN_MINUTE
+/** How many days a wait on the surface is followed before it is called one that does not end. */
+const val LONGEST_WAIT_DAYS: Int = 2
+
+private const val LONGEST_WAIT = LONGEST_WAIT_DAYS * 24 * 60 * SECONDS_IN_MINUTE
 
 /** How near its own equilibrium a compartment has to come to count as settled, in bar. */
 private const val SETTLED = 0.01
