@@ -302,10 +302,7 @@ internal fun onDiveOf(
     fields: Map<String, Stored>,
     diveFields: Map<String, Stored> = emptyMap(),
 ): List<Change> {
-    val written = LinkedHashMap<String, Stored>()
-    for ((held, entry) in keyedEntriesOf(dive, PROFILES)) {
-        written[held] = ItemWriter.write(entry, Units.DEFAULT)
-    }
+    val written = writtenEntriesOf(dive, PROFILES)
     val kept = (written[key] as? Stored.Members)?.members.orEmpty()
     written[key] = Stored.Members(kept + fields)
     val changes = mutableListOf<Change>(Change.Write(dive, PROFILES, Stored.Members(written)))

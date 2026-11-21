@@ -262,6 +262,24 @@ class EditTest {
         assertTrue(!draft.changed(tank, "remarks"))
         assertTrue(draft.changed(dive, "rating"))
     }
+
+    @Test
+    fun `an entry that will not read is written back as it was, not left out`() {
+        val odd = LogbookReader.read(
+            MemoryFileStore(
+                mapOf(
+                    "dive/2026-06-22#0.json" to
+                        """{"gas_sources": {"tank_1": {"gas_type": "EAN32"}, "tank_2": "oops", "tank_3": {}}}""",
+                ),
+            ),
+            Types.ALL,
+        )["2026-06-22#0"]!!
+        val without = withoutEntry(odd, "gas_sources", "tank_3")
+        assertEquals(listOf("tank_1", "tank_2"), without.members.keys.toList())
+        assertEquals(Stored.Leaf("oops"), without.members["tank_2"])
+        val (_, with) = withEntry(odd, "gas_sources")
+        assertEquals(Stored.Leaf("oops"), with.members["tank_2"])
+    }
 }
 
 /*
@@ -467,5 +485,15 @@ class BegunTest {
         assertTrue(done is Outcome.Done)
         val read = (held.logbook["suit"]!!.read("buoyancy") as Result.Usable).value as OwnedItem
         assertEquals(4.2, (read.single<Double>("mass") as Result.Usable).value)
+    }
+
+    @Test
+    fun `a block the form began belongs to the item it was begun on`() {
+        // So what is worked out from the item above it reads in the form as it does on the card.
+        val held = logbook("gear.json" to """{"suit": {"name": "Drysuit", "category": "suit"}}""")
+        val suit = held.logbook["suit"]!!
+        val block = Draft().begin(suit, suit.description["buoyancy"] as OwnedItemDescription)
+        assertTrue((block as yemoja.data.OwnedItem).parent === suit)
+        assertTrue(block.set === held.logbook)
     }
 }

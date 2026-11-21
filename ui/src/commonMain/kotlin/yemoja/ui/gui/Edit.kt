@@ -90,12 +90,10 @@ internal class Draft {
      */
     fun begin(owner: Item, inset: OwnedItemDescription): Item {
         begun.firstOrNull { it.owner === owner && it.name == inset.name }?.let { return it.block }
-        val block = ItemReader.read(
-            inset.description,
-            Stored.Members(emptyMap()),
-            owner.set,
-            Units.DEFAULT,
-        )
+        // Owned by [owner], as the block it stands for would be. A field worked out from the item
+        // above it, a recording's bottom temperature on a dive, then reads here as it does on the
+        // card, and a key reference inside finds what it names.
+        val block = OwnedItem(inset.description, emptyMap(), owner)
         begun += Begun(block, owner, inset.name)
         return block
     }
@@ -208,11 +206,7 @@ internal fun storedOf(value: Any?): Stored? = when (value) {
  * every other entry as its stored form, which is how a collection is changed at all.
  */
 internal fun withoutEntry(item: Item, name: String, key: String): Stored.Members {
-    val kept = LinkedHashMap<String, Stored>()
-    for ((held, entry) in keyedEntriesOf(item, name)) {
-        if (held != key) kept[held] = ItemWriter.write(entry, Units.DEFAULT)
-    }
-    return Stored.Members(kept)
+    return Stored.Members(writtenEntriesOf(item, name) - key)
 }
 
 /**
@@ -222,17 +216,33 @@ internal fun withoutEntry(item: Item, name: String, key: String): Stored.Members
  */
 internal fun withEntry(item: Item, name: String): Pair<String, Stored.Members> {
     val within = (item.description[name] as OwnedItemDescription).description
-    val written = LinkedHashMap<String, Stored>()
-    for ((key, entry) in keyedEntriesOf(item, name)) {
-        written[key] = ItemWriter.write(entry, Units.DEFAULT)
-    }
+    val written = writtenEntriesOf(item, name)
     val empty = ItemReader.read(within, Stored.Members(emptyMap()), item.set, Units.DEFAULT)
     val key = freeName(within.proposedId?.invoke(empty) ?: within.name) { it in written }
     written[key] = Stored.Members(emptyMap())
     return key to Stored.Members(written)
 }
 
-/** The entries of the keyed collection [name] of [item], in the order held. */
+/**
+ * Every entry of the keyed collection [name] of [item] as it is written, in the order held.
+ *
+ * **One that will not read is kept as it was written.** A collection is changed by writing it
+ * whole, so an entry left out here is an entry deleted from the file by an edit to another. `DATA-77`.
+ */
+@Suppress("UNCHECKED_CAST")
+internal fun writtenEntriesOf(item: Item, name: String): LinkedHashMap<String, Stored> {
+    val written = LinkedHashMap<String, Stored>()
+    val held = ((item.read(name) as? Result.Usable)?.value as? Map<String, Element<Any>>).orEmpty()
+    for ((key, element) in held) {
+        when (element) {
+            is Element.Usable -> (element.value as? OwnedItem)?.let { written[key] = ItemWriter.write(it, Units.DEFAULT) }
+            is Element.Unusable -> written[key] = element.raw
+        }
+    }
+    return written
+}
+
+/** The entries of the keyed collection [name] of [item] that read, in the order held. */
 @Suppress("UNCHECKED_CAST")
 internal fun keyedEntriesOf(item: Item, name: String): List<Pair<String, OwnedItem>> =
     ((item.read(name) as? Result.Usable)?.value as? Map<String, Element<Any>>).orEmpty()
