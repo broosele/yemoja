@@ -171,4 +171,13 @@ class ShownTest {
         assertEquals("Dives (1)", shownOf(held["bo"]!!, "dives")!!.label)
         assertEquals("Buddies", shownOf(held["2026-06-01#0"]!!, "buddies")!!.label, "not a list of dives")
     }
+
+    @Test
+    fun `the pressure of the air is shown to its thousandths, and a cylinder's to the bar`() {
+        val field = Types.DIVE["profiles"].let { (it as yemoja.data.OwnedItemDescription).description }
+        assertEquals("0.85", numberOf(field["atmospheric_pressure"]!!, 0.85), "the air is shown to its thousandths")
+        assertEquals("1.013", numberOf(field["atmospheric_pressure"]!!, 1.01325))
+        val source = (Types.DIVE["gas_sources"] as yemoja.data.OwnedItemDescription).description
+        assertEquals("200", numberOf(source["start_pressure"]!!, 200.4))
+    }
 }

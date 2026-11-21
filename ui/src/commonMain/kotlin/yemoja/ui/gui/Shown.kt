@@ -528,6 +528,9 @@ internal fun numberOf(field: FieldDescription, value: Any): String {
     if (field.name in OFFSETS) return offsetOf(number)
     if (field.dimension == Dimension.TIME) return clockOf(number)
     if (field.name in PARTIAL_PRESSURES) return rounded(number, 2)
+    // The air's pressure is a bar and a few thousandths, and the thousandths are the whole of it:
+    // shown to a cylinder's whole bar, 0.85 at altitude read as 1 and looked as if it had not saved.
+    if (field.name == ATMOSPHERIC) return rounded(number, 3)
     val decimals = DECIMALS[field.dimension] ?: return field.format(value, Units.DEFAULT)
     return rounded(number, decimals)
 }
@@ -605,6 +608,8 @@ private val DECIMALS: Map<Dimension, Int> = mapOf(
 )
 
 /** The fields holding a partial pressure, which a screen shows to a hundredth: `1.45` bar. */
+private const val ATMOSPHERIC = "atmospheric_pressure"
+
 private val PARTIAL_PRESSURES: Set<String> = setOf("po2_max_bottom", "po2_max_deco", "po2_min")
 
 private fun plain(text: String): List<Part> = listOf(Part(text))
