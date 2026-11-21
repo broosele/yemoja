@@ -369,8 +369,8 @@ fun evaluate(run: Run): Evaluated {
 }
 
 /** [evaluate] on a profile, remembering the ones already on the chain behind it. */
-private fun evaluated(profile: Item, seen: Set<Item>): Evaluated =
-    when (val read = runOf(profile, seen)) {
+private fun evaluated(profile: Item, seen: Set<Item>, assumed: Boolean = false): Evaluated =
+    when (val read = runOf(profile, seen, assumed)) {
         is RunResult.Refused -> Evaluated.Refused(read.reason, read.why)
         is RunResult.Run -> evaluate(read.run)
     }
@@ -411,7 +411,7 @@ private fun runOf(profile: Item, seen: Set<Item>, assumed: Boolean = false): Run
         )
     val surface = (profile.single<Double>("atmospheric_pressure") as? Result.Usable)?.value
         ?: SEA_LEVEL
-    val carried = carriedInto(profile, surface, seen)
+    val carried = carriedInto(profile, surface, seen, assumed)
     if (carried is Carried.Refused) return RunResult.Refused(carried.reason, Refusal.FAULTY)
     carried as Carried.From
     val promises = if ((profile.single<Boolean>("planned") as? Result.Usable)?.value == true) promisesOf(profile) else null
@@ -1560,7 +1560,7 @@ private fun switchesOf(profile: Item): List<Pair<Int, String>> {
  * is named and the interval is not known, nothing is worked out rather than the two being run
  * together as though the user never surfaced.
  */
-private fun carriedInto(profile: Item, surface: Double, seen: Set<Item>): Carried {
+private fun carriedInto(profile: Item, surface: Double, seen: Set<Item>, assumed: Boolean = false): Carried {
     val before = profile.read("previous_profile")
     if (before is Result.Unusable) return Carried.Refused("the run before this one: ${before.reason}")
     val named = (before as? Result.Usable)?.value as? KeyReference
@@ -1572,7 +1572,9 @@ private fun carriedInto(profile: Item, surface: Double, seen: Set<Item>): Carrie
         ?: return Carried.Refused("$id has no run called ${named.key}")
     val interval = (owner(profile)?.single<Double>("surface_interval") as? Result.Usable)?.value
         ?: return Carried.Refused("nothing says how long the surface interval before this was")
-    return carriedAcross(earlier, interval, seen + profile)
+    // Assumed for the run before where it is for this one. What that run leaves in the tissues
+    // does not turn on its factors, and refusing it for want of them refused this one's answer.
+    return carriedAcross(earlier, interval, seen + profile, assumed)
 }
 
 /**
@@ -1582,10 +1584,10 @@ private fun carriedInto(profile: Item, surface: Double, seen: Set<Item>): Carrie
  * A saved plan's evaluation and the planner's both come here, so a plan follows an earlier run the
  * same way whether it is typed or saved.
  */
-private fun carriedAcross(earlier: Item, interval: Double, seen: Set<Item>): Carried {
+private fun carriedAcross(earlier: Item, interval: Double, seen: Set<Item>, assumed: Boolean = false): Carried {
     // The interval begins where the earlier run surfaced, so it is breathed under that run's air.
     val surface = (earlier.single<Double>("atmospheric_pressure") as? Result.Usable)?.value ?: SEA_LEVEL
-    return when (val ran = evaluated(earlier, seen)) {
+    return when (val ran = evaluated(earlier, seen, assumed)) {
         is Evaluated.Refused -> Carried.Refused("the run before this one: ${ran.reason}")
         is Evaluated.Done -> Carried.From(
             ran.surfacing.breathing(Gas.AIR, surface, surface, interval),

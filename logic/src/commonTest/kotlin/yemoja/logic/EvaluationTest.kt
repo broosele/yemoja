@@ -184,6 +184,23 @@ class EvaluationTest {
     }
 
     @Test
+    fun `a recording following another is assumed where the one before says no factors either`() {
+        val set = logbook(
+            "dive/d#0.json" to """{"gas_sources": {$AIR}, "profiles": {"a": {
+                "gas_switches": [[0, "*g1"]], "depth": [[0, 0], [60, 30], [1500, 30], [1700, 0]]}}}""",
+            "dive/d#1.json" to """{"gas_sources": {$AIR}, "surface_interval": 3600, "profiles": {"a": {
+                "previous_profile": "@d#0*a",
+                "gas_switches": [[0, "*g1"]], "depth": [[0, 0], [60, 30], [1500, 30], [1700, 0]]}}}""",
+        )
+        val first = assertIs<Evaluated.Done>(assumedOf(profile(set["d#0"]!!, "a")))
+        val second = assertIs<Evaluated.Done>(assumedOf(profile(set["d#1"]!!, "a")))
+        assertTrue(
+            second.surfacing.nitrogenIn(8) > first.surfacing.nitrogenIn(8),
+            "it starts with what the first left, and so ends with more",
+        )
+    }
+
+    @Test
     fun `a gas with less nitrogen in it loads less`() {
         val air = done(planned(DEEP)).surfacing
         val nitrox = done(
