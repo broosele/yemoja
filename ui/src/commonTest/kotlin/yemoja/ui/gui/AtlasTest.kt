@@ -55,6 +55,13 @@ class AtlasTest {
     }
 
     @Test
+    fun `an outline that goes all the way round is in every frame at its latitudes`() {
+        // Antarctica's runs from -180 to 180, which are one meridian.
+        assertTrue(frame.overlaps(-180.0, 180.0, 20.0, 30.0))
+        assertTrue(!frame.overlaps(-180.0, 180.0, -90.0, -60.0), "and in none at others")
+    }
+
+    @Test
     fun `a box overlaps the frame where any of it lies inside`() {
         assertTrue(frame.overlaps(32.0, 33.0, 24.0, 25.0), "inside")
         assertTrue(frame.overlaps(35.0, 40.0, 24.0, 25.0), "across the east edge")

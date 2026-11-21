@@ -147,10 +147,15 @@ internal fun citiesOf(text: String): List<City> = text.lineSequence()
  */
 internal fun Frame.overlaps(west: Double, east: Double, south: Double, north: Double): Boolean {
     if (south > this.north || north < this.south) return false
+    // All the way round is in every frame at its latitudes. Its two edges are one meridian, which
+    // the comparison below reads as a box of no width: Antarctica was drawn on the world alone.
+    if (east - west >= WHOLE_TURN) return true
     val from = eastOf(west)
     val to = eastOf(east)
     return from > to || from < width
 }
+
+private const val WHOLE_TURN = 360.0
 
 /**
  * The rank a city must have to be named in a frame: the few dozen greatest on the world, and
