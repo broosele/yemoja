@@ -127,6 +127,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -1079,14 +1080,19 @@ private fun System(
                 put(Deed.RELOAD) {
                     reloading = true
                     scope.launch {
-                        // Off the screen's thread: a logbook on a cloud drive takes a while.
-                        val done = withContext(Dispatchers.Default) { universe.reload() }
-                        reloaded = when (done) {
-                            is Outcome.Refused -> done.reason.replaceFirstChar { it.uppercase() }
-                            is Outcome.Done -> "The logbook was read again from its files."
+                        // To the end, whatever becomes of the tab. The reading goes on once it has
+                        // begun, and every item is another object after it: left unsaid because
+                        // the tab was left, every other tab went on drawing the ones before.
+                        withContext(NonCancellable) {
+                            // Off the screen's thread: a logbook on a cloud drive takes a while.
+                            val done = withContext(Dispatchers.Default) { universe.reload() }
+                            reloaded = when (done) {
+                                is Outcome.Refused -> done.reason.replaceFirstChar { it.uppercase() }
+                                is Outcome.Done -> "The logbook was read again from its files."
+                            }
+                            reloading = false
+                            changer.changed()
                         }
-                        reloading = false
-                        changer.changed()
                     }
                 }
             }
@@ -1949,7 +1955,10 @@ private fun Subject(
     val edition = LocalChanger.current.edition
     // Reload reads every item afresh, so what was chosen is looked up again by its id: a card
     // drawing the old object would show the file as it was, and a save on it would reach no file.
-    LaunchedEffect(edition) {
+    // Keyed on the tab's own state too. Every tab of items is drawn from here, so on the edition
+    // alone a tab opened after the reload was never looked at: its card drew the object read
+    // before, and a save on it was applied to that and written nowhere.
+    LaunchedEffect(edition, kept) {
         kept.chosen?.let { held -> if (set[held.id] !== held.item) kept.chosen = chosenAgain(set, held) }
         kept.place?.let { held -> if (set[held.id] !== held.item) kept.place = chosenAgain(set, held) }
     }
