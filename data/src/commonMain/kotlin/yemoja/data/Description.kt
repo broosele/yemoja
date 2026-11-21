@@ -260,6 +260,9 @@ private fun plain(written: String): String {
     return if (mantissa.startsWith("-")) "-$trimmed" else trimmed
 }
 
+/** A whole number as a file or a person writes one. */
+private val WHOLE = Regex("""[+-]?[0-9]+""")
+
 /** A number as a file or a person writes one in decimal digits, with or without an exponent. */
 private val DECIMAL = Regex("""[+-]?([0-9]+[.]?[0-9]*|[.][0-9]+)([eE][+-]?[0-9]+)?""")
 
@@ -362,7 +365,8 @@ class WholeNumberDescription(
             )
         }
 
-        is String -> given.trim().toIntOrNull()
+        // These digits alone. A platform's own parser takes every script's, and not every platform's does.
+        is String -> given.trim().takeIf { WHOLE.matches(it) }?.toIntOrNull()
             ?.let { resultOf(it, given, overrides) }
             ?: Result.Unusable(Stored.Leaf(given), "$name should be a whole number")
 

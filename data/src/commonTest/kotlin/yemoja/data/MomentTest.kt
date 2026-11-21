@@ -239,4 +239,17 @@ class MomentTest {
         assertTrue(moment < Moment(Date(2026, 2, 24), Time(0, 0, 0)))
         assertEquals(moment, Moment(Date(2026, 2, 23), Time(9, 15, 0)))
     }
+
+    @Test
+    fun `digits of another script are not a date, a time or a mix on any platform`() {
+        assertFailsWith<ValueFormatException> { Date.parse("٢٠٢٦-٠٢-٢٣") }
+        assertFailsWith<ValueFormatException> { Time.parse("٠٩:١٥:٠٠") }
+        assertFailsWith<ValueFormatException> { Gas.parse("EAN٣٢") }
+        unusableWhole("٧")
+    }
+
+    private fun unusableWhole(written: String) {
+        val read = WholeNumberDescription("rating").read(written, false, Units.DEFAULT)
+        assertTrue(read is Result.Unusable, "$written should not be a whole number, but read as $read")
+    }
 }

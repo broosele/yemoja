@@ -52,7 +52,8 @@ data class Date(val year: Int, val month: Int, val day: Int) : Comparable<Date> 
 
         const val MONTHS_IN_YEAR = 12
 
-        private val WRITTEN = Regex("""(-?\d{4,})-(\d{2})-(\d{2})""")
+        // `[0-9]` and not `\d`, which Android reads as every script's digits and the desktop does not.
+        private val WRITTEN = Regex("""(-?[0-9]{4,})-([0-9]{2})-([0-9]{2})""")
 
         /**
          * Reads a date.
@@ -147,7 +148,7 @@ data class Time(val hour: Int, val minute: Int, val second: Int) : Comparable<Ti
         const val SECONDS_IN_HOUR = SECONDS_IN_MINUTE * MINUTES_IN_HOUR
         const val SECONDS_IN_DAY = SECONDS_IN_HOUR * HOURS_IN_DAY
 
-        private val WRITTEN = Regex("""(\d{2}):(\d{2}):(\d{2})""")
+        private val WRITTEN = Regex("""([0-9]{2}):([0-9]{2}):([0-9]{2})""")
 
         fun ofSecondOfDay(second: Int): Time {
             require(second in 0..<SECONDS_IN_DAY) {

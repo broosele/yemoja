@@ -53,8 +53,10 @@ data class Gas(val percentO2: Int, val percentHe: Int) {
 
         val OXYGEN = Gas(100, 0)
 
-        private val NITROX = Regex("""(?:EANX?|NX|NITROX)?(\d{1,3})%?""")
-        private val TRIMIX = Regex("""(?:TMX|TX|TRIMIX)?(\d{1,3})/(\d{1,3})(?:/(\d{1,3}))?""")
+        // `[0-9]` and not `\d`, which on Android is every script's digits and on the desktop only
+        // these, so one file read as a mix on a phone and as nothing on a computer.
+        private val NITROX = Regex("""(?:EANX?|NX|NITROX)?([0-9]{1,3})%?""")
+        private val TRIMIX = Regex("""(?:TMX|TX|TRIMIX)?([0-9]{1,3})/([0-9]{1,3})(?:/([0-9]{1,3}))?""")
 
         /**
          * Reads a mix as divers write it.
@@ -88,7 +90,7 @@ data class Gas(val percentO2: Int, val percentHe: Int) {
             // Bare digits fall through. No marker and no percent sign, so nothing says a
             // mix is meant.
             NITROX.matchEntire(written)?.let { match ->
-                if (!written.all { it.isDigit() }) return mix(text, match.groupValues[1].toInt(), 0)
+                if (!written.all { it in '0'..'9' }) return mix(text, match.groupValues[1].toInt(), 0)
             }
             throw ValueFormatException("Gas should be a mix such as AIR, EAN32 or TMX18/45, not \"${text.trim()}\"")
         }
