@@ -33,7 +33,12 @@ fun calculatePlan(json: String): String {
         is Read.Cases -> read.cases
     }
     if (cases.isEmpty()) return refusal("no plan was given")
-    val answers = calculatedAll(cases)
+    // Anything thrown past here would leave the page with a trap and no answer of any shape.
+    val answers = try {
+        calculatedAll(cases)
+    } catch (error: Exception) {
+        return refusal("the plan could not be worked out: ${error.message}")
+    }
     return Json.write(
         Stored.Elements(
             cases.zip(answers).map { (case, answer) ->
