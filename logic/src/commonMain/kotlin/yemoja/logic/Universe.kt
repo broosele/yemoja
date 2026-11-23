@@ -685,6 +685,15 @@ class Universe(
     }
 
     /**
+     * Whether the logbook's files have been changed by another hand since they were read: a sync,
+     * or another device with the folder open. False where the store cannot say.
+     *
+     * Asked and nothing more. Reading them again is [reload], and when that is safe is for whoever
+     * knows what is open on the screen. May be asked from any thread. `JSON-30`.
+     */
+    fun changedElsewhere(): Boolean = (store as? CachedFileStore)?.changedElsewhere() == true
+
+    /**
      * The files the last reading passed over because their names are not ids. `JSON-29`.
      *
      * The logbook is open without them, and a front end says so: what is in one is not shown

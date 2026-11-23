@@ -31,9 +31,39 @@ class CachedFileStore(
     private val copies: FileStore,
     /** Told of every file read, from the copy or the logbook, for a caller showing how far a reading is. */
     private val onRead: (path: String) -> Unit = {},
+    /**
+     * Every file's stamp as it is now, asked of the logbook afresh and from any thread, leaving
+     * whatever [stamps] remembers as it was. [stamps] itself where that is already so.
+     */
+    private val afresh: () -> Map<String, String> = stamps,
 ) : FileStore {
 
+    /** What was deleted here since the stamps were listed, which the listing still holds. */
+    private val gone = HashSet<String>()
+
+    /**
+     * Whether another hand has changed the logbook's files since they were last listed here: one
+     * written, one added or one taken away, by a sync or by another device with the folder open.
+     *
+     * Only the files a logbook is made of, those ending in `.json`. A drive keeps files of its own
+     * in a folder and rewrites them as it pleases. What was written or deleted through this store
+     * is this hand's own and is not counted. False before anything was read, there being nothing
+     * to have changed from.
+     *
+     * Nothing here is altered by asking, so it may be asked from another thread than the one the
+     * logbook is read and written on, while that one carries on.
+     */
+    fun changedElsewhere(): Boolean {
+        val before = listed ?: return false
+        val mine = synchronized(written) { written.keys.toSet() + gone }
+        val now = afresh()
+        return (before.keys + now.keys).any { path ->
+            path.endsWith(".json") && path !in mine && before[path] != now[path]
+        }
+    }
+
     /** The stamps as last listed, taken at the first reading and again after [forget]. */
+    @Volatile
     private var listed: Map<String, String>? = null
 
     /** What the copy holds, by path: the stamp it was copied at and the text. */
@@ -93,20 +123,29 @@ class CachedFileStore(
 
     override fun writeText(path: String, text: String) {
         logbook.writeText(path, text)
-        written[path] = text
+        synchronized(written) {
+            written[path] = text
+            gone.remove(path)
+        }
         if (held.remove(path) != null) changed = true
     }
 
     override fun delete(path: String) {
         logbook.delete(path)
-        written.remove(path)
+        synchronized(written) {
+            written.remove(path)
+            gone += path
+        }
         if (held.remove(path) != null) changed = true
     }
 
     /** The stamps are listed again at the next reading, and the logbook told the same. */
     override fun forget() {
         listed = null
-        written.clear()
+        synchronized(written) {
+            written.clear()
+            gone.clear()
+        }
         logbook.forget()
     }
 

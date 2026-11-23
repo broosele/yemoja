@@ -364,9 +364,13 @@ private fun openedIn(
     val copies = context.filesDir.resolve("copies").resolve(tree.toString().hashCode().toUInt().toString(16))
     var read = 0
     var files = 0
-    val store = CachedFileStore(granted, granted::stamps, DiskFileStore(copies.path)) { path ->
-        if (path.endsWith(".json") && files > 0) told(READING, ++read, files)
-    }
+    val store = CachedFileStore(
+        granted,
+        granted::stamps,
+        DiskFileStore(copies.path),
+        onRead = { path -> if (path.endsWith(".json") && files > 0) told(READING, ++read, files) },
+        afresh = granted::stampsAfresh,
+    )
     val called = nameOf(context, tree) ?: "this folder"
     // One of each per folder, as the copies are: what was staged for one logbook is not offered
     // to another opened after it.

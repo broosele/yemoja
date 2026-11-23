@@ -54,7 +54,7 @@ internal class GrantedFileStore(
     private val root: String = DocumentsContract.getTreeDocumentId(tree)
 
     /** Each folder's path in the logbook by its document, for saying which folder would not list. */
-    private val paths = HashMap<String, String>().apply { put(root, "the logbook's folder") }
+    private val paths = ConcurrentHashMap<String, String>().apply { put(root, "the logbook's folder") }
 
     override fun isFile(path: String): Boolean =
         if (isLibrary(path)) libraries.isFile(path) else entryAt(path)?.folder == false
@@ -132,7 +132,7 @@ internal class GrantedFileStore(
         var folder = root
         for (name in names.dropLast(1)) folder = folderIn(folder, name)
         val name = names.last()
-        val id = childrenOf(folder)[name]?.id ?: made(folder, name, path)
+        val id = childrenOf(folder)[name]?.id ?: againIn(folder)[name]?.id ?: made(folder, name, path)
         // Truncated as it is written, so a shorter text leaves nothing of the longer behind.
         val stream = resolver.openOutputStream(uriOf(id), "wt") ?: error("$path could not be written")
         stream.bufferedWriter().use { it.write(text) }
@@ -152,6 +152,24 @@ internal class GrantedFileStore(
         val found = HashMap<String, String>()
         fun walk(folder: String, prefix: String) {
             for ((name, entry) in childrenOf(folder)) {
+                when {
+                    entry.folder && !name.startsWith(".") -> walk(entry.id, "$prefix$name/")
+                    !entry.folder -> entry.stamp?.let { found["$prefix$name"] = it }
+                }
+            }
+        }
+        walk(root, "")
+        return found
+    }
+
+    /**
+     * The same stamps asked of the provider afresh, leaving the listings held as they are, so that
+     * it may be asked from another thread while this store is read and written on its own. `JSON-30`.
+     */
+    fun stampsAfresh(): Map<String, String> {
+        val found = HashMap<String, String>()
+        fun walk(folder: String, prefix: String) {
+            for ((name, entry) in listedIn(folder)) {
                 when {
                     entry.folder && !name.startsWith(".") -> walk(entry.id, "$prefix$name/")
                     !entry.folder -> entry.stamp?.let { found["$prefix$name"] = it }
@@ -219,6 +237,27 @@ internal class GrantedFileStore(
     }
 
     private fun childrenOf(folder: String): Map<String, Entry> = listed.getOrPut(folder) { listedIn(folder) }
+
+    /** When each folder was last asked for again before a file was made in it. */
+    private val askedAgain = HashMap<String, Long>()
+
+    /**
+     * [folder] listed again before a file is made in it, where it has not been lately.
+     *
+     * A file not in the listing held may be there all the same: the listing is as old as the
+     * opening, and another device may have written the file since. A provider lets a second file
+     * be made under a name already taken, a drive keeps both, and the other device then meets
+     * `2026-11-21#0 (1).json`, which is no dive's name. So the folder is asked once more, and what
+     * turns up is written over, as it would be on a disk.
+     */
+    private fun againIn(folder: String): Map<String, Entry> {
+        val now = SystemClock.elapsedRealtime()
+        val last = askedAgain[folder]
+        if (last != null && now - last < AGAIN) return childrenOf(folder)
+        askedAgain[folder] = now
+        listed.remove(folder)
+        return childrenOf(folder)
+    }
 
     /**
      * Every child of [folder], however the provider hands them over.
@@ -416,6 +455,9 @@ internal class GrantedFileStore(
          * `dive.json` already carries and the lock's name must not be given.
          */
         const val MIME = "application/octet-stream"
+
+        /** How long a folder asked for again is taken to be as it was, in milliseconds. */
+        const val AGAIN = 30_000L
 
         /** How long a folder may go on being listed before it is refused, in milliseconds. */
         const val PATIENCE = 120_000L

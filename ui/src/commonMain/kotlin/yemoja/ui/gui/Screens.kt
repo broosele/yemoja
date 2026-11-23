@@ -445,6 +445,20 @@ internal class Changer(private val universe: Universe?) {
     }
 }
 
+/** Whether the window has been away from the front, and when the files were last asked about. */
+private class Away {
+    var been: Boolean = false
+    var asked: kotlin.time.TimeMark? = null
+}
+
+/** How long after asking whether the files changed it is not asked again. */
+private val ASKING_AGAIN = kotlin.time.Duration.parse("60s")
+
+/** What the home screen says while files changed elsewhere wait to be read again. `JSON-30`. */
+internal const val CHANGED_ELSEWHERE: String =
+    "The logbook's files were changed somewhere else. They are read again as soon as what is " +
+        "being edited or reviewed here is saved or closed."
+
 /** The changer, for whatever is deep enough in a screen to save something. */
 internal val LocalChanger = staticCompositionLocalOf<Changer> { error("no changer is provided") }
 
@@ -468,6 +482,54 @@ internal fun Application(universe: Universe?, platform: Platform) {
     val reading = remember(universe) { Reading() }
     val downloads = rememberCoroutineScope()
     DisposableEffect(reading) { onDispose { reading.read?.cancelled = true } }
+    // The files changed by another hand, a sync or another device, while this window had them
+    // open. Asked each time the window comes back to the front, which is when somebody has been
+    // somewhere else, and read again once nothing here would be lost by it. `JSON-30`.
+    var stale by remember(universe) { mutableStateOf(false) }
+    var unread by remember(universe) { mutableStateOf<String?>(null) }
+    val away = remember(universe) { Away() }
+    val focused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(universe, focused) {
+        if (universe == null) return@LaunchedEffect
+        if (!focused) {
+            away.been = true
+            return@LaunchedEffect
+        }
+        // Not at the opening, when the files were read a moment ago, nor again within the minute.
+        val last = away.asked
+        if (!away.been || (last != null && last.elapsedNow() < ASKING_AGAIN)) return@LaunchedEffect
+        away.been = false
+        away.asked = kotlin.time.TimeSource.Monotonic.markNow()
+        val changed = withContext(Dispatchers.Default) {
+            try {
+                universe.changedElsewhere()
+            } catch (unlisted: Exception) {
+                // A folder that would not list says nothing about what is in it.
+                false
+            }
+        }
+        if (changed) stale = true
+    }
+    // An item being edited or made, a download or a review under way: each holds the items as
+    // they were read, and reading them again under it would leave it writing to what is gone.
+    val busy = universe != null && (
+        kept.values.any { it.editing != null || it.making != null } ||
+            reading.stage != Stage.IDLE && reading.stage != Stage.DONE ||
+            universe.importing != null
+        )
+    LaunchedEffect(universe, stale, busy) {
+        if (universe == null || !stale || busy) return@LaunchedEffect
+        withContext(NonCancellable) {
+            val done = withContext(Dispatchers.Default) { universe.reload() }
+            stale = false
+            unread = (done as? Outcome.Refused)?.reason?.replaceFirstChar { it.uppercase() }
+            changer.changed()
+        }
+    }
+    val noticed = when {
+        stale && busy -> CHANGED_ELSEWHERE
+        else -> unread
+    }
     // Absent until read, and a map drawn before then shows its sites on an empty frame.
     val atlas by produceState<Atlas?>(null, platform) {
         value = withContext(Dispatchers.Default) { platform.atlas() }
@@ -576,6 +638,7 @@ internal fun Application(universe: Universe?, platform: Platform) {
                                 universe = universe,
                                 platform = platform,
                                 tabs = tabs,
+                                notice = noticed,
                                 download = reading.stage,
                                 onDownload = universe?.takeIf {
                                     reading.stage != Stage.LOOKING && reading.stage != Stage.READING
@@ -886,6 +949,8 @@ private fun Home(
     download: Stage,
     /** Starts a download, or absent where none can start: no logbook, or one under way. */
     onDownload: (() -> Unit)?,
+    /** Something about the files themselves to say under the greeting, or absent. `JSON-30`. */
+    notice: String? = null,
     onChoose: (Tab) -> Unit,
 ) {
     val set = universe?.logbook
@@ -912,6 +977,7 @@ private fun Home(
                 set?.let { owedIn(it, universe?.user, platform.today()) }.orEmpty()
             }
             Owing(owed)
+            notice?.let { Aside(it) }
             if (universe != null) LeftOut(universe)
             if (universe == null) Starting(platform.deeds)
             // The deed done after every dive, here as well as in System, which it opens so the

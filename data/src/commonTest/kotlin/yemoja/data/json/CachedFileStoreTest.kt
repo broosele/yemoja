@@ -2,6 +2,7 @@ package yemoja.data.json
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /*
  * A logbook read through a local copy of its unchanged files. See ../../../../../../json/doc.md —
@@ -123,5 +124,34 @@ class CachedFileStoreTest {
             copies.writeText("logbook.copy", "yemoja copy 1\ngear.json\n1/9\n$length\nshort")
             assertEquals("""{"a": {}}""", store().readText("gear.json"), "a length no copy could have: $length")
         }
+    }
+
+    @Test
+    fun `a file changed, added or gone by another hand is noticed, and this hand's own is not`() {
+        val cached = store()
+        assertTrue(!cached.changedElsewhere(), "nothing was read, so nothing has changed from it")
+        cached.readText("gear.json")
+        assertTrue(!cached.changedElsewhere())
+
+        cached.writeText("person.json", """{"anna": {}}""")
+        stamps = stamps + ("person.json" to "9/9")
+        cached.writeText("round.json", "{}")
+        stamps = stamps + ("round.json" to "9/2")
+        cached.delete("round.json")
+        stamps = stamps - "round.json"
+        assertTrue(!cached.changedElsewhere(), "what was written and deleted here is this hand's own")
+
+        stamps = stamps + ("desktop.ini" to "7/7")
+        assertTrue(!cached.changedElsewhere(), "a drive's own file is not the logbook's")
+
+        stamps = stamps + ("gear.json" to "2/11")
+        assertTrue(cached.changedElsewhere(), "a file written by another")
+        stamps = stamps + ("gear.json" to "1/9") + ("dive.json" to "3/3")
+        assertTrue(cached.changedElsewhere(), "a file added by another")
+        stamps = stamps - "dive.json" - "gear.json"
+        assertTrue(cached.changedElsewhere(), "a file taken away by another")
+
+        cached.forget()
+        assertTrue(!cached.changedElsewhere(), "and read again, it is as it was listed")
     }
 }

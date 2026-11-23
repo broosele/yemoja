@@ -112,7 +112,9 @@ System is three boxes.
 
 **Logbook** opens a logbook you already have, makes a new one, or reloads the one that is open:
 **Reload logbook** reads your files again, for a change made to them outside Yemoja, by a sync or
-by hand.
+by hand. Yemoja also looks for such a change itself each time you come back to it from another
+window or app, and reads the files again when it finds one. While you are editing something or
+reviewing a download it waits, and says so on the home screen.
 
 **Data** downloads from a dive computer, imports and exports. While one of them is running or
 waiting for you, the box says what under its buttons; when dives have arrived, it is where you

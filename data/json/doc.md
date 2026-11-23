@@ -437,6 +437,35 @@ To settle when we discuss architecture:
 
 ## Settled
 
+- **JSON-30 — Files changed by another hand while the logbook is open.** *Settled:* **noticed
+  when the window comes back to the front, and read again once nothing open would be lost.**
+  Decided on 2026-11-23.
+
+  A phone left open for days went on holding the folder as it had listed it. A dive the desktop
+  had downloaded meanwhile was not in that listing, so the phone downloaded the same dive, found
+  no file of that name, and made one: a second file under a name the drive already held. `JSON-27`
+  says two devices are not kept apart and the last to write wins; this is what stops one of them
+  writing from a view that is days old.
+
+  **The stamps are compared, not the files.** `JSON-28` already lists every file's date and size
+  to decide what to read from the copy. Listing them again and comparing says whether anything
+  was written, added or taken away, without opening a file. Only files ending in `.json` count,
+  a drive keeping files of its own in the folder, and what this store wrote or deleted itself is
+  not another hand's.
+
+  **Asked when the window regains the front**, which is when somebody has been somewhere else,
+  not at the opening, and not twice within a minute. It is asked off the screen's thread and
+  alters nothing, so the store has a way to list afresh that leaves its own listing alone.
+
+  **Read again only when nothing is being edited, made, downloaded or reviewed.** Each of those
+  holds items as they were read, and reading again under one would leave it writing to what is
+  gone. Until then the home screen says the files have changed, and they are read as soon as it
+  is safe. A reading that is refused says why in the same place.
+
+  **A phone asks the folder once more before it makes a file.** A name missing from a listing
+  as old as the opening may be there all the same, and a provider lets a second file be made
+  under a name already taken. What turns up is written over, as it would be on a disk.
+
 - **JSON-29 — A file whose name is not an id.** *Settled:* **it is set aside and said, and the
   logbook opens without it.** Decided on 2026-11-23.
 
