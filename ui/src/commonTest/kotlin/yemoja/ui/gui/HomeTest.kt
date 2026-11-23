@@ -261,6 +261,18 @@ class GreetingTest {
             }
         }
     }
+
+    @Test
+    fun `a file set aside is said, and a second copy says what it is a copy of`() {
+        val said = setAsideSaid(
+            listOf(
+                yemoja.data.json.SetAside("dive/2026-11-21#0 (1).json", "dive", "no id", "2026-11-21#0"),
+                yemoja.data.json.SetAside("dive/a b.json", "dive", "no id", null),
+            ),
+        )
+        assertTrue("is a second copy of 2026-11-21#0" in said[0], said[0])
+        assertEquals("dive/a b.json was left out of the logbook: its name is not an id.", said[1])
+    }
 }
 
 class PlotTest {

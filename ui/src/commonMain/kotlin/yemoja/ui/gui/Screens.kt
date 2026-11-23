@@ -912,6 +912,7 @@ private fun Home(
                 set?.let { owedIn(it, universe?.user, platform.today()) }.orEmpty()
             }
             Owing(owed)
+            if (universe != null) LeftOut(universe)
             if (universe == null) Starting(platform.deeds)
             // The deed done after every dive, here as well as in System, which it opens so the
             // download can be followed and its dives reviewed. `GUI-30`.
@@ -1213,6 +1214,54 @@ private fun Owing(owed: List<Owed>) {
         if (dark) CAUTION_DARK else CAUTION_LIGHT,
         if (dark) ON_CAUTION_DARK else ON_CAUTION_LIGHT,
     )
+}
+
+/**
+ * The files the logbook was opened without, and a way to take in those that are second copies.
+ *
+ * Nothing at all where there are none, which is the ordinary case. `JSON-29`.
+ */
+@Composable
+private fun LeftOut(universe: Universe) {
+    val changer = LocalChanger.current
+    val aside = remember(universe, changer.edition) { universe.setAside }
+    if (aside.isEmpty()) return
+    val scope = rememberCoroutineScope()
+    var merging by remember(universe) { mutableStateOf(false) }
+    var refused by remember(universe) { mutableStateOf<String?>(null) }
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val infront = if (dark) ON_CAUTION_DARK else ON_CAUTION_LIGHT
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(top = GAP),
+        shape = MaterialTheme.shapes.medium,
+        color = if (dark) CAUTION_DARK else CAUTION_LIGHT,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(GAP), verticalArrangement = Arrangement.spacedBy(HALF)) {
+            for (line in setAsideSaid(aside)) {
+                Text(text = line, style = MaterialTheme.typography.bodyMedium, color = infront)
+            }
+            if (aside.any { it.copyOf != null }) {
+                Button(
+                    enabled = !merging,
+                    onClick = {
+                        merging = true
+                        scope.launch {
+                            // To the end whatever becomes of the tab: a copy half taken in is one
+                            // whose file is still there to be taken in again.
+                            withContext(NonCancellable) {
+                                val done = withContext(Dispatchers.Default) { universe.mergeCopies() }
+                                refused = (done as? Outcome.Refused)?.reason?.replaceFirstChar { it.uppercase() }
+                                merging = false
+                                changer.changed()
+                            }
+                        }
+                    },
+                ) { Text(if (merging) "Merging" else "Merge the copies") }
+                Text(text = MERGING_COPIES, style = MaterialTheme.typography.bodySmall, color = infront)
+            }
+            refused?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium, color = infront) }
+        }
+    }
 }
 
 /** One box of warnings, a line apiece, or nothing at all where there are none. */

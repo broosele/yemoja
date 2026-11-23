@@ -14,6 +14,7 @@ import yemoja.data.Reference
 import yemoja.data.ReferenceableItem
 import yemoja.data.Result
 import yemoja.data.WholeNumberDescription
+import yemoja.data.json.SetAside
 import yemoja.data.ownedOrWorked
 import yemoja.logic.Types
 import yemoja.logic.titleOf
@@ -461,3 +462,24 @@ internal fun plottedOf(set: ItemSet, across: Variable, up: Variable): List<Spot>
         val id = (dive as? ReferenceableItem)?.let { set.idOf(it) } ?: return@mapNotNull null
         Spot(x, y, id, titleOf(dive))
     }
+
+/**
+ * What to say of the files a reading set aside, a line apiece. `JSON-29`.
+ *
+ * A second copy says what it is a copy of and how it came to be, since the name alone reads as
+ * something the user did. Anything else says only that it was left out and why.
+ */
+internal fun setAsideSaid(aside: List<SetAside>): List<String> = aside.map { one ->
+    val copyOf = one.copyOf
+    if (copyOf == null) {
+        "${one.path} was left out of the logbook: its name is not an id."
+    } else {
+        "${one.path} is a second copy of $copyOf, as a drive leaves where two devices each saved " +
+            "it. It is not shown until it is merged."
+    }
+}
+
+/** What merging the copies does, said under the button that does it. */
+internal const val MERGING_COPIES: String =
+    "Each copy is laid over the item it is a copy of, the copy's own fields winning where both " +
+        "hold one, and its file is deleted."

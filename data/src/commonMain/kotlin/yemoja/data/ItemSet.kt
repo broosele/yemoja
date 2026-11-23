@@ -76,10 +76,7 @@ class ItemSet(
      * layer's, where ids are minted.
      */
     fun add(id: String, item: ReferenceableItem) {
-        require(id.isNotEmpty()) { "an id should not be empty" }
-        require(id.none { it == '*' || it.isWhitespace() }) {
-            "an id should hold no spaces and no *, but was $id"
-        }
+        refusalOf(id)?.let { throw IllegalArgumentException(it) }
         require(id !in byId) { "$id names an item already, and one id names one item" }
         byId[id] = item
         revision += 1
@@ -114,6 +111,16 @@ class ItemSet(
      */
     var revision: Int = 0
         private set
+
+    companion object {
+
+        /** Why [id] cannot be an id, or nothing where it can. Whether it is taken is a set's own to say. */
+        fun refusalOf(id: String): String? = when {
+            id.isEmpty() -> "an id should not be empty"
+            id.any { it == '*' || it.isWhitespace() } -> "an id should hold no spaces and no *, but was $id"
+            else -> null
+        }
+    }
 
     /** What [id] names, or nothing where no item has it. */
     operator fun get(id: String): ReferenceableItem? = byId[id]

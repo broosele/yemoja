@@ -9,6 +9,7 @@ import yemoja.data.Item
 import yemoja.data.ItemDescription
 import yemoja.data.ItemReader
 import yemoja.data.ItemSet
+import yemoja.data.ItemWriter
 import yemoja.data.OwnedItemDescription
 import yemoja.data.Reference
 import yemoja.data.ReferenceDescription
@@ -22,6 +23,7 @@ import yemoja.data.json.FileStore
 import yemoja.data.json.Json
 import yemoja.data.json.LogbookFormatException
 import yemoja.data.json.LogbookReader
+import yemoja.data.json.SetAside
 import yemoja.data.json.LogbookWriter
 import yemoja.logic.divecomputer.DiveComputer
 import yemoja.logic.divecomputer.Devices
@@ -201,11 +203,13 @@ class Universe(
         // Read afresh: whatever the store remembers of the files may be what changed. `JSON-28`.
         store.forget()
         // Into the set already held: an item asks the set it was read into for what it derives.
+        val aside = ArrayList<SetAside>()
         val manifest = try {
-            LogbookReader.manifest(store).also { LogbookReader.readInto(logbook, store, it) }
+            LogbookReader.manifest(store).also { LogbookReader.readInto(logbook, store, it, aside) }
         } catch (refused: RuntimeException) {
             return Outcome.Refused("the logbook could not be read again: ${refused.message}")
         }
+        setAside = aside
         (store as? CachedFileStore)?.keep()
         settings.forget()
         val named = manifest.user?.let { logbook[it.id] }
@@ -680,6 +684,53 @@ class Universe(
         return (path ?: source)?.let { fileStoreAt("$it.import") }
     }
 
+    /**
+     * The files the last reading passed over because their names are not ids. `JSON-29`.
+     *
+     * The logbook is open without them, and a front end says so: what is in one is not shown
+     * anywhere, and a reader who does not know it is there cannot go and look.
+     */
+    var setAside: List<SetAside> = emptyList()
+        private set
+
+    /**
+     * Takes in every file set aside that is a second copy of an item, and deletes it.
+     *
+     * Two machines that each wrote one item before either had seen the other's leave two files
+     * under one name, and a drive keeps both by renaming the second. The copy is laid over the
+     * item as an import lays one over: each field it holds is written, a collection member by
+     * member, and what it does not hold is left alone. `RECON-6`. Where the item itself is not
+     * there the copy becomes it. One whose id names something of another type is left where it is.
+     *
+     * A change a copy, so one that is refused stops there, with the copies before it taken in and
+     * that one still on disk.
+     */
+    fun mergeCopies(): Outcome {
+        for (copy in setAside) {
+            val id = copy.copyOf ?: continue
+            val description = logbook.descriptions.firstOrNull { it.name == copy.type } ?: continue
+            val there = logbook[id]
+            if (there != null && there.description !== description) continue
+            val item = try {
+                LogbookReader.readOne(store, copy.path, description, logbook)
+            } catch (refused: RuntimeException) {
+                return Outcome.Refused("${copy.path} could not be read: ${refused.message}")
+            }
+            val held = ItemWriter.write(item, Units.DEFAULT).members.filterKeys { description[it] != null }
+            val changes: List<Change> = if (there == null) {
+                listOf(Change.Add(description, held, id))
+            } else {
+                val already = ItemWriter.write(there, Units.DEFAULT).members
+                held.map { (field, value) -> Change.Write(there, field, laidOver(already[field], value)) }
+            }
+            val done = change(Operation.IMPORT, *changes.toTypedArray())
+            if (done is Outcome.Refused) return Outcome.Refused("${copy.path} could not be taken in: ${done.reason}")
+            store.delete(copy.path)
+            setAside = setAside - copy
+        }
+        return Outcome.Done()
+    }
+
     /** Put the review down, leaving whatever is staged where it is. */
     fun stopImporting() {
         importing = null
@@ -825,12 +876,13 @@ class Universe(
             proposing: FileStore?,
         ): Universe {
             val manifest = LogbookReader.manifest(store)
-            val items = LogbookReader.read(store, Types.ALL, manifest)
+            val aside = ArrayList<SetAside>()
+            val items = LogbookReader.read(store, Types.ALL, manifest, aside)
             // What was read is kept for next time, where the store keeps a copy. `JSON-28`.
             (store as? CachedFileStore)?.keep()
             val user = manifest.user?.let { items[it.id] }
             val owner = if (user?.description == Types.PERSON) user else null
-            return Universe(items, owner, store, path, devices, staging, proposing)
+            return Universe(items, owner, store, path, devices, staging, proposing).also { it.setAside = aside }
         }
 
         /**

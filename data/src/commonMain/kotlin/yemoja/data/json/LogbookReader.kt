@@ -3,6 +3,7 @@ package yemoja.data.json
 import yemoja.data.ItemDescription
 import yemoja.data.ItemReader
 import yemoja.data.ItemSet
+import yemoja.data.ReferenceableItem
 import yemoja.data.Reference
 import yemoja.data.Stored
 import yemoja.data.ValueFormatException
@@ -16,6 +17,29 @@ import yemoja.data.Units
  * which is `DATA-24` and a different matter entirely.
  */
 class LogbookFormatException(message: String) : RuntimeException(message)
+
+/**
+ * SetAside is a file a reading passed over because its name is not an id, and why.
+ *
+ * A folder holds an item to a file and the file's name is the id. A name that cannot be one is
+ * not the logbook's own doing: a drive that meets two files of one name renames the second, and
+ * `2026-11-21#0 (1).json` is what that leaves. Refusing the whole logbook for it kept a reader out
+ * of several hundred dives for the sake of one file they did not make.
+ *
+ * Immutable.
+ */
+class SetAside(
+    /** Where the file is, in the logbook. */
+    val path: String,
+    /** The type whose folder it is in, by name. */
+    val type: String,
+    val reason: String,
+    /**
+     * The id this is a second copy of, where its name is that id with a count in brackets after
+     * it, or absent where the name says no such thing.
+     */
+    val copyOf: String?,
+)
 
 /**
  * Manifest is what the file at the top of a logbook says about it.
@@ -83,7 +107,21 @@ object LogbookReader {
         store: FileStore,
         types: List<ItemDescription>,
         manifest: Manifest = manifest(store),
-    ): ItemSet = ItemSet(types, manifest.user).also { fill(it, heldIn(store, types, manifest)) }
+        /**
+         * Where a file whose name is not an id is noted and passed over. Absent, such a file
+         * refuses the whole reading, as anything else that will not read does.
+         */
+        aside: MutableList<SetAside>? = null,
+    ): ItemSet = ItemSet(types, manifest.user).also { fill(it, heldIn(store, types, manifest, aside)) }
+
+    /**
+     * The one item the file at [path] holds, read as [description] into [set] without being added
+     * to it: what a file that was set aside says, for whoever decides what becomes of it.
+     */
+    fun readOne(store: FileStore, path: String, description: ItemDescription, set: ItemSet): ReferenceableItem {
+        val read = membersOf(store, path)
+        return ItemReader.read(description, Stored.Members(read.members - UNITS), set, unitsOf(read, path))
+    }
 
     /**
      * Reads the logbook in [store] again into [set], in place of everything [set] held.
@@ -95,8 +133,13 @@ object LogbookReader {
      * **It lands whole or not at all.** Everything is read and tried before [set] is touched, so a
      * file that will not read throws as [read] does and leaves [set] as it was.
      */
-    fun readInto(set: ItemSet, store: FileStore, manifest: Manifest = manifest(store)) {
-        val held = heldIn(store, set.descriptions, manifest)
+    fun readInto(
+        set: ItemSet,
+        store: FileStore,
+        manifest: Manifest = manifest(store),
+        aside: MutableList<SetAside>? = null,
+    ) {
+        val held = heldIn(store, set.descriptions, manifest, aside)
         fill(ItemSet(set.descriptions, manifest.user), held)
         for (description in set.descriptions) {
             for (item in set.allOf(description)) set.idOf(item)?.let { set.remove(it) }
@@ -110,9 +153,10 @@ object LogbookReader {
         store: FileStore,
         types: List<ItemDescription>,
         manifest: Manifest,
+        aside: MutableList<SetAside>?,
     ): List<Triple<ItemDescription, String, Held>> = types.flatMap { description ->
         val named = manifest.libraries[description.name].orEmpty()
-        itemsOf(store, description.name, named).map { (id, held) -> Triple(description, id, held) }
+        itemsOf(store, description.name, named, aside).map { (id, held) -> Triple(description, id, held) }
     }
 
     private fun fill(set: ItemSet, read: List<Triple<ItemDescription, String, Held>>) {
@@ -196,6 +240,7 @@ object LogbookReader {
         store: FileStore,
         type: String,
         libraries: List<String>,
+        aside: MutableList<SetAside>?,
     ): Map<String, Held> {
         val paths = try {
             store.getPaths(type, libraries)
@@ -204,6 +249,16 @@ object LogbookReader {
         }
         val items = LinkedHashMap<String, Held>()
         for (path in paths) {
+            // Before it is opened: a name that is no id is no item, whatever the file holds.
+            if (aside != null && path.startsWith("$type/")) {
+                val named = path.removePrefix("$type/").removeSuffix(".json")
+                val refusal = ItemSet.refusalOf(named)
+                if (refusal != null) {
+                    val copyOf = COPY.matchEntire(named)?.groupValues?.get(1)?.takeIf { ItemSet.refusalOf(it) == null }
+                    aside += SetAside(path, type, refusal, copyOf)
+                    continue
+                }
+            }
             val read = membersOf(store, path)
             val units = unitsOf(read, path)
             val rest = Stored.Members(read.members - UNITS)
@@ -236,6 +291,9 @@ object LogbookReader {
         }
         return Units.of(declared.members.mapValues { (it.value as? Stored.Leaf)?.value })
     }
+
+    /** A name a drive gives the second of two files it was handed under one name: the name, and a count. */
+    private val COPY = Regex("""(.+) \([0-9]+\)""")
 
     private fun fieldsExpected(id: String, path: String): LogbookFormatException =
         LogbookFormatException("$id in $path should be a set of fields")

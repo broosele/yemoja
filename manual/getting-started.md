@@ -24,6 +24,14 @@ Yemoja opens the logbook you had open last, and an update does not change that.
 phone sharing the folder through a sync, from having it open together, and where both change it,
 the one that saves a file last is what is kept.
 
+**A file the logbook was opened without is said on the home screen.** Where a computer and a phone
+each save the same dive before the sync has shown either the other's, the drive keeps both and
+renames the second, to something like `2026-11-21#0 (1).json`. That name is not a dive's, so the
+file is left out and the rest of the logbook opens as usual. **Merge the copies** lays each such
+copy over the dive it is a copy of, the copy's own fields winning where both hold one, and then
+deletes it. Any other file with a name Yemoja cannot use is only said: rename it or remove it by
+hand.
+
 **Tell Yemoja which person you are.** A new logbook names nobody, and until it knows, it cannot
 say which medical and which insurance are yours to be warned about, or which certifications are.
 Add yourself on the Community tab, then press the **This is me** button, the round figure on your card. It writes

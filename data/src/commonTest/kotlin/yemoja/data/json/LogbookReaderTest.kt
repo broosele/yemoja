@@ -83,6 +83,24 @@ class OnePerFileTest {
         )
         assertEquals(1, logbook.size)
     }
+
+    @Test
+    fun `a file whose name is no id refuses the reading, or is set aside where somebody asks`() {
+        val store = MemoryFileStore(
+            mapOf(
+                "postbox/market_square.json" to "{}",
+                "postbox/market_square (1).json" to """{"this is not": JSON""",
+                "postbox/a b.json" to "{}",
+            ),
+        )
+        assertFailsWith<LogbookFormatException> { LogbookReader.read(store, TYPES) }
+        val aside = ArrayList<SetAside>()
+        val set = LogbookReader.read(store, TYPES, aside = aside)
+        assertEquals(1, set.size, "the one that is an id, and the others not so much as opened")
+        assertEquals(listOf("postbox/a b.json", "postbox/market_square (1).json"), aside.map { it.path })
+        assertEquals(listOf(null, "market_square"), aside.map { it.copyOf })
+        assertEquals(listOf("postbox", "postbox"), aside.map { it.type })
+    }
 }
 
 class GroupedTest {

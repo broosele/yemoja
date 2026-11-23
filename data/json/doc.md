@@ -437,6 +437,29 @@ To settle when we discuss architecture:
 
 ## Settled
 
+- **JSON-29 — A file whose name is not an id.** *Settled:* **it is set aside and said, and the
+  logbook opens without it.** Decided on 2026-11-23.
+
+  A folder holds an item to a file and the name is the id, so a name with a space in it is no
+  item. It refused the whole logbook, as every file that will not read does: a phone and a desktop
+  had each written `dive/2026-11-21#0.json` before either saw the other's, the drive kept both by
+  calling the second `2026-11-21#0 (1).json`, and the desktop would not open three hundred and
+  fifty dives for the sake of one file its user had not made.
+
+  **Only the name is forgiven.** A file that is not JSON, or an id two types both claim, still
+  stops the reading. Those are faults in what the logbook says, and carrying on past one would
+  show a logbook that is quietly not the one on disk. A name that is no id says nothing at all,
+  and the file is not so much as opened.
+
+  **It is reported upward rather than handled here.** `LogbookReader` notes each one in a list
+  its caller hands it, and refuses as before where it is handed none, so a reading that has
+  nowhere to say it does not swallow it. The Universe keeps the list and a front end shows it.
+
+  **A name that is an id with a count in brackets after it is a second copy of that item**, which
+  is what a drive makes of two files under one name. The Universe can take such a copy in: laid
+  over the item as an import lays one over, `RECON-6`, and its file deleted. That is offered and
+  not done unasked, since which of two versions of a dive is wanted is the user's to say.
+
 - **JSON-28 — Whether a logbook is read through a copy.** *Settled:* **yes, a local copy of the
   files, each taken from it only while its date and size are what they were.** Decided on
   2026-10-01.

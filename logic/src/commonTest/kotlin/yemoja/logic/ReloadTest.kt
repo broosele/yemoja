@@ -104,3 +104,61 @@ class ReloadTest {
         assertEquals(6.0, universe.settings.number(Settings.DEFAULT_ASCENT_RATE))
     }
 }
+
+
+/*
+ * A file whose name is not an id, which is what a drive leaves of two files handed to it under one
+ * name. `JSON-29`.
+ */
+class SetAsideTest {
+
+    private val one = """{"dive_number": 7, "profiles": {"perdix_2": {"fingerprint": ["a1"], "depth": [[0, 0], [60, 30.0]]}}}"""
+
+    private val other = """{"rating": 8, "profiles": {"i330r": {"fingerprint": ["b2"], "depth": [[0, 0], [60, 29.0]]}}}"""
+
+    private fun universe(vararg files: Pair<String, String>): Pair<MemoryFileStore, Universe> {
+        val store = MemoryFileStore(mapOf(*files))
+        return store to Universe.open(store, MemoryFileStore(emptyMap()), MemoryFileStore(emptyMap()))
+    }
+
+    @Test
+    fun `a file whose name is no id is set aside, and the logbook opens without it`() {
+        val (store, universe) = universe(
+            "dive/2026-11-21#0.json" to one,
+            "dive/2026-11-21#0 (1).json" to other,
+            "dive/notes about it.json" to "{}",
+        )
+        assertEquals(listOf("2026-11-21#0"), universe.logbook.allOf(Types.DIVE).map { universe.logbook.idOf(it) })
+        assertEquals(
+            listOf("dive/2026-11-21#0 (1).json" to "2026-11-21#0", "dive/notes about it.json" to null),
+            universe.setAside.map { it.path to it.copyOf },
+        )
+        assertTrue(store.isFile("dive/2026-11-21#0 (1).json"), "nothing is deleted by opening")
+        store.delete("dive/notes about it.json")
+        assertIs<Outcome.Done>(universe.reload())
+        assertEquals(1, universe.setAside.size, "and it is asked again when the logbook is read again")
+    }
+
+    @Test
+    fun `a second copy is laid over the item it is a copy of, and its file goes`() {
+        val (store, universe) = universe(
+            "dive/2026-11-21#0.json" to one,
+            "dive/2026-11-21#0 (1).json" to other,
+        )
+        assertIs<Outcome.Done>(universe.mergeCopies())
+        assertEquals(emptyList(), universe.setAside)
+        assertTrue(!store.isFile("dive/2026-11-21#0 (1).json"))
+        val written = store.readText("dive/2026-11-21#0.json")
+        assertTrue("\"perdix_2\"" in written && "\"i330r\"" in written, "both recordings: $written")
+        assertTrue("\"dive_number\": 7" in written && "\"rating\": 8" in written, "and both dives' own fields: $written")
+    }
+
+    @Test
+    fun `a copy of an item that is not there becomes it`() {
+        val (store, universe) = universe("dive/2026-11-21#0 (2).json" to other)
+        assertIs<Outcome.Done>(universe.mergeCopies())
+        assertTrue(store.isFile("dive/2026-11-21#0.json"))
+        assertTrue(!store.isFile("dive/2026-11-21#0 (2).json"))
+        assertEquals(8, (universe.logbook["2026-11-21#0"]?.single<Int>("rating") as? Result.Usable)?.value)
+    }
+}
