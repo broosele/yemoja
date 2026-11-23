@@ -75,7 +75,10 @@ processor and the emulator's, USB, IrDA and classic Bluetooth left as the librar
 app carries it as a file of its own, as the desktop does. The code reaching it is the desktop's,
 shared through the logic layer's `javaMain`, JNA taken as its Android archive. Bluetooth is asked
 for when Download is pressed, with notifications beside it, and a refusal says where to allow it,
-`AND-2`. A computer that wants the code it is showing typed is given a dialog for it, `LOGIC-24`:
+`AND-2`. Allowed is not switched on: where the phone's Bluetooth is off, Android's own question
+whether to switch it on is put before anything is looked for, and a no is answered with a line
+saying Bluetooth is off. Left to the scan, it found nothing and said so, which read as the dive
+computer not being in its Bluetooth mode. A computer that wants the code it is showing typed is given a dialog for it, `LOGIC-24`:
 the read waits on its own thread while the screen's asks, and leaving the dialog answers nothing.
 Tried on the emulator with a question put from another thread, there being no computer there to
 put one. While a read runs, a foreground service keeps the app alive with a notification showing

@@ -1,6 +1,8 @@
 package yemoja.ui.gui
 
 import android.Manifest
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.Intent
@@ -124,12 +126,33 @@ fun Yemoja(onReading: (Underway?) -> Unit = {}) {
     }
     // What a download needs the user to allow, asked when one starts rather than when the app
     // does, so the question comes with its reason in front of the user. `AND-2`.
-    var granting by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
+    var granting by remember { mutableStateOf<((String?) -> Unit)?>(null) }
+    // Android's own question, whether this app may switch Bluetooth on. Whatever was pressed, the
+    // radio is asked afterwards: it is what the read needs, and the answer says only what was meant.
+    val enabling = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        granting?.invoke(if (bluetoothOn(context)) null else BLUETOOTH_OFF)
+        granting = null
+    }
+    // Allowed is not switched on. With Bluetooth off a scan finds nothing and says so, which reads
+    // as the dive computer's fault, so it is asked for here, where it can still be switched on.
+    val switchedOn = { answered: (String?) -> Unit ->
+        when {
+            bluetoothOn(context) -> answered(null)
+            !bluetoothThere(context) -> answered(BLUETOOTH_OFF)
+            else -> {
+                granting = answered
+                enabling.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+            }
+        }
+    }
     val asking = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { given ->
         // Bluetooth is what the read needs; notifications only show it, so refusing them refuses
         // nothing that matters.
-        granting?.invoke(BLUETOOTH.all { given[it] == true || allowed(context, it) })
+        val answered = granting
         granting = null
+        if (answered != null) {
+            if (BLUETOOTH.all { given[it] == true || allowed(context, it) }) switchedOn(answered) else answered(REFUSED_BLUETOOTH)
+        }
     }
     // Whether the folder being picked is to hold a new logbook, rather than one already there.
     var making by remember { mutableStateOf(false) }
@@ -215,12 +238,12 @@ fun Yemoja(onReading: (Underway?) -> Unit = {}) {
             awake = { Awake() },
             back = { enabled, onBack -> BackHandler(enabled, onBack) },
             deeds = mapOf(Deed.OPEN to { choose(false) }, Deed.NEW to { choose(true) }),
-            permit = { granted ->
+            permit = { answered ->
                 val wanted = BLUETOOTH + NOTIFYING
                 if (wanted.all { allowed(context, it) }) {
-                    granted(true)
+                    switchedOn(answered)
                 } else {
-                    granting = granted
+                    granting = answered
                     asking.launch(wanted.toTypedArray())
                 }
             },
@@ -480,6 +503,14 @@ private fun versionOf(context: Context): String =
     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
 
 /** What reading a dive computer needs: to look for one, and to talk to it. Android 12 on. */
+/** Whether the phone has a Bluetooth radio at all. */
+private fun bluetoothThere(context: Context): Boolean =
+    context.getSystemService(BluetoothManager::class.java)?.adapter != null
+
+/** Whether the phone's Bluetooth is switched on. */
+private fun bluetoothOn(context: Context): Boolean =
+    context.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true
+
 private val BLUETOOTH = listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
 
 /** What showing a read's notification needs, which Android asks for from 13 on. */

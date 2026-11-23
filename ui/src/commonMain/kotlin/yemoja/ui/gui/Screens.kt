@@ -276,10 +276,11 @@ internal class Platform(
      */
     val back: (@Composable (enabled: Boolean, onBack: () -> Unit) -> Unit)? = null,
     /**
-     * Asks for what reading a dive computer needs, and says whether it was given, or absent where
-     * nothing needs asking. A phone's Bluetooth and notifications are the user's to allow. `AND-2`.
+     * Asks for what reading a dive computer needs, and answers with why it cannot be read or with
+     * nothing where it can, or absent where nothing needs asking. A phone's Bluetooth and
+     * notifications are the user's to allow, and its Bluetooth is the user's to switch on. `AND-2`.
      */
-    val permit: ((granted: (Boolean) -> Unit) -> Unit)? = null,
+    val permit: ((answered: (refusal: String?) -> Unit) -> Unit)? = null,
     /**
      * Keeps the screen on for as long as it is shown, or absent where a screen does not sleep.
      *
@@ -860,11 +861,11 @@ private fun download(universe: Universe, platform: Platform, reading: Reading, d
     if (permit == null) {
         start()
     } else {
-        permit { granted ->
-            if (granted) {
+        permit { refusal ->
+            if (refusal == null) {
                 start()
             } else {
-                reading.said = REFUSED_BLUETOOTH
+                reading.said = refusal
                 reading.stage = Stage.DONE
             }
         }
@@ -4278,6 +4279,16 @@ private const val ASK_AN_AGENT = "Ask an agent"
 
 /** What the same button does while the panel is open, which is shut it. */
 private const val CLOSE_THE_AGENT = "Close the agent panel"
+
+/**
+ * What a download says where the phone's Bluetooth is off and the user did not switch it on.
+ *
+ * Said before anything is looked for. A scan with Bluetooth off finds nothing and says so, which
+ * reads as the dive computer not being in its Bluetooth mode. `AND-2`.
+ */
+internal const val BLUETOOTH_OFF: String =
+    "Bluetooth is switched off on this phone, which reading a dive computer needs. Switch it on " +
+            "and press Download again."
 
 /** What a download says where the phone was not allowed to use Bluetooth. `AND-2`. */
 internal const val REFUSED_BLUETOOTH: String =

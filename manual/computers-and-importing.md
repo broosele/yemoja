@@ -12,6 +12,8 @@ over USB or a serial cable, and for one advertising over Bluetooth.
 
 - **Nothing found:** switch the computer on and put it into its Bluetooth or download mode,
   then press the button again.
+- **On a phone with Bluetooth off:** you are asked whether to switch it on. Say no and Yemoja
+  tells you Bluetooth is off rather than looking for a computer it could not hear.
 - **One found:** it is read straight away.
 - **Several found:** you are asked which, with a button for each.
 
