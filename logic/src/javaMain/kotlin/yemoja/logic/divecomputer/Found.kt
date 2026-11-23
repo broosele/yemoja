@@ -50,6 +50,8 @@ class FoundDevices : Devices, AutoCloseable {
     // finding nothing. `LOGIC-28`.
     override val readable: Boolean get() = Libdivecomputer.LOADED != null
 
+    override val unheard: Boolean get() = bluetoothOff()
+
     override fun found(): List<DiveComputer> {
         val library = Libdivecomputer.LOADED ?: return emptyList()
         val context = context ?: opened(library) ?: return emptyList()

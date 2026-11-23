@@ -249,4 +249,12 @@ interface Devices {
      * read them. Only an implementation leaning on a library that may be absent cannot.
      */
     val readable: Boolean get() = true
+
+    /**
+     * Whether Bluetooth is known to be off here, so that nothing advertising could have been heard.
+     *
+     * A third thing finding nothing can mean, beside a computer that is off and a library that is
+     * missing, and with a remedy of its own. False where nobody can say. `LOGIC-28`.
+     */
+    val unheard: Boolean get() = false
 }

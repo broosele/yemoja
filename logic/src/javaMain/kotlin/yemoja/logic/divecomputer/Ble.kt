@@ -587,3 +587,6 @@ internal class Custom(private val wire: Wire, private val session: Session = Ses
  * What the desktop platforms do themselves is not asked again.
  */
 internal expect suspend fun largerPackets(peripheral: Peripheral)
+
+/** Whether this machine is known to have no Bluetooth radio switched on. */
+internal expect fun bluetoothOff(): Boolean

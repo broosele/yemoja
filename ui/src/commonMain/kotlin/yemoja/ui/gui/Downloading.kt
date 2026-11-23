@@ -112,19 +112,23 @@ internal fun brokenOffSaid(stopped: String?, outcome: Outcome): String =
     if (stopped == null || outcome !is Outcome.Done) "" else " It stopped $stopped; download again for the rest."
 
 /**
- * What to say when a look found nothing, which is two different things.
+ * What to say when a look found nothing, which is three different things.
  *
- * A computer that is switched off and a machine that cannot read one at all look identical from
- * here: no dive computer, either way. The remedies are nothing alike, so the words are not
- * either. `LOGIC-28`.
+ * A computer that is switched off, a machine whose own Bluetooth is off and a machine that cannot
+ * read one at all look identical from here: no dive computer, each way. The remedies are nothing
+ * alike, so the words are not either. `LOGIC-28`.
  */
-internal fun emptyOf(readable: Boolean): String =
-    if (readable) {
-        "No dive computer was found. Switch yours on, put it into Bluetooth mode, and try again."
-    } else {
+internal fun emptyOf(readable: Boolean, unheard: Boolean = false): String = when {
+    !readable ->
         "This installation cannot read a dive computer. The libdivecomputer library is " +
                 "missing, so no computer can be found whatever you do."
-    }
+
+    unheard ->
+        "No dive computer was found, and Bluetooth is switched off on this computer, so one " +
+                "advertising over it could not be heard. Switch Bluetooth on and try again."
+
+    else -> "No dive computer was found. Switch yours on, put it into Bluetooth mode, and try again."
+}
 
 /** How many dives a staged import holds, which is what a download brought. */
 internal fun arrivedIn(import: Import?): Int =

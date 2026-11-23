@@ -59,6 +59,9 @@ class DownloadingTest {
     fun `finding nothing is said two ways, the remedies being nothing alike`() {
         val nothing = emptyOf(true)
         val nowhere = emptyOf(false)
+        val deaf = emptyOf(true, unheard = true)
+        assertTrue("Bluetooth is switched off on this computer" in deaf, deaf)
+        assertEquals(nowhere, emptyOf(false, unheard = true), "a library that is missing is said first")
         assertTrue("No dive computer was found" in nothing, nothing)
         assertTrue("Bluetooth" in nothing, "what to do about it")
         assertTrue("libdivecomputer" in nowhere, nowhere)

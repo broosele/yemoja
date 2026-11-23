@@ -571,6 +571,9 @@ class Universe(
      */
     val readable: Boolean get() = devices?.readable == true
 
+    /** Whether Bluetooth is known to be off on this machine, so nothing advertising was heard. `LOGIC-28`. */
+    val unheard: Boolean get() = devices?.unheard == true
+
     /**
      * Stage what [computer] holds that this logbook has not seen.
      *

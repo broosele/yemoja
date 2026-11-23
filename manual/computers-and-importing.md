@@ -14,6 +14,8 @@ over USB or a serial cable, and for one advertising over Bluetooth.
   then press the button again.
 - **On a phone with Bluetooth off:** you are asked whether to switch it on. Say no and Yemoja
   tells you Bluetooth is off rather than looking for a computer it could not hear.
+- **On a Windows computer with Bluetooth off:** nothing is found, and Yemoja says that Bluetooth
+  is off. Switch it on in Windows' settings and press the button again.
 - **One found:** it is read straight away.
 - **Several found:** you are asked which, with a button for each.
 

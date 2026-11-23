@@ -1428,7 +1428,7 @@ private suspend fun look(universe: Universe, platform: Platform, reading: Readin
     when (found.size) {
         0 -> {
             reading.stage = Stage.DONE
-            reading.said = emptyOf(universe.readable)
+            reading.said = emptyOf(universe.readable, universe.unheard)
         }
 
         1 -> read(universe, platform, reading, found.single())

@@ -1588,6 +1588,13 @@ To settle when we discuss architecture and features:
 
    A front end then has two things to say. One names a computer to switch on; the other names
    a library to install. Neither guesses.
+
+   *Amended:* **a third, where the machine's own Bluetooth is off.** A download from a Perdix
+   failed for no other reason and was told to put the computer into Bluetooth mode, which it was
+   in. `Devices` says whether Bluetooth is known to be off, false where nobody can say. Windows
+   can: it lists the radios that are on, and none listed is one switched off or a machine with
+   none. A phone asks before it looks and offers to switch it on, `AND-2`, so says nothing here.
+   Linux and macOS are not asked yet, and a scan there that hears nothing is reported as before.
 - **LOGIC-27 — Where libdivecomputer is when the application ships.** *Settled:* **beside the
    application, in a folder of its own, found by looking rather than by being told.**
 
