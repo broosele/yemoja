@@ -74,6 +74,14 @@ internal class Draft {
      */
     val tabs: SnapshotStateMap<String, Int> = mutableStateMapOf()
 
+    /**
+     * Which blocks of the form are unfolded, by the type and the block.
+     *
+     * A block is shut until it is opened, a line saying what it holds, so a form is the item's
+     * own fields and a list of what else there is. Here for the reason [tabs] is. `GUI-57`.
+     */
+    val unfolded: SnapshotStateMap<String, Boolean> = mutableStateMapOf()
+
     /** The blocks this form began, which the item has none of until something is typed in. */
     private val begun: MutableList<Begun> = ArrayList()
 
@@ -434,3 +442,30 @@ internal fun entriesOf(field: FieldDescription, value: Any?): List<String> =
             is Element.Unusable -> (it.raw as? Stored.Leaf)?.value?.toString().orEmpty()
         }
     }
+
+/**
+ * What a block of [item] holds, in a line, for the form to say while the block is shut.
+ *
+ * The first few of its fields that hold anything, each as a card would say it, and nothing where
+ * none does. Fields kept for the machinery are passed over, as the form passes over them.
+ * `GUI-57`.
+ */
+internal fun summaryOf(item: Item): String? {
+    val said = ArrayList<String>()
+    for (field in item.description.fields) {
+        if (said.size == SUMMARISED) break
+        if (field.housekeeping || field is OwnedItemDescription) continue
+        val read = item.read(field.name)
+        val shown = shownOf(field, read, item)?.takeIf { !it.wrong }?.text ?: continue
+        if (shown.isBlank()) continue
+        val cut = if (shown.length > SUMMARY_VALUE) shown.take(SUMMARY_VALUE - 1).trimEnd() + "…" else shown
+        said += "${labelOf(field, read)} ${cut.replace('\n', ' ')}"
+    }
+    return said.ifEmpty { null }?.joinToString(" · ")
+}
+
+/** How many fields a shut block names. */
+private const val SUMMARISED = 4
+
+/** How long one value in a shut block's line may be before it is cut. */
+private const val SUMMARY_VALUE = 28

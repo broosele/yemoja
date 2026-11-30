@@ -196,13 +196,15 @@ until you change something; **Cancel** leaves the item as it was. Something that
 saved says why, in red, above the fields, and a field that will not read says so beneath it as
 you type.
 
-- The form is the card turned over: the same fields, in the same places, each with its name
-  beside its box.
-- A box Yemoja fills in is **locked**, and shows what it calculated, or a dash where it had
-  nothing to calculate from. **Override** beside it unlocks it for a value of your own, and
-  **Revert** locks it again and shows the calculation at once, before you save. The box looks the
-  same either way, so you can tell at a glance which fields are yours to write and which are
-  Yemoja's.
+- The form is the card turned over: the fields you write, in the same places, each with its
+  name beside its box.
+- **A block is one line until you open it.** The conditions, the gear, the recordings and the
+  cylinders of a dive each show their name and what they hold; click the line to open it and
+  again to shut it.
+- **What Yemoja calculates is not in the form until you correct it.** **Correct a calculated
+  value**, under the fields, lists each one with what was calculated. Choose one and it joins the
+  fields as a box holding that value, for you to type over, and **Revert** beside it gives the
+  calculation back at once, before you save.
 - **3 more fields** at the end, counting what it holds, opens the ones this item has no use for: the settings Yemoja keeps
   for itself, and the fields that belong to another kind of gear. Nothing is ever taken away,
   only tucked out of the way.

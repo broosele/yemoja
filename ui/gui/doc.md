@@ -1717,6 +1717,31 @@ once and corrected. The numbers stay unused rather than being given to something
   are written and kept, not read. The manual already said of each that it is not for reading,
   which is why the mark is the model's rather than a table here. Still open: whether a field
   needs a hint for how much room it takes.
+- **GUI-57 — How long an edit form is.** *Settled:* **the item's own written fields, and a line
+  for each block it holds**, at the author's word on 2026-11-30, who found a dive's form far too
+  complex.
+
+  `GUI-29` turned the card over field for field. On a dive with one recording and two cylinders
+  that came to about seventy boxes over four screens: every block open at once, the recording's
+  sixteen fields among them, a locked box and a button for each value the model works out, and
+  five empty paragraphs. It amends `GUI-29` in three places and leaves the rest standing.
+
+  **A block is shut until it is opened.** The conditions, the gear, the recordings and the
+  cylinders are each one line: the name, and what it holds, the first few fields of a single block
+  or the names of a keyed one's entries. Clicking the line opens it where it stands, and the form
+  remembers which are open while it is. A block inside a block is shut the same way.
+
+  **A value the model works out takes no row until it is corrected.** It is read on the card. The
+  form lists them once, under the written fields, as *Correct a calculated value*, each with what
+  was worked out; choosing one puts it among the fields as a box holding that, with *Revert*
+  beside it, which is what *Override* did on a row of its own. A value that cannot be corrected is
+  not in the form at all.
+
+  **A paragraph's box is two lines until something is in it.**
+
+  Not done, and worth doing next: a list still takes a row for each entry, so nine pieces of gear
+  are nine rows once the block is open.
+
 - **GUI-29 — How a field is edited.** *Settled:* **the item view turned over.** A pencil,
   between the buttons that make one and unmake one, `GUI-35`, turns the card into the edit
   form, the pencil standing on the tab row since `GUI-53`: the same fields in the same places, so a reader who knows where a field sits when reading

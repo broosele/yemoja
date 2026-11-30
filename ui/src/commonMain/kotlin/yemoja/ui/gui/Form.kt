@@ -1,5 +1,8 @@
 package yemoja.ui.gui
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.DisableSelection
@@ -105,8 +108,16 @@ internal fun EditFields(item: Item, draft: Draft) {
     // What the form says rather than what the item holds: a category typed a moment ago decides
     // where the fields that follow from it sit, without waiting for Save. `GUI-29`.
     val saying = draft.shownOf(item, "category") as? String
+    // A value the model works out is read on the card and takes no row here until it is
+    // corrected: a dozen locked boxes, each with a button beside it, were most of what made a
+    // dive's form long. They are listed once, under the fields that are written. `GUI-57`.
+    val worked = ArrayList<FieldDescription>()
     fun offered(fields: List<FieldDescription>): List<FieldDescription> =
-        fields.filter { forwardOf(it, item, saying) && !it.housekeeping }
+        fields.filter { forwardOf(it, item, saying) && !it.housekeeping }.filter { field ->
+            val locked = offeredOf(field, item, draft).locked
+            if (locked && overrideable(field)) worked += field
+            !locked
+        }
     Rows(offered(arranged.plain), item, draft)
     for (sectioned in arranged.sections) {
         val fields = offered(sectioned.fields)
@@ -121,11 +132,92 @@ internal fun EditFields(item: Item, draft: Draft) {
     }
     // The fields this kind of item has no use for, and the ones it keeps for the machinery,
     // behind one fold: both are reachable and neither is in the way. `GUI-29`.
+    Corrections(worked, item, draft)
     Folded(arranged.flowing.filterNot { forwardOf(it, item, saying) && !it.housekeeping }, item, draft)
     for (inset in arranged.insets) {
         when (inset.cardinality) {
             Cardinality.KEYED -> KeyedEditor(inset.label, inset.name, item, draft)
             else -> SingleEditor(inset, item, draft)
+        }
+    }
+}
+
+/**
+ * The values the model works out for [item], behind one deed that corrects one of them.
+ *
+ * Choosing one puts it among the fields as a box holding what was worked out, to be typed over,
+ * with *Revert* beside it: what *Override* did on a row of its own. Nothing where there are none.
+ * `GUI-57`.
+ */
+@Composable
+private fun Corrections(worked: List<FieldDescription>, item: Item, draft: Draft) {
+    if (worked.isEmpty()) return
+    var choosing by remember(item) { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { choosing = true }) { Text("Correct a calculated value") }
+        Menu(expanded = choosing, onDismissRequest = { choosing = false }) {
+            for (field in worked) {
+                val held = offeredOf(field, item, draft).held
+                val shown = shownOf(field, held, item)?.takeIf { !it.wrong }?.text
+                DropdownMenuItem(
+                    text = { Text(labelOf(field, held) + (shown?.let { ": $it" } ?: "")) },
+                    onClick = {
+                        choosing = false
+                        val typed = (held as? Result.Usable)?.let { textOf(field, it.value) }.orEmpty()
+                        draft.put(item, field.name, typed, givenOf(kindOf(field), typed))
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * A block of a form, shut to a line saying what it holds until it is opened.
+ *
+ * [key] is what the form remembers it by. [said] is the line, and [beside] what stands after the
+ * title once it is open, the tabs of a keyed one. `GUI-57`.
+ */
+@Composable
+private fun FoldingInset(
+    title: String,
+    key: String,
+    said: String?,
+    draft: Draft,
+    beside: (@Composable RowScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val open = draft.unfolded[key] == true
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(top = HALF),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { draft.unfolded[key] = !open }
+                    .padding(horizontal = GAP, vertical = HALF),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(GAP),
+            ) {
+                Text(
+                    text = (if (open) "▾ " else "▸ ") + title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                if (open) {
+                    beside?.invoke(this)
+                } else {
+                    Text(
+                        text = said ?: "nothing yet",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (open) Column(modifier = Modifier.fillMaxWidth().padding(start = GAP, end = GAP, bottom = GAP)) { content() }
         }
     }
 }
@@ -188,7 +280,9 @@ internal fun wideOf(field: FieldDescription): Boolean =
 private fun SingleEditor(inset: OwnedItemDescription, item: Item, draft: Draft) {
     val owned = (item.read(inset.name) as? Result.Usable)?.value as? OwnedItem
     val block = owned ?: draft.begin(item, inset)
-    Inset(inset.label) { EditFields(block, draft) }
+    FoldingInset(inset.label, "${item.description.name}.${inset.name}", owned?.let { summaryOf(it) }, draft) {
+        EditFields(block, draft)
+    }
 }
 
 /**
@@ -250,7 +344,8 @@ private fun KeyedEditor(label: String, name: String, item: Item, draft: Draft) {
             },
         )
     }
-    Inset(label, beside = tabs) {
+    val said = entries.joinToString(", ") { (key, entry) -> entryLabelOf(key, entry) }.ifEmpty { null }
+    FoldingInset(label, tab, said, draft, beside = tabs) {
         if (entries.isEmpty()) {
             Aside("none yet")
         } else {
@@ -392,6 +487,9 @@ private const val NO_VALUE = "—"
 /** How many lines a box for a paragraph is tall for at least. */
 private const val LONG = 3
 
+/** How many lines a paragraph's box is tall while it holds nothing. More than one, so enter still breaks a line. */
+private const val PARAGRAPH_EMPTY = 2
+
 /** How far a label is dropped to meet the first line of the box beside it. */
 private val SITS = 7.dp
 
@@ -460,10 +558,12 @@ private fun SingleEditor(
         Kind.YES_NO -> YesNo(shown) { onChange(it?.toString().orEmpty(), it) }
         Kind.RATING -> RatingEditor(shown.toIntOrNull()) { onChange(it?.toString().orEmpty(), it?.toString()) }
         Kind.REFERENCE -> ReferenceEditor(field as ReferenceDescription, item, shown, onChange)
+        // A line until it holds something, and a paragraph's height from then on: five empty
+        // boxes of three lines each were a fifth of a dive's form. `GUI-57`.
         Kind.LONG_TEXT -> Compact(
             value = shown,
             onChange = { onChange(it, givenOf(kind, it)) },
-            lines = 3,
+            lines = if (shown.isEmpty()) PARAGRAPH_EMPTY else LONG,
         )
         else -> Compact(
             value = shown,

@@ -521,4 +521,19 @@ class BegunTest {
         assertEquals(key, source.first)
         assertEquals("EAN32", (source.second.read("gas_type") as Result.Usable).value.toString())
     }
+
+    @Test
+    fun `a shut block says the first few things it holds, and nothing where it holds none`() {
+        val held = logbook(
+            "dive/2026-06-22#0.json" to """{"environment": {"current": "hard", "visibility": 10,
+                "air_temperature": 24, "bottom_temperature": 18, "remarks": "Green and cold."}}""",
+            "dive/2026-06-23#0.json" to """{"environment": {}}""",
+        )
+        fun environmentOf(id: String): yemoja.data.Item =
+            (held.logbook[id]!!.read("environment") as Result.Usable).value as yemoja.data.Item
+        val said = summaryOf(environmentOf("2026-06-22#0"))!!
+        assertTrue(said.startsWith("Current Hard · Visibility 10 m"), said)
+        assertEquals(4, said.split(" · ").size, "the first four, a line being a line")
+        assertEquals(null, summaryOf(environmentOf("2026-06-23#0")))
+    }
 }
