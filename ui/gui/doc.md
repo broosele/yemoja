@@ -1724,18 +1724,18 @@ once and corrected. The numbers stay unused rather than being given to something
   `GUI-29` turned the card over field for field. On a dive with one recording and two cylinders
   that came to about seventy boxes over four screens: every block open at once, the recording's
   sixteen fields among them, a locked box and a button for each value the model works out, and
-  five empty paragraphs. It amends `GUI-29` in three places and leaves the rest standing.
+  five empty paragraphs. It amends `GUI-29` in two places and leaves the rest standing.
 
   **A block is shut until it is opened.** The conditions, the gear, the recordings and the
   cylinders are each one line: the name, and what it holds, the first few fields of a single block
   or the names of a keyed one's entries. Clicking the line opens it where it stands, and the form
   remembers which are open while it is. A block inside a block is shut the same way.
 
-  **A value the model works out takes no row until it is corrected.** It is read on the card. The
-  form lists them once, under the written fields, as *Correct a calculated value*, each with what
-  was worked out; choosing one puts it among the fields as a box holding that, with *Revert*
-  beside it, which is what *Override* did on a row of its own. A value that cannot be corrected is
-  not in the form at all.
+  **A value the model works out keeps its row**, locked, with *Override* beside it, as `GUI-29`
+  has it. For a day they were taken out of the form and listed once under a deed that corrected
+  one, which shortened it further and hid a dive's duration and average depth from somebody
+  editing it. The author asked for them back the same day: what was worked out is part of what a
+  reader checks a dive against while writing the rest.
 
   **A paragraph's box is two lines until something is in it.**
 

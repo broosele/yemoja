@@ -108,16 +108,8 @@ internal fun EditFields(item: Item, draft: Draft) {
     // What the form says rather than what the item holds: a category typed a moment ago decides
     // where the fields that follow from it sit, without waiting for Save. `GUI-29`.
     val saying = draft.shownOf(item, "category") as? String
-    // A value the model works out is read on the card and takes no row here until it is
-    // corrected: a dozen locked boxes, each with a button beside it, were most of what made a
-    // dive's form long. They are listed once, under the fields that are written. `GUI-57`.
-    val worked = ArrayList<FieldDescription>()
     fun offered(fields: List<FieldDescription>): List<FieldDescription> =
-        fields.filter { forwardOf(it, item, saying) && !it.housekeeping }.filter { field ->
-            val locked = offeredOf(field, item, draft).locked
-            if (locked && overrideable(field)) worked += field
-            !locked
-        }
+        fields.filter { forwardOf(it, item, saying) && !it.housekeeping }
     Rows(offered(arranged.plain), item, draft)
     for (sectioned in arranged.sections) {
         val fields = offered(sectioned.fields)
@@ -132,42 +124,11 @@ internal fun EditFields(item: Item, draft: Draft) {
     }
     // The fields this kind of item has no use for, and the ones it keeps for the machinery,
     // behind one fold: both are reachable and neither is in the way. `GUI-29`.
-    Corrections(worked, item, draft)
     Folded(arranged.flowing.filterNot { forwardOf(it, item, saying) && !it.housekeeping }, item, draft)
     for (inset in arranged.insets) {
         when (inset.cardinality) {
             Cardinality.KEYED -> KeyedEditor(inset.label, inset.name, item, draft)
             else -> SingleEditor(inset, item, draft)
-        }
-    }
-}
-
-/**
- * The values the model works out for [item], behind one deed that corrects one of them.
- *
- * Choosing one puts it among the fields as a box holding what was worked out, to be typed over,
- * with *Revert* beside it: what *Override* did on a row of its own. Nothing where there are none.
- * `GUI-57`.
- */
-@Composable
-private fun Corrections(worked: List<FieldDescription>, item: Item, draft: Draft) {
-    if (worked.isEmpty()) return
-    var choosing by remember(item) { mutableStateOf(false) }
-    Box {
-        TextButton(onClick = { choosing = true }) { Text("Correct a calculated value") }
-        Menu(expanded = choosing, onDismissRequest = { choosing = false }) {
-            for (field in worked) {
-                val held = offeredOf(field, item, draft).held
-                val shown = shownOf(field, held, item)?.takeIf { !it.wrong }?.text
-                DropdownMenuItem(
-                    text = { Text(labelOf(field, held) + (shown?.let { ": $it" } ?: "")) },
-                    onClick = {
-                        choosing = false
-                        val typed = (held as? Result.Usable)?.let { textOf(field, it.value) }.orEmpty()
-                        draft.put(item, field.name, typed, givenOf(kindOf(field), typed))
-                    },
-                )
-            }
         }
     }
 }
