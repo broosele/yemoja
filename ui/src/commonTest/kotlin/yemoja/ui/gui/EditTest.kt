@@ -536,4 +536,43 @@ class BegunTest {
         assertEquals(4, said.split(" · ").size, "the first four, a line being a line")
         assertEquals(null, summaryOf(environmentOf("2026-06-23#0")))
     }
+
+    @Test
+    fun `what the model works out is previewed from the form, and the logbook is left as it was`() {
+        val held = logbook(
+            "dive/2026-06-01#0.json" to
+                """{"start_date": "2026-06-01", "start_time": "10:00:00", "duration": 3600}""",
+            "dive/2026-06-01#1.json" to
+                """{"start_date": "2026-06-01", "start_time": "14:00:00", "duration": 1800, "buddies": ["Anna"]}""",
+        )
+        val dive = held.logbook["2026-06-01#1"]!!
+        fun stored(field: String): Any? = (dive.read(field) as? Result.Usable)?.value
+        assertEquals(10800.0, stored("surface_interval"))
+        assertEquals(1, stored("buddy_count"))
+
+        val draft = Draft()
+        draft.put(dive, "start_time", "16:00:00")
+        draft.put(dive, "buddies", listOf("Anna", "Bo"))
+        val preview = Preview.of(dive, draft.drafted(), draft)!!
+        fun previewed(field: String): Any? = (preview.resultOf(emptyList(), field) as? Result.Usable)?.value
+        // From the first dive's end, and not from this dive as the logbook still holds it.
+        assertEquals(18000.0, previewed("surface_interval"))
+        assertEquals(2, previewed("buddy_count"))
+        assertEquals(10800.0, stored("surface_interval"), "nothing was written")
+        assertEquals(1, stored("buddy_count"))
+        assertTrue(held.logbook["2026-06-01#1"] === dive, "and the logbook holds the item it held")
+    }
+
+    @Test
+    fun `a field of a block is previewed where the block is, begun or held`() {
+        val held = logbook("gear.json" to """{"suit": {"name": "Drysuit", "category": "suit"}}""")
+        val suit = held.logbook["suit"]!!
+        val draft = Draft()
+        val block = draft.begin(suit, suit.description["buoyancy"] as OwnedItemDescription)
+        assertEquals(listOf("buoyancy"), pathTo(suit, block, draft))
+        assertEquals(emptyList(), pathTo(suit, suit, draft))
+        draft.put(block, "mass", "4.2")
+        // It reads, with the block the form began laid in where it would land.
+        assertTrue(Preview.of(suit, draft.drafted(), draft) != null)
+    }
 }

@@ -1717,6 +1717,28 @@ once and corrected. The numbers stay unused rather than being given to something
   are written and kept, not read. The manual already said of each that it is not for reading,
   which is why the mark is the model's rather than a table here. Still open: whether a field
   needs a hint for how much room it takes.
+- **GUI-58 — What a calculated box shows while a form is typed into.** *Settled:* **what the
+  model would work out from the form as it stands**, at the author's word on 2026-11-30.
+
+  A calculated box showed what follows from the logbook, and what is typed has not reached the
+  logbook: a cylinder's end pressure was changed and its SAC stood as it was until Save, a buddy
+  added and the count the same. The author took it for a fault, which is what it looks like.
+
+  **The item is read again with the draft laid over it**, into a copy of its set in which it
+  stands in its own place, and every value the model works out for it and for what it owns is
+  taken from there. Standing in its own place matters: a dive's surface interval asks the set for
+  the dive before it and passes over itself, and a copy left beside the original would find the
+  original and measure from that. Nothing in the logbook is touched, and nothing is saved.
+
+  **A third of a second after the typing pauses, and off the screen's thread.** A recording's
+  decompression is among what is worked out again, which is not a keystroke's worth of work. Until
+  it arrives the box shows the last answer, and with nothing typed it shows the logbook's own.
+  A value half typed that will not read gives what the model gives for a field it cannot use: a
+  dash, or the reason.
+
+  Not previewed: the *Override* button still starts from the logbook's value, and a list the
+  model keeps as a series is not among the boxes at all.
+
 - **GUI-57 — How long an edit form is.** *Settled:* **the item's own written fields, and a line
   for each block it holds**, at the author's word on 2026-11-30, who found a dive's form far too
   complex.

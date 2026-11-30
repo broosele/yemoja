@@ -1,5 +1,13 @@
 package yemoja.ui.gui
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.ColumnScope
@@ -104,6 +112,31 @@ internal fun EditActions(draft: Draft, onCancel: () -> Unit, onSave: () -> Unit)
  */
 @Composable
 internal fun EditFields(item: Item, draft: Draft) {
+    // The form's own item is the one a preview is worked out for. A block inside it is drawn by
+    // this same function and finds the preview already there.
+    if (LocalPreviewing.current == null) {
+        val previewing = remember(item) { Previewing(item) }
+        LaunchedEffect(item, draft) {
+            snapshotFlow { draft.drafted() }.collectLatest { changes ->
+                if (changes.isEmpty()) {
+                    previewing.preview = null
+                    return@collectLatest
+                }
+                // Once the typing has paused, and off the screen's thread: a recording's
+                // decompression is worked out again here, which is not a keystroke's worth of work.
+                delay(PREVIEW_AFTER)
+                previewing.preview = withContext(Dispatchers.Default) {
+                    try {
+                        Preview.of(item, changes, draft)
+                    } catch (unreadable: RuntimeException) {
+                        null
+                    }
+                }
+            }
+        }
+        CompositionLocalProvider(LocalPreviewing provides previewing) { EditFields(item, draft) }
+        return
+    }
     val arranged = remember(item.description) { arrangedOf(item.description, editing = true) }
     // What the form says rather than what the item holds: a category typed a moment ago decides
     // where the fields that follow from it sit, without waiting for Save. `GUI-29`.
@@ -360,7 +393,7 @@ private fun Editor(field: FieldDescription, item: Item, draft: Draft) {
             )
             Column(modifier = Modifier.weight(1f)) {
                 when {
-                    offered.locked -> Calculated(field, offered.held, item)
+                    offered.locked -> Calculated(field, previewedOf(field, item, draft) ?: offered.held, item)
                     field.cardinality == Cardinality.LIST -> ListEditor(field, item, draft, kind)
                     else -> {
                         val shown = if (draft.changed(item, field.name)) {
@@ -386,6 +419,34 @@ private fun Editor(field: FieldDescription, item: Item, draft: Draft) {
             }
         }
     }
+}
+
+/**
+ * Previewing is the form's item and what the model last worked out for it as the form has it.
+ *
+ * Not immutable: the preview is replaced as the form is typed into.
+ */
+internal class Previewing(val root: Item) {
+    var preview: Preview? by mutableStateOf(null)
+}
+
+/** The preview of the form being drawn, or absent outside one. `GUI-58`. */
+internal val LocalPreviewing = staticCompositionLocalOf<Previewing?> { null }
+
+/** How long after the last change a preview is worked out, in milliseconds. */
+private const val PREVIEW_AFTER = 350L
+
+/**
+ * What [field] of [item] comes to as the form has it, or absent where nothing has been typed, the
+ * preview has not been worked out yet, or it holds no such item, and the logbook's own answer is
+ * shown instead.
+ */
+@Composable
+private fun previewedOf(field: FieldDescription, item: Item, draft: Draft): Result<Any>? {
+    val previewing = LocalPreviewing.current ?: return null
+    val preview = previewing.preview ?: return null
+    val path = pathTo(previewing.root, item, draft) ?: return null
+    return preview.resultOf(path, field.name)
 }
 
 /** The button that turns a calculated field into one being written, and back. */

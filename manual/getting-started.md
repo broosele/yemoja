@@ -206,6 +206,8 @@ you type.
   **Revert** locks it again and shows the calculation at once, before you save. The box looks the
   same either way, so you can tell at a glance which fields are yours to write and which are
   Yemoja's.
+- **What Yemoja calculates follows what you type**, a moment after you stop: change a cylinder's
+  end pressure and its SAC changes with it, before you save. Nothing is written until **Save**.
 - **3 more fields** at the end, counting what it holds, opens the ones this item has no use for: the settings Yemoja keeps
   for itself, and the fields that belong to another kind of gear. Nothing is ever taken away,
   only tucked out of the way.

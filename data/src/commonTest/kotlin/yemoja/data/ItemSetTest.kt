@@ -1,6 +1,7 @@
 package yemoja.data
 
 import kotlin.test.Test
+import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
@@ -85,5 +86,21 @@ class ItemSetTest {
         set.add("market_square", first)
         set.add("station", second)
         assertEquals("station", set.idOf(second))
+    }
+
+    @Test
+    fun `a copy holds the same items bar the one left out, and the set it was taken from is as it was`() {
+        val one = kiosk()
+        val other = round()
+        set.add("market", one)
+        set.add("morning", other)
+        val copy = set.copyWithout("market")
+        assertEquals(null, copy["market"])
+        assertTrue(copy["morning"] === other, "the same object, which still belongs to the first set")
+        val standing = kiosk()
+        copy.add("market", standing)
+        assertTrue(set["market"] === one)
+        assertEquals(2, set.size)
+        assertEquals(2, set.copyWithout(null).size, "nothing left out is everything")
     }
 }

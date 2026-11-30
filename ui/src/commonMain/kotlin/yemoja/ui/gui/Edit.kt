@@ -19,6 +19,7 @@ import yemoja.data.NumberDescription
 import yemoja.data.OwnedItem
 import yemoja.data.OwnedItemDescription
 import yemoja.data.Reference
+import yemoja.data.ReferenceableItem
 import yemoja.data.ReferenceDescription
 import yemoja.data.Result
 import yemoja.data.Role
@@ -105,6 +106,14 @@ internal class Draft {
         begun += Begun(block, owner, inset.name)
         return block
     }
+
+    /** Every change held, as the item, the field and what it was changed to. */
+    fun drafted(): List<Triple<Item, String, Any?>> =
+        held.map { (slot, drafted) -> Triple(slot.item, slot.field, drafted.given) }
+
+    /** The block this form began for [name] of [owner], or absent where it began none. */
+    fun begunFor(owner: Item, name: String): Item? =
+        begun.firstOrNull { it.owner === owner && it.name == name }?.block
 
     /** Whether [field] of [item] has been changed in this form. */
     fun changed(item: Item, field: String): Boolean = Slot(item, field) in held
@@ -469,3 +478,102 @@ private const val SUMMARISED = 4
 
 /** How long one value in a shut block's line may be before it is cut. */
 private const val SUMMARY_VALUE = 28
+
+/**
+ * Preview is what the model works out for an item as the form has it, before anything is saved.
+ *
+ * A calculated box shows what follows from the logbook, and what is typed in a form has not
+ * reached the logbook: a cylinder's end pressure changed, and its SAC stood as it was until Save.
+ * So the item is read again from what it holds with the draft laid over it, into a copy of its
+ * set in which it stands in its own place, and every value the model works out for it and for
+ * what it owns is taken from there. Nothing in the logbook is touched. `GUI-58`.
+ *
+ * Immutable: the answers are worked out when it is made, which may be slow and is done off the
+ * screen's thread.
+ */
+internal class Preview private constructor(private val worked: Map<String, Result<Any>>) {
+
+    /** What [field] comes to at [path], or absent where the preview holds no such item. */
+    fun resultOf(path: List<String>, field: String): Result<Any>? = worked[keyOf(path, field)]
+
+    companion object {
+
+        /** The preview of [root] under [changes], or absent where the item will not read with them. */
+        fun of(root: Item, changes: List<Triple<Item, String, Any?>>, draft: Draft): Preview? {
+            val members = mutableOf(ItemWriter.write(root, Units.DEFAULT))
+            for ((item, field, given) in changes) {
+                val path = pathTo(root, item, draft) ?: continue
+                var at = members
+                for (step in path) {
+                    @Suppress("UNCHECKED_CAST")
+                    at = at.getOrPut(step) { LinkedHashMap<String, Any>() } as? MutableMap<String, Any> ?: break
+                }
+                val stored = storedOf(given)
+                if (stored == null) at.remove(field) else at[field] = stored
+            }
+            val id: String? = if (root is ReferenceableItem) root.set.idOf(root) else null
+            val set = root.set.copyWithout(id)
+            val standing = ItemReader.read(root.description, storedFrom(members), set, Units.DEFAULT)
+            if (id != null) set.add(id, standing)
+            val worked = LinkedHashMap<String, Result<Any>>()
+            gather(standing, emptyList(), worked)
+            return Preview(worked)
+        }
+
+        /** Every value the model works out for [item] and for what it owns, by where it is. */
+        private fun gather(item: Item, path: List<String>, into: MutableMap<String, Result<Any>>) {
+            for (field in item.description.fields) {
+                if (field is OwnedItemDescription) {
+                    when (field.cardinality) {
+                        Cardinality.KEYED -> for ((key, entry) in keyedEntriesOf(item, field.name)) {
+                            gather(entry, path + field.name + key, into)
+                        }
+
+                        else -> ((item.read(field.name) as? Result.Usable)?.value as? Item)
+                            ?.let { gather(it, path + field.name, into) }
+                    }
+                    continue
+                }
+                if (field.role !is Role.Derived && field.role !is Role.Overrideable) continue
+                if (kindOf(field) == Kind.NONE) continue
+                into[keyOf(path, field.name)] = try {
+                    item.read(field.name)
+                } catch (failed: RuntimeException) {
+                    Result.Absent
+                }
+            }
+        }
+
+        private fun keyOf(path: List<String>, field: String): String = (path + field).joinToString("\u0000")
+
+        private fun mutableOf(stored: Stored.Members): MutableMap<String, Any> {
+            val out = LinkedHashMap<String, Any>()
+            for ((name, value) in stored.members) out[name] = if (value is Stored.Members) mutableOf(value) else value
+            return out
+        }
+
+        @Suppress("UNCHECKED_CAST")
+        private fun storedFrom(members: Map<String, Any>): Stored.Members =
+            Stored.Members(members.mapValues { (_, value) -> value as? Stored ?: storedFrom(value as Map<String, Any>) })
+    }
+}
+
+/**
+ * Where [target] is under [root], as the names that lead to it: a block's name, or a collection's
+ * and then the entry's key. Empty for [root] itself, and absent where it is not under it.
+ */
+internal fun pathTo(root: Item, target: Item, draft: Draft): List<String>? {
+    if (root === target) return emptyList()
+    for (field in root.description.fields) {
+        if (field !is OwnedItemDescription) continue
+        if (field.cardinality == Cardinality.KEYED) {
+            for ((key, entry) in keyedEntriesOf(root, field.name)) {
+                pathTo(entry, target, draft)?.let { return listOf(field.name, key) + it }
+            }
+        } else {
+            val block = ((root.read(field.name) as? Result.Usable)?.value as? Item) ?: draft.begunFor(root, field.name)
+            block?.let { owned -> pathTo(owned, target, draft)?.let { return listOf(field.name) + it } }
+        }
+    }
+    return null
+}

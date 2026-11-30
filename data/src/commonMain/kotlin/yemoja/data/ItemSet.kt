@@ -122,6 +122,20 @@ class ItemSet(
         }
     }
 
+    /**
+     * Another set holding what this one holds, bar whatever [without] names.
+     *
+     * For working out what an item would come to were it changed, without changing it: the item as
+     * it would be is read into the copy and put there in place of the one left out, and what it
+     * derives from the rest of the set it derives from the same items. The items are the same
+     * objects, and still belong to this set.
+     */
+    fun copyWithout(without: String?): ItemSet {
+        val copy = ItemSet(descriptions, user)
+        for ((id, item) in byId) if (id != without) copy.byId[id] = item
+        return copy
+    }
+
     /** What [id] names, or nothing where no item has it. */
     operator fun get(id: String): ReferenceableItem? = byId[id]
 
