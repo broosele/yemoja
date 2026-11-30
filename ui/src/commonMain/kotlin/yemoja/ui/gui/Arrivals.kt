@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.runBlocking
@@ -226,7 +227,9 @@ internal fun Arrived(
             arrivingIn(import, universe.logbook, nextNumberIn(universe.logbook))
         }
     }
-    var applying by remember(import) { mutableStateOf<Pair<Int, Int>?>(null) }
+    // Kept by the review being applied rather than by this screen, which may be left and come
+    // back to while it runs: the count is then still there to show, and Apply not there to press.
+    val applying = APPLYING[import]
     val scope = rememberCoroutineScope()
     val shown = arriving
     if (shown == null) {
@@ -260,26 +263,36 @@ internal fun Arrived(
         ) {
             Button(
                 onClick = {
-                    applying = 0 to shown.size
+                    APPLYING[import] = 0 to shown.size
                     scope.launch {
-                        // The comparing runs off the screen's thread, being slow on a long
-                        // download, and each write comes back onto it, which is the thread the
-                        // logbook is read on: a window reading a logbook as another thread edits
-                        // it would see it half changed. `GUI-52`.
-                        val screen = coroutineContext
-                        withContext(Dispatchers.Default) {
-                            val taken = applied(
-                                import,
-                                universe.logbook,
-                                reviewing,
-                                told = { done, of -> applying = done to of },
-                                write = { change -> runBlocking(screen) { change() } },
-                            )
-                            // What follows the dives, the rest of what arrived, is taken in there too.
-                            runBlocking(screen) { after(taken) }
+                        // To the end, whatever tab is looked at meanwhile. Stopped where the
+                        // screen was left, some dives had landed and the rest were still staged,
+                        // with nothing redrawn to say which.
+                        withContext(NonCancellable) {
+                            // The comparing runs off the screen's thread, being slow on a long
+                            // download, and each write comes back onto it, which is the thread
+                            // the logbook is read on: a window reading a logbook as another
+                            // thread edits it would see it half changed. `GUI-52`.
+                            val screen = coroutineContext
+                            try {
+                                withContext(Dispatchers.Default) {
+                                    val taken = applied(
+                                        import,
+                                        universe.logbook,
+                                        reviewing,
+                                        told = { done, of -> APPLYING[import] = done to of },
+                                        write = { change -> runBlocking(screen) { change() } },
+                                    )
+                                    // What follows the dives, the rest of what arrived, is taken in there too.
+                                    runBlocking(screen) { after(taken) }
+                                }
+                            } catch (failed: Exception) {
+                                reviewing.refusal = "Applying stopped: ${failed.message ?: failed::class.simpleName}"
+                            } finally {
+                                APPLYING.remove(import)
+                                changer.changed()
+                            }
                         }
-                        applying = null
-                        changer.changed()
                     }
                 },
             ) { Text("Apply") }
@@ -288,6 +301,9 @@ internal fun Arrived(
         }
     }
 }
+
+/** How far each review being applied has got, by the import it is a review of. */
+private val APPLYING = mutableStateMapOf<Import, Pair<Int, Int>>()
 
 /** How many rows of a review are drawn in one frame. */
 private const val ROWS_AT_ONCE = 20
