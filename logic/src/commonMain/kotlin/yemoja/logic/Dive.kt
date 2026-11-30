@@ -237,6 +237,9 @@ internal val PROFILE = ItemDescription(
         // What the device knows this recording by, kept so a later download can say where it
         // got to. `DATA-90`. One per stretch where a computer cut the dive up: `LOGIC-25`.
         TextDescription("fingerprint", cardinality = Cardinality.LIST, housekeeping = true),
+        // Whether the download this arrived in broke off, so that older dives on the same computer
+        // may never have arrived. The next download from it then reads everything. `LOGIC-48`.
+        BooleanDescription("partial_download", housekeeping = true),
         // What the dive works its own start from, and the dive's is the one read.
         DateDescription("start_date", source = true),
         TimeDescription("start_time", source = true),

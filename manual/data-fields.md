@@ -320,6 +320,11 @@ that is the only record of it.
   the next download can hand it back and be given only the dives made since. Nothing else
   depends on it, so a recording that lost it is a recording, and clearing it means the next
   download fetches everything again.
+- `partial_download` (true or false) — whether the download this recording arrived in broke off
+  before the computer had handed over all its dives. Put there by a download and not for
+  reading: while any recording from a computer says so, the next download from that computer
+  fetches everything rather than only the dives made since, and one that runs to its end takes
+  the mark off again.
 
   More than one means your computer ended the dive part way through and started again, which
   they do when you spend a few minutes on the surface. Yemoja put the two stretches back

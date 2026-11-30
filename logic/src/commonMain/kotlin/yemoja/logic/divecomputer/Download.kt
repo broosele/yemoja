@@ -54,8 +54,11 @@ object Download {
      * finds a gear item there is filed under that item's id, which is what a profile's key is
      * for: it says which computer, and it is the same key each time that computer is read.
      * `LOGIC-23`.
+     *
+     * [partial] says the read broke off before the device had handed over everything, which each
+     * recording is then marked with. `LOGIC-48`.
      */
-    fun read(recordings: Sequence<Recording>, into: ItemSet? = null): ItemSet {
+    fun read(recordings: Sequence<Recording>, into: ItemSet? = null, partial: Boolean = false): ItemSet {
         val set = ItemSet(Types.ALL)
         val places = ArrayList<Placed>()
         // Each stretch loses what it recorded while floating before any two are compared, so
@@ -73,7 +76,7 @@ object Download {
             val named = recording.serial?.let { into?.let { logbook -> computerIn(logbook, it) } }
             // Where the device said it was, as a site to be asked about. `LOGIC-18`.
             val where = recording.position?.let { placedIn(places, it, set) }
-            val fields = diveOf(recording, named, where)
+            val fields = diveOf(recording, named, where, partial)
             val item = ItemReader.read(DIVE, Stored.Members(fields), set, Units.DEFAULT)
             val proposed = item.description.proposedId?.invoke(item) ?: unknownOf(item)
             set.add(freeName(proposed) { set[it] != null }, item)
@@ -150,8 +153,33 @@ object Download {
         after(marksIn(logbook), computer, serial)
 
     /** The same answer from [marks] taken earlier, which needs no logbook to hand. `GUI-52`. */
-    internal fun after(marks: List<Mark>, computer: String, serial: String? = null): String? =
-        marks.filter { it.madeBy(computer, serial) }.maxByOrNull { it.began }?.token
+    internal fun after(marks: List<Mark>, computer: String, serial: String? = null): String? {
+        val made = marks.filter { it.madeBy(computer, serial) }
+        // A device counts back from its newest dive and stops at the fingerprint, so resuming
+        // after a download that broke off would stop before the dives it never handed over. No
+        // fingerprint is everything, and what is already held is left out when it arrives. `LOGIC-48`.
+        if (made.any { it.partial }) return null
+        return made.maxByOrNull { it.began }?.token
+    }
+
+    /**
+     * The recordings in [logbook] made by [computer], with [serial], that arrived in a download
+     * that broke off. What a download that ran to its end takes the mark off. `LOGIC-48`.
+     */
+    internal fun partialsIn(logbook: ItemSet, computer: String, serial: String?): List<Item> {
+        val found = ArrayList<Item>()
+        for (dive in logbook.allOf(DIVE)) {
+            val profiles = dive.keyed<OwnedItem>("profiles") as? Result.Usable ?: continue
+            for ((key, element) in profiles.value) {
+                val profile = (element as? Element.Usable)?.value ?: continue
+                if ((profile.single<Boolean>(PARTIAL) as? Result.Usable)?.value != true) continue
+                if (markOf(logbook, key, profile, began = "", token = "").madeBy(computer, serial)) found += profile
+            }
+        }
+        return found
+    }
+
+    private const val PARTIAL = "partial_download"
 
     /**
      * Mark is one recording a logbook holds, cut down to what [after] asks of it.
@@ -170,6 +198,8 @@ object Download {
         val serial: String?,
         /** The serial of the gear item the profile names. */
         val computerSerial: String?,
+        /** Whether the download it arrived in broke off. */
+        val partial: Boolean = false,
     ) {
         /** Whether this was recorded by [computer], with [serial]. */
         fun madeBy(computer: String, serial: String?): Boolean {
@@ -192,21 +222,26 @@ object Download {
             for ((key, element) in profiles.value) {
                 val profile = (element as? Element.Usable)?.value ?: continue
                 val held = lastTokenOf(profile) ?: continue
-                val names = (profile.single<Reference>("dive_computer") as? Result.Usable)?.value
-                val id = (names as? Reference.Identified)?.id
-                marks += Mark(
-                    began = began,
-                    token = held,
-                    key = key,
-                    named = nameOf(profile),
-                    serial = (profile.single<String>("serial") as? Result.Usable)?.value,
-                    computerSerial = id?.let {
-                        (logbook[it]?.single<String>("serial") as? Result.Usable)?.value
-                    },
-                )
+                marks += markOf(logbook, key, profile, began, held)
             }
         }
         return marks
+    }
+
+    private fun markOf(logbook: ItemSet, key: String, profile: Item, began: String, token: String): Mark {
+        val names = (profile.single<Reference>("dive_computer") as? Result.Usable)?.value
+        val id = (names as? Reference.Identified)?.id
+        return Mark(
+            began = began,
+            token = token,
+            key = key,
+            named = nameOf(profile),
+            serial = (profile.single<String>("serial") as? Result.Usable)?.value,
+            computerSerial = id?.let {
+                (logbook[it]?.single<String>("serial") as? Result.Usable)?.value
+            },
+            partial = (profile.single<Boolean>(PARTIAL) as? Result.Usable)?.value == true,
+        )
     }
 
     /** Every token a recording in [logbook] carries, which says what has been taken in already. */
@@ -270,6 +305,7 @@ object Download {
         held: Recording,
         named: String?,
         where: String? = null,
+        partial: Boolean = false,
     ): Map<String, Stored> {
         val fields = LinkedHashMap<String, Stored>()
         // The start is not written: it follows from the recording, and writing it would fix it
@@ -277,7 +313,7 @@ object Download {
         // reports one, which is local time against GMT if its clock was set. `LOGIC-32`.
         held.offset?.let { fields["time_zone_offset"] = Stored.Leaf(it) }
         where?.let { fields["dive_site"] = Stored.Leaf("@$it") }
-        profileOf(held, named)?.let { fields["profiles"] = it }
+        profileOf(held, named, partial)?.let { fields["profiles"] = it }
         return fields
     }
 
@@ -308,8 +344,9 @@ object Download {
      * The computer names it, which is what a profile's key is for: a dive has more than one
      * profile precisely when more than one computer was worn. `JSON-18`.
      */
-    private fun profileOf(held: Recording, named: String?): Stored.Members? {
+    private fun profileOf(held: Recording, named: String?, partial: Boolean = false): Stored.Members? {
         val fields = LinkedHashMap<String, Stored>()
+        if (partial) fields[PARTIAL] = Stored.Leaf(true)
         // Which computer is not written: the serial is, and the computer is worked out from it.
         // `LOGIC-23`.
         held.serial?.let { fields["serial"] = Stored.Leaf(it) }

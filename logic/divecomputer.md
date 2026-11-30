@@ -292,7 +292,9 @@ Decided and not built, or built and not proven. Each is here rather than in some
   minutes and seventy-two dives, for no reason either side reported; the seventy-two were handed
   over. What was not got cannot be fetched by resuming, because a device counts from its newest
   dive and the fingerprint says where to stop, not where to start. The older dives take another
-  full download that lasts.
+  full download that lasts, and the next one is that: each recording from a read that broke off is
+  marked `partial_download`, a computer with any such recording is handed no fingerprint, and a
+  read that runs to its end takes the marks off. `LOGIC-48`.
 - **A read that fails says why.** A computer that could not be reached, would not open, or broke
   off before any dive arrived is a failure in words: what libdivecomputer's status means, and the
   last error the library logged. One that broke off after some dives keeps them, as above, and says

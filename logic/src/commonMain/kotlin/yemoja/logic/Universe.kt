@@ -632,11 +632,22 @@ class Universe(
             // and the next download asked for the code with nothing to say why.
             read.kept = keepAccessCode(serial, handed)
         }
+        // A read that ran to its end has handed over everything the device holds, so whatever
+        // an earlier one that broke off left unfetched is in it, and the mark comes off. `LOGIC-48`.
+        if (read.stopped == null) {
+            val settled = Download.partialsIn(logbook, read.model, read.serial)
+            if (settled.isNotEmpty()) {
+                change(
+                    Operation.DOWNLOAD,
+                    *settled.map { Change.Write(it, "partial_download", null) }.toTypedArray(),
+                )
+            }
+        }
         val held = Download.tokensIn(logbook)
         val fresh = read.recordings.filter { recording ->
             recording.fingerprints.none { it in held }
         }
-        val staged = Download.read(fresh.asSequence(), logbook)
+        val staged = Download.read(fresh.asSequence(), logbook, partial = read.stopped != null)
         if (staged.allOf(Types.DIVE).isEmpty()) {
             // A read that broke off has not shown there is nothing new, only that what arrived
             // was not.

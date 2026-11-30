@@ -35,6 +35,9 @@ class DeviceRead internal constructor(
     /** What the computer is called. */
     val name: String get() = computer.name
 
+    /** Its make and model alone, which is what its recordings are filed under. */
+    internal val model: String get() = computer.model
+
     /**
      * Whether the user has given the read up. Set from any thread.
      *

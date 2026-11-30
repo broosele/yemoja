@@ -1481,6 +1481,26 @@ To settle when we discuss architecture and features:
   and a top-up lands between them. `Contents` gives the fractions as they are and the
   nearest `Gas`, and a front end shows both.
 
+- **LOGIC-48 — What follows a download that broke off.** *Settled:* **the next download from
+  that computer reads everything**, at the author's word on 2026-11-30.
+
+  A device counts back from its newest dive and stops at the fingerprint it is handed. A link
+  that drops after seventy-two of a hundred dives has handed over the newest seventy-two, and
+  once they are in the logbook the newest fingerprint is theirs: every later download stopped at
+  once, said nothing was new, and the other twenty-eight could not be fetched at all.
+
+  Each recording from a read that broke off is marked `partial_download`. A computer with any
+  recording so marked is handed no fingerprint, which is everything, and what the logbook already
+  holds is left out as it arrives, as it always is. A read that runs to its end has handed over
+  whatever the earlier one did not, so it takes the marks off, whether or not the user then takes
+  those dives in: they were offered. One that breaks off again leaves them, and the one after
+  tries again.
+
+  On the recording rather than on the computer's gear item or in a setting. A recording is always
+  there where a gear item may not be, and it travels with the logbook, so a download begun on a
+  phone is finished from a desktop. The alternative was a button that reads everything, which
+  asks the user to know what went wrong.
+
 - **LOGIC-46 — How a plan is worked out on a closed-circuit rebreather.** *Settled, first of two
   steps:* **a loop held at a setpoint, its inert gas in the diluent's proportion, for a plan
   described in a plan file.**

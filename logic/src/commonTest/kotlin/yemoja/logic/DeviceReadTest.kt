@@ -172,6 +172,34 @@ class DeviceReadTest {
         universe().readerOf(device).run()
         assertEquals("aa", resumedFrom)
     }
+
+    @Test
+    fun `after a download that broke off, the next reads everything, and one that ends settles it`() {
+        val universe = universe()
+        // The link drops after the two newest dives, which are taken in.
+        val broken = Counting(listOf("cc", "dd")).also { it.breaksOff = "the link was lost" }
+        val first = universe.readerOf(broken)
+        first.run()
+        assertEquals("aa", broken.resumedFrom, "nothing has broken off yet")
+        assertIs<Outcome.Done>(universe.arrive(first))
+        assertIs<Outcome.Done>(universe.importing!!.apply())
+        universe.stopImporting()
+
+        // The newest fingerprint is now one of those two, and resuming from it would stop at once.
+        val whole = Counting(listOf("bb", "cc", "dd"))
+        val second = universe.readerOf(whole)
+        second.run()
+        assertEquals(null, whole.resumedFrom, "no fingerprint, which is everything")
+        assertIs<Outcome.Done>(universe.arrive(second))
+        val offered = universe.importing!!.incoming.filter { it.description == Types.DIVE }
+        assertEquals(1, offered.size, "the one dive that never arrived, the rest being held already")
+        universe.stopImporting()
+
+        // That read ran to its end, so the one after resumes as usual.
+        val after = Counting(listOf("ee"))
+        universe.readerOf(after).run()
+        assertEquals("dd", after.resumedFrom)
+    }
 }
 
 /** How many dives [import] holds for review. */
