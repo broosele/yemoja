@@ -482,6 +482,10 @@ internal fun Application(universe: Universe?, platform: Platform) {
     val reading = remember(universe) { Reading() }
     val downloads = rememberCoroutineScope()
     DisposableEffect(reading) { onDispose { reading.read?.cancelled = true } }
+    // An import of a file or a folder, and the review of what it brought, held here for the reason
+    // the download is: kept by the System tab, both went with it when another tab was looked at,
+    // while the reading carried on unseen and the button offered to start a second. `GUI-52`.
+    val taking = remember(universe) { Taking() }
     // The files changed by another hand, a sync or another device, while this window had them
     // open. Asked each time the window comes back to the front, which is when somebody has been
     // somewhere else, and read again once nothing here would be lost by it. `JSON-30`.
@@ -515,6 +519,7 @@ internal fun Application(universe: Universe?, platform: Platform) {
     val busy = universe != null && (
         kept.values.any { it.editing != null || it.making != null } ||
             reading.stage != Stage.IDLE && reading.stage != Stage.DONE ||
+            taking.reading ||
             universe.importing != null
         )
     LaunchedEffect(universe, stale, busy) {
@@ -656,6 +661,7 @@ internal fun Application(universe: Universe?, platform: Platform) {
                                 kept = kept.getValue(tab),
                                 reading = reading,
                                 downloads = downloads,
+                                taking = taking,
                                 choosing = choosing,
                                 onApplied = { said -> told = Told(said) },
                             )
@@ -1106,13 +1112,14 @@ private fun System(
     /** The download, which is the window's rather than this tab's. `GUI-52`. */
     reading: Reading,
     downloads: CoroutineScope,
+    /** An import and its review, the window's for the same reason. */
+    taking: Taking,
     /** The settings form, which the tab row opens. `GUI-42`. */
     choosing: Choosing,
     onApplied: (String) -> Unit = {},
 ) {
     val changer = LocalChanger.current
     val edition = changer.edition
-    val taking = remember(universe) { Taking() }
     val giving = remember(universe) { Giving() }
     val scope = rememberCoroutineScope()
     // What reloading came to, said under the logbook row until the next.
@@ -1141,7 +1148,7 @@ private fun System(
             if (platform.pick != null && !taking.reading) {
                 put(Deed.IMPORT) {
                     giving.said = null
-                    take(universe, platform, taking, changer, scope)
+                    take(universe, platform, taking, changer, downloads)
                 }
             }
             if (!reloading) {
