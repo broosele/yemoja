@@ -603,7 +603,7 @@ internal fun Application(universe: Universe?, platform: Platform) {
             val working = kept.getValue(calculations).working
             working.calculation = Calculation.PLAN
             working.inForm = true
-            working.saving.open(bound, universe, working.shaping)
+            working.saving.openAsked(bound, universe, working.shaping)
             tab = calculations
         }
     }

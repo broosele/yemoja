@@ -115,6 +115,32 @@ internal class Saving {
      * Null before any of those, which is a blank plan.
      */
     var kept: Planned? by mutableStateOf(null)
+
+    /**
+     * A plan a dive asked the planner to open while the one there has changes not saved, waiting
+     * on the answer the save row asks for. `GUI-54`.
+     */
+    var asked: Bound? by mutableStateOf(null)
+}
+
+/**
+ * Opens [bound] in the planner as a dive's Add plan and Edit plan ask, or holds it to be asked
+ * about where the plan there has changes not saved. `GUI-54`.
+ *
+ * The planner's own New plan and Open plan ask before they replace such a plan. These two come
+ * from another tab and replaced it unasked.
+ */
+internal fun Saving.openAsked(bound: Bound, universe: Universe?, shaping: Shaping) {
+    if (isChanged(shaping, universe?.settings)) asked = bound else open(bound, universe, shaping)
+}
+
+/** What replaces the plan there, said in the question asked before [bound] is opened over it. */
+internal fun replacingSaid(bound: Bound, universe: Universe?): String {
+    val dive = universe?.logbook?.get(bound.dive)?.let { titleOf(it) } ?: "its dive"
+    return when (bound) {
+        is Bound.Adding -> "a new plan for $dive replaces it"
+        is Bound.Editing -> "opening ${prettyOf(bound.key)} of $dive replaces it"
+    }
 }
 
 /**
@@ -619,6 +645,18 @@ internal fun SaveRow(saving: Saving, shaping: Shaping, universe: Universe?) {
             save = { save(if (toBound) bound else null) },
         )
         OpenPlan(universe, leaving) { chosen -> saving.open(chosen, universe, shaping) }
+        // A plan a dive asked for, from another tab, over one with changes not saved.
+        saving.asked?.let { wanted ->
+            SaveFirst(
+                leaving,
+                replacingSaid(wanted, universe),
+                onGo = {
+                    saving.asked = null
+                    saving.open(wanted, universe, shaping)
+                },
+                onStay = { saving.asked = null },
+            )
+        }
         NewPlan(leaving) { saving.startNew(shaping, universe?.settings) }
         if (bound != null) {
             TextButton(

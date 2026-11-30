@@ -25,6 +25,7 @@ import yemoja.logic.planName
 import yemoja.logic.shapedOf
 import yemoja.logic.workedOf
 import kotlin.test.Test
+import kotlin.test.assertNull
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -521,5 +522,26 @@ class NewPlanTest {
         assertTrue(!saving.isChanged(shaping, logbook.settings), "as it was saved")
         shaping.safetyMinutes = "5"
         assertTrue(saving.isChanged(shaping, logbook.settings), "a setting is part of the plan")
+    }
+
+    @Test
+    fun `a plan a dive asks for waits to be asked about where the one there has changes`() {
+        val logbook = emptyLogbook(mapOf("dive/2026-06-01#0.json" to "{}"))
+        val working = Shaping()
+        val saving = Saving()
+        saving.startNew(working, logbook.settings)
+        // Untouched, there is nothing to lose and it opens.
+        saving.openAsked(Bound.Adding("2026-06-01#0"), logbook, working)
+        assertEquals(Bound.Adding("2026-06-01#0"), saving.bound)
+        assertNull(saving.asked)
+
+        // Changed since, it is held for the question and the planner is left as it is.
+        working.segments[0] = Segment("40", duration = "20")
+        saving.bound = null
+        saving.openAsked(Bound.Adding("2026-06-01#0"), logbook, working)
+        assertEquals(Bound.Adding("2026-06-01#0"), saving.asked)
+        assertNull(saving.bound)
+        assertEquals("40", working.segments[0].depth, "nothing was replaced")
+        assertTrue("a new plan for" in replacingSaid(saving.asked!!, logbook))
     }
 }
