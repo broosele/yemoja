@@ -145,12 +145,15 @@ internal fun applied(
     val ids = all.map { it.id }
     for ((at, id) in ids.withIndex()) {
         told(at, ids.size)
-        // Read again once the dives before it have landed: the dive it appears to be depends on
-        // what the logbook holds by now.
+        // Read again once the dives before it have landed, for where it was: a fix it shared
+        // with one of them may have been named since.
         val dive = arrivingIn(import, into, nextNumberIn(into), only = id).firstOrNull() ?: continue
-        val decision = decisionOf(dive, reviewing)
-        if (decision == Decision.SKIP) continue
+        // What is done with it is what its row said, from the list the review showed. Decided
+        // again here, a row left at Import was merged where another arriving dive that overlaps
+        // it had landed a moment before, and the review had said nothing of the kind.
         val shown = all[at]
+        val decision = decisionOf(shown, reviewing)
+        if (decision == Decision.SKIP) continue
         val done = write {
             val placed = when {
                 dive.fix != null -> placed(import, dive, reviewing)
@@ -170,7 +173,7 @@ internal fun applied(
                 is Outcome.Done -> takeIn(
                     import,
                     dive,
-                    dive.onto.takeIf { decision == Decision.MERGE },
+                    shown.onto.takeIf { decision == Decision.MERGE },
                     number = numbers.getValue(id),
                 )
             }

@@ -191,6 +191,23 @@ class AppliedTest {
         assertNotNull(made, "the new site is in the logbook")
     }
 
+    @Test
+    fun `two arriving dives that overlap each other land as the review said, each its own`() {
+        // One dive seen by two computers, both arriving at once, into a logbook holding neither.
+        val into = logbook()
+        into.importFrom(
+            arriving("dive/2026-06-21#0.json" to ONE, "dive/2026-06-21#1.json" to OTHER),
+            MemoryFileStore(emptyMap()),
+            Matching.NONE,
+        )
+        val reviewing = Reviewing()
+        val waiting = into.waiting()
+        assertEquals(listOf(Decision.IMPORT, Decision.IMPORT), waiting.map { decisionOf(it, reviewing) })
+        val taken = applied(into.importing!!, into.logbook, reviewing)
+        assertNull(taken.refusal)
+        assertEquals(2, into.logbook.allOf(Types.DIVE).size, "imported, as both rows said, and not merged unasked")
+    }
+
     /** Two dives made at one place, which a download gives one fix between them. */
     private fun shared(): Universe {
         val into = logbook("dive_site.json" to SITES)
