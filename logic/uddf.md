@@ -147,7 +147,7 @@ the cut where it stands, so nothing is lost to a file this cannot parse. `LOGIC-
 | `gas_switches` | `switchmix` |
 | `decostop` | `decostop` |
 | `no_deco_time` | `nodecotime` |
-| `cns` | `cns` |
+| `cns` | `cns` | a fraction there, a percentage here |
 | `otu` | `otu` |
 | `no_flight_time` | `noflighttime` | on the dive there |
 | `desaturation_time` | `desaturationtime` | on the dive there |
@@ -773,6 +773,12 @@ both and compares dive by dive.
   attribute `ref` and its examples `tankref`, and the examples point it at the equipment's `tank`
   where this application points it at the `tankdata`. Either name is read, and so is either
   target, the second through the `tankdata` that links the tank.
+- **CNS is written as a fraction and read either way.** The specification calls the value a
+  percentage and writes 65 % as `0.65` in its example, and files follow one or the other. An
+  export writes the fraction. An import takes a recording's readings as fractions where none is
+  above 1.5 and at least one is not a whole number, and as percentages otherwise: a computer
+  writing percentages writes whole ones or passes one and a half. The one file misread is of
+  percentages with decimals whose clock never passed 1.5 %. At the author's word, 2026-11-30.
 - **A trip's dates are the two attributes of an empty `dateoftrip`**, read and written. They were
   children holding a `datetime`, which no other program writes or reads; that form is still read,
   for the files this application wrote before.

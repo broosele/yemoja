@@ -357,6 +357,23 @@ class ReadProfileTest {
         val latin = document.replace("ENCODING", "ISO-8859-1").replace(" €", "")
         assertEquals(name.removeSuffix(" €"), nameIn(ByteArray(latin.length) { latin[it].code.toByte() }))
     }
+
+    @Test
+    fun `CNS is read as a percentage whichever way the file wrote it`() {
+        fun cns(first: String, second: String): List<Double> {
+            val profile = recorded(
+                """<waypoint><divetime>0</divetime><depth>0.0</depth><cns>$first</cns></waypoint>
+                   <waypoint><divetime>300</divetime><depth>20.0</depth><cns>$second</cns></waypoint>
+                   <waypoint><divetime>600</divetime><depth>20.0</depth></waypoint>""",
+            )
+            val series = (profile.series<Double>("cns") as Result.Usable).value
+            return (0..<series.size).map { (series.valueAt(it) as Element.Usable).value as Double }
+        }
+        assertEquals(listOf(2.0, 65.0), cns("0.02", "0.65").map { kotlin.math.round(it * 1e6) / 1e6 }, "fractions, as the example has them")
+        assertEquals(listOf(2.0, 65.0), cns("2", "65"), "percentages")
+        assertEquals(listOf(0.0, 1.0), cns("0", "1"), "whole numbers are percentages, however small")
+        assertEquals(listOf(0.5, 3.7), cns("0.5", "3.7"), "and so is anything that passes one and a half")
+    }
 }
 
 class ReadTagsTest {

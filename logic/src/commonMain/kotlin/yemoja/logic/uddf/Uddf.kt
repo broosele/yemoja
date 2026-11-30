@@ -345,6 +345,7 @@ object Uddf {
         for ((ours, theirs) in SERIES) {
             seriesOf(waypoints, theirs)?.let { fields[ours] = it }
         }
+        (fields["cns"] as? Stored.Elements)?.let { fields["cns"] = percentOf(it) }
         switchesOf(waypoints, keys)?.let { fields["gas_switches"] = it }
         stopsOf(waypoints)?.let { fields["decostop"] = it }
         alarmsOf(waypoints)?.let { fields["alarms"] = it }
@@ -469,6 +470,36 @@ object Uddf {
         }
         return out
     }
+
+    /**
+     * A recording's CNS readings as the percentages this model holds, whichever way the file
+     * wrote them.
+     *
+     * The specification calls the value a percentage and writes 65 % as `0.65` in its one example,
+     * and files follow either. So a recording is read as fractions where its readings look like
+     * them: none above [MOST_FRACTION], and at least one that is not a whole number. A computer
+     * writing percentages writes whole ones, or reaches past one and a half. What that leaves
+     * misread is a file of percentages with decimals in which the clock never passed 1.5 %.
+     * `uddf.md`.
+     */
+    private fun percentOf(readings: Stored.Elements): Stored.Elements {
+        fun valueOf(point: Stored): Double? =
+            (((point as? Stored.Elements)?.elements?.getOrNull(1) as? Stored.Leaf)?.value as? String)?.toDoubleOrNull()
+        val values = readings.elements.mapNotNull { valueOf(it) }
+        val fractions = values.isNotEmpty() && values.all { it <= MOST_FRACTION } && values.any { it != kotlin.math.floor(it) }
+        if (!fractions) return readings
+        return Stored.Elements(
+            readings.elements.map { point ->
+                val value = valueOf(point) ?: return@map point
+                Stored.Elements(listOf((point as Stored.Elements).elements[0], Stored.Leaf(value * PERCENT)))
+            },
+        )
+    }
+
+    /** The most a CNS reading written as a fraction is taken to reach: one and a half times the limit. */
+    private const val MOST_FRACTION = 1.5
+
+    private const val PERCENT = 100.0
 
     /** One quantity across [waypoints], as a time and a value apiece. */
     private fun seriesOf(waypoints: List<Tag>, name: String): Stored.Elements? {

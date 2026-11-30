@@ -43,4 +43,19 @@ class WrittenTest {
         assertEquals("Cold.\n\nAnd grey.", (dive.single<String>("remarks") as Result.Usable).value)
     }
 
+    @Test
+    fun `CNS goes out as a fraction and comes back as the percentage it was`() {
+        val text = exported(
+            "dive/2025-05-30#0.json" to """{"primary_profile": "*p1", "profiles": {"p1": {
+                "start_date": "2025-05-30", "start_time": "10:00:00",
+                "depth": [[0, 0], [300, 20.0], [600, 0]], "cns": [[0, 0], [300, 12.5], [600, 65]]}}}""",
+        )
+        assertTrue("<cns>0.65</cns>" in text && "<cns>0.125</cns>" in text, text)
+        val dive = Uddf.read(text).allOf(Types.DIVE).single()
+        val profiles = (dive.keyed<yemoja.data.OwnedItem>("profiles") as Result.Usable).value
+        val profile = (profiles.values.first() as yemoja.data.Element.Usable).value
+        val series = (profile.series<Double>("cns") as Result.Usable).value
+        val back = (0..<series.size).map { (series.valueAt(it) as yemoja.data.Element.Usable).value as Double }
+        assertEquals(listOf(0.0, 12.5, 65.0), back.map { kotlin.math.round(it * 1e6) / 1e6 })
+    }
 }

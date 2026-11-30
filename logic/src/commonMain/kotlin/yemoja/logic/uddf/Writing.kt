@@ -462,7 +462,10 @@ internal class Writer(private val set: ItemSet) {
                         }
                     }
                     for ((ours, theirs) in SAMPLED) {
-                        val value = measured[theirs]?.let { valueAtSecond(it, second) } as? Double
+                        val held = measured[theirs]?.let { valueAtSecond(it, second) } as? Double
+                        // The CNS clock as a fraction, which is how the specification's own example
+                        // writes one: 65 % is 0.65. `uddf.md`.
+                        val value = if (ours == "cns") held?.let { it / 100.0 } else held
                         say(theirs, value?.let { figure(dimensionOf(profile, ours), it) })
                     }
                     for ((key, series) in pressures) {
