@@ -23,6 +23,8 @@ internal fun covered(folder: String): Int {
         System.err.println("$folder could not be read: ${refused.message}")
         return 1
     }
+    // Said beside the counts and not among them: what is in such a file is counted nowhere below.
+    yemoja.ui.tui.leftOutSaid(universe.setAside)?.let { System.err.println(it) }
     val rows = coverageOf(universe.logbook)
     val width = rows.maxOfOrNull { it.path.length } ?: 0
     println("${"field".padEnd(width)}  ${HEADINGS.joinToString("  ") { it.padStart(COLUMN) }}")

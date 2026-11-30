@@ -187,6 +187,21 @@ class TypedFieldTest {
         val saved = text(store, "region.json")
         assertTrue("Zebra!" in saved && "Bay" in saved && "Cove" in saved, saved)
     }
+
+    @Test
+    fun `a logbook opened without some of its files says which, until the next key`() {
+        val store = MemoryFileStore(
+            mapOf(
+                "region/north_sea.json" to """{"name": "North Sea"}""",
+                "region/north_sea (1).json" to """{"name": "North Sea"}""",
+            ),
+        )
+        val universe = Universe.open(store, MemoryFileStore(emptyMap()), MemoryFileStore(emptyMap()))
+        val screen = Screen(universe)
+        val said = "1 file was left out, the name being no id: region/north_sea (1).json."
+        assertTrue(screen.paint(140, 12).any { said in it.text }, screen.paint(140, 12).joinToString("|") { it.text })
+        assertEquals(null, leftOutSaid(emptyList()))
+    }
 }
 
 /** One entry of a list, which is edited by writing the whole list back. */

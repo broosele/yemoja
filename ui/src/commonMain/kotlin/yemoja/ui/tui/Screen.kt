@@ -123,7 +123,10 @@ class Screen(
     // What went wrong with the last thing asked for, shown until the next key. A refusal from
     // below has to reach the reader, and an arriving item that cannot go in is the one place
     // where the thing refused stays on the screen to be refused again.
-    private var message: String? = null
+    //
+    // It opens on the files the logbook was read without, where there are any: nothing else on
+    // this screen would say they are there. `JSON-29`.
+    private var message: String? = leftOutSaid(universe.setAside)
 
     // Whether delete has been pressed once on what the cursor is on. Nothing can be undone yet,
     // there being no journal, `FEAT-4`, so removing an item asks, and any other key answers
@@ -1797,4 +1800,20 @@ private sealed class Standing {
 
     /** Somewhere neither key does anything. */
     object Nowhere : Standing()
+}
+
+/**
+ * What to say of the files a logbook was opened without, in one line, or nothing where there are
+ * none. `JSON-29`.
+ *
+ * Said and no more. Taking in a second copy is the window's to offer, where there is room to say
+ * what merging does before it is done.
+ */
+internal fun leftOutSaid(aside: List<yemoja.data.json.SetAside>): String? {
+    if (aside.isEmpty()) return null
+    val files = aside.joinToString(", ") { it.path }
+    val copies = aside.count { it.copyOf != null }
+    val merging = if (copies > 0) " The window can merge a second copy into its item." else ""
+    val were = if (aside.size == 1) "1 file was" else "${aside.size} files were"
+    return "$were left out, the name being no id: $files.$merging"
 }
