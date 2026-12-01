@@ -206,6 +206,23 @@ class ValuesTest {
     }
 
     @Test
+    fun `a list sent as text holding one is staged as the list it spells`() {
+        val said = staged(
+            "stage_set",
+            mapOf("id" to "2026-06-02#0", "path" to "tags", "value" to """["solo", "night"]"""),
+        )
+        assertTrue("solo" in said, said)
+        val staging = universe.staging!!
+        staging.apply()
+        val tags = (universe.logbook["2026-06-02#0"]!!.list<String>("tags") as yemoja.data.Result.Usable).value
+        assertEquals(
+            listOf("solo", "night"),
+            tags.map { (it as yemoja.data.Element.Usable).value },
+            "two tags, and not one made of brackets and quotes",
+        )
+    }
+
+    @Test
     fun `a block named instead of a field says which fields it holds`() {
         val said = staged(
             "stage_set",

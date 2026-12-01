@@ -168,12 +168,18 @@ fun toolServer(tools: Tools, onto: CoroutineContext): Server {
                         "field inside an entry of a keyed collection. A key the item does not " +
                         "have yet makes that entry.",
                 )
-                property(
-                    "value",
-                    "What to put there, written as a file writes it: a string for one value, a " +
-                        "list for a field that holds several, an object for a block. Leave it " +
-                        "out to clear the field.",
-                )
+                // Of no one type, and so declared with none. Declared a string, as every other
+                // parameter here is, it left an agent no way to hand over a list but as text
+                // holding one, and a dive was tagged with the six characters of a bracketed word.
+                putJsonObject("value") {
+                    put(
+                        "description",
+                        "What to put there, written as a file writes it: a string or a number " +
+                            "for one value, a JSON array for a field that holds several, a JSON " +
+                            "object for a block. An array or an object is passed as one, not as " +
+                            "text holding one. Leave it out to clear the field.",
+                    )
+                }
             },
             required = listOf("id", "path"),
         ),

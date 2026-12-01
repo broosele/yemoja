@@ -138,7 +138,7 @@ class Staging private constructor(
         refresh(id, path, held)
         val copy = after.copyOf(id, held)
         val at = walkTo(copy, path) ?: return Outcome.Refused(unreachable(held.description, path))
-        val made = at.item.prepared(at.field, shapedOf(value), Units.DEFAULT)
+        val made = at.item.prepared(at.field, shapedOf(unwrapped(value, at.item.description[at.field])), Units.DEFAULT)
         unreadableIn(at.field, made)?.let { return Outcome.Refused(it) }
         at.item.apply(at.field, made)
         after.write(id, copy)
@@ -179,6 +179,26 @@ class Staging private constructor(
  * Everything that is not already a [Stored] was wrapped as one leaf, so a list became a single
  * value and a field expecting several read a fault. A caller writing one value is unaffected.
  */
+/**
+ * [value] as a list or a block where it is text holding one and [field] holds several or is a block.
+ *
+ * An agent whose tool will only take text sends a list as `["solo"]` in a string. One value is
+ * forgiven as a list of one, so that was a tag of eight characters, brackets and quotes and all.
+ * No field that holds several has a use for an entry that is itself a written list, so text that
+ * reads as one is taken as the list it spells. Anything else is left as it came.
+ */
+private fun unwrapped(value: Any?, field: FieldDescription?): Any? {
+    val text = ((value as? Stored.Leaf)?.value ?: value) as? String ?: return value
+    val several = field != null && (field.cardinality != Cardinality.SINGLE || field is OwnedItemDescription)
+    val trimmed = text.trim()
+    if (!several || !(trimmed.startsWith("[") || trimmed.startsWith("{"))) return value
+    return try {
+        Json.parse(trimmed).takeIf { it is Stored.Elements || it is Stored.Members } ?: value
+    } catch (notJson: RuntimeException) {
+        value
+    }
+}
+
 private fun shapedOf(value: Any?): Any? = when (value) {
     is List<*> -> Stored.Elements(value.map { shapedAs(it) })
     is Map<*, *> -> Stored.Members(value.entries.associate { (key, held) ->

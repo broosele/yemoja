@@ -39,17 +39,18 @@ private fun read(universe: Universe, id: String, field: String): Any? =
 class StagingTest {
 
     @Test
-    fun `a list holding something unreadable is refused rather than staged`() {
-        // An agent sent the text of a list where a list belonged, and it was kept as a list of
-        // one unreadable thing: usable as a whole, a fault in its only element.
+    fun `the text of a list, where a list belongs, is staged as the list it spells`() {
+        // An agent whose tool took only text sent a list as text. On a field of references that
+        // was once kept as one unreadable entry and then refused; on a field of plain text it
+        // read, and a dive was tagged with the brackets and the quotes. It is the list it spells.
         val universe = diving()
         val staging = stagingOf(universe)
-        val refused = staging.set("blue", "regions", """["@egypt"]""")
+        assertEquals(Outcome.Done(), staging.set("blue", "regions", """["@egypt"]"""))
+        assertEquals(Outcome.Done(), staging.set("blue", "regions", listOf("@egypt")), "a list is a list")
+        // Text that only looks like the start of one is left as the one value it is.
+        val refused = staging.set("blue", "regions", """["@egypt""")
         assertIs<Outcome.Refused>(refused)
         assertTrue("regions" in refused.reason, refused.reason)
-        assertTrue("cannot be read" in refused.reason, refused.reason)
-        assertTrue(staging.empty, "and nothing is staged")
-        assertEquals(Outcome.Done(), staging.set("blue", "regions", listOf("@egypt")), "a list is a list")
     }
 
     @Test
