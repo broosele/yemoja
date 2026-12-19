@@ -21,8 +21,10 @@ import yemoja.data.Section
 import yemoja.data.Series
 import yemoja.data.TextDescription
 import yemoja.data.Units
+import yemoja.logic.DUPLICATE_ITEM
 import yemoja.logic.Types
 import yemoja.logic.UNNAMED
+import yemoja.logic.duplicatesAmong
 import yemoja.logic.titleOf
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -500,7 +502,10 @@ private fun said(field: FieldDescription, value: Any, within: Item): List<Part> 
         plain(counted(keyedIn(value).size, "entry", "entries"))
     }
 
-    field.cardinality == Cardinality.LIST -> listed(value, within)
+    field.cardinality == Cardinality.LIST -> {
+        @Suppress("UNCHECKED_CAST")
+        listed(value, within, duplicatesOf(field, value as List<Element<*>>, within.set))
+    }
     value is OwnedItem -> plain(counted(filledIn(value), "field"))
     value is KeyReference -> plain(prettyOf(value.key))
     else -> one(value, within)?.let { listOf(it) } ?: plain(displayOf(field, value))
@@ -643,17 +648,35 @@ internal fun joined(entries: List<Part>): List<Part> {
     return parts
 }
 
-/** The entries of a list, which [shownOf] has already found to hold some. */
+/**
+ * The entries of a list, which [shownOf] has already found to hold some.
+ *
+ * An entry at a position in [duplicates] is followed by [DUPLICATE_ITEM]. It is still a link, since
+ * the gear it names is real.
+ */
 @Suppress("UNCHECKED_CAST")
-private fun listed(value: Any, within: Item): List<Part> =
-    joined(
-        (value as List<Element<Any>>).map {
-            when (it) {
-                is Element.Usable -> one(it.value, within) ?: Part(it.value.toString())
-                is Element.Unusable -> Part("!")
-            }
-        },
-    )
+private fun listed(value: Any, within: Item, duplicates: Set<Int> = emptySet()): List<Part> {
+    val parts = ArrayList<Part>()
+    for ((index, element) in (value as List<Element<Any>>).withIndex()) {
+        if (index > 0) parts += Part(", ")
+        parts += when (element) {
+            is Element.Usable -> one(element.value, within) ?: Part(element.value.toString())
+            is Element.Unusable -> Part("!")
+        }
+        if (index in duplicates) parts += Part(" ($DUPLICATE_ITEM)")
+    }
+    return parts
+}
+
+/** Which of [entries] name one of the user's own items again, where [field] lists gear. */
+internal fun duplicatesOf(
+    field: FieldDescription,
+    entries: List<Element<*>>,
+    set: ItemSet,
+): Set<Int> {
+    val gear = field is ReferenceDescription && field.targetType == Types.GEAR.name
+    return if (gear && field.name == "items") duplicatesAmong(entries, set) else emptySet()
+}
 
 @Suppress("UNCHECKED_CAST")
 private fun keyedIn(value: Any): Map<String, Element<Any>> =

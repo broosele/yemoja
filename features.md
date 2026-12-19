@@ -223,9 +223,11 @@ them.
   give four. An item of the user's own is one object, so it is taken once however many of the
   sets hold it.
 
-  **An item of the user's own appears at most once**, in a set and on a dive alike. Named twice,
-  the set or dive is invalid. A generic item may repeat, which is how a dive already counts its
-  lead. The user's logbook held no dive naming any item twice when this was settled.
+  **An item of the user's own appears at most once**, in a set and on a dive alike. Named again,
+  it is shown as a *duplicate item* and counted once; nothing is refused and the file keeps what
+  it says. A generic item may repeat, which is how a dive already counts its lead. Judged in the
+  logic layer, since it needs the other entries and the gear itself, which `DATA-66` keeps out of
+  a description. The user's logbook held no dive naming any item twice when this was settled.
 - **FEAT-26 — Tides at a dive site.** When the water is high and low, and how hard it is running,
   for the day a dive is planned or was made at a site on the coast. Slack water is when a drift
   site can be dived at all, and a logbook that knows a site's tides could say whether a planned

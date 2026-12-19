@@ -8,10 +8,12 @@ import yemoja.data.Dimension
 import yemoja.data.Element
 import yemoja.data.Item
 import yemoja.data.ItemDescription
+import yemoja.data.ItemSet
 import yemoja.data.NumberDescription
 import yemoja.data.Ordering
 import yemoja.data.OwnedItem
 import yemoja.data.OwnedItemDescription
+import yemoja.data.Reference
 import yemoja.data.ReferenceDescription
 import yemoja.data.Result
 import yemoja.data.Role
@@ -173,6 +175,36 @@ internal val GEAR: ItemDescription = ItemDescription(
     orderedBy = listOf(Ordering("name")),
     proposedId = ::namedById,
 )
+
+/**
+ * The entries among the `items` of [holder], a dive's gear or a gear set, that are duplicates.
+ *
+ * **One of the user's own is one object**, so naming it again is a fault, and every mention after
+ * the first is one. A generic item may be listed as often as it was taken. An entry naming gear
+ * this logbook does not hold is not judged, since nothing says whether it is generic. Positions
+ * in the list, counted from 0. `FEAT-27`.
+ *
+ * Nothing is refused or rewritten: the file keeps what it says, and a reader is shown the fault.
+ */
+fun duplicatesIn(holder: Item): Set<Int> =
+    (holder.list<Reference>("items") as? Result.Usable)?.value?.let { duplicatesAmong(it, holder.set) }
+        .orEmpty()
+
+/** [duplicatesIn] for a list in hand, such as one a form holds before it is saved. */
+fun duplicatesAmong(items: List<Element<*>>, set: ItemSet): Set<Int> {
+    val seen = HashSet<String>()
+    val duplicates = HashSet<Int>()
+    for ((index, element) in items.withIndex()) {
+        val id = ((element as? Element.Usable)?.value as? Reference.Identified)?.id ?: continue
+        val gear = set[id]?.takeIf { it.description == GEAR } ?: continue
+        if ((gear.single<Boolean>("generic") as? Result.Usable)?.value != false) continue
+        if (!seen.add(id)) duplicates += index
+    }
+    return duplicates
+}
+
+/** What a reader is shown beside an entry [duplicatesIn] names. */
+const val DUPLICATE_ITEM: String = "duplicate item"
 
 /** The dives whose gear names [gear] among its items, or a profile of which names it. */
 private fun gearsDives(gear: Item): Result<Any> = divesPointingAt(

@@ -16,8 +16,8 @@ import kotlin.test.assertIs
  */
 
 private val GEAR = """{
-    "two_kg": {"name": "2 kg block", "category": "weights", "buoyancy": {"mass": 2.0}},
-    "one_kg": {"name": "1 kg block", "category": "weights", "buoyancy": {"mass": 1.0}},
+    "two_kg": {"name": "2 kg block", "category": "weights", "generic": true, "buoyancy": {"mass": 2.0}},
+    "one_kg": {"name": "1 kg block", "category": "weights", "generic": true, "buoyancy": {"mass": 1.0}},
     "harness": {"name": "Harness", "category": "BCD", "buoyancy": {"mass": 3.4}},
     "unweighed": {"name": "Odd block", "category": "weights"}
 }"""

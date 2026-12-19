@@ -185,7 +185,9 @@ and answering it from elsewhere would hide that.
 `DiveGear.weight` counts every item in the `weights` category and nothing else. A
 weight-integrated harness is not one: its own mass is the pockets, and the lead that went in
 them is a `weights` item of its own, so the category counts each block once and no harness
-twice.
+twice. A gear set's `weight` and `mass` are counted the same way. An item of the user's own
+named twice in either counts once, and `duplicatesIn` names the second mention so a screen can
+say so. `FEAT-27`.
 
 `Profile.density` was the last, and it moved a field rather than needing a table. A computer
 never measures depth: it measures pressure and divides by an assumed density, so the maker's

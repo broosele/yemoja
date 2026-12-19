@@ -62,6 +62,42 @@ class GearSetTest {
     }
 
     @Test
+    fun `an item of the user's own named again is a duplicate, every time after the first`() {
+        val kit = gearSet("""{"items": ["@wing", "@two_kg", "@wing", "@torch", "@wing"]}""")
+        assertEquals(setOf(2, 4), duplicatesIn(kit))
+    }
+
+    @Test
+    fun `a generic item named again is not a duplicate`() {
+        val kit = gearSet("""{"items": ["@two_kg", "@two_kg", "@two_kg"]}""")
+        assertEquals(emptySet(), duplicatesIn(kit))
+    }
+
+    @Test
+    fun `gear the logbook does not hold is not judged`() {
+        val kit = gearSet("""{"items": ["@borrowed", "@borrowed"]}""")
+        assertEquals(emptySet(), duplicatesIn(kit))
+    }
+
+    @Test
+    fun `a duplicate of the user's own counts once towards the mass`() {
+        val kit = gearSet("""{"items": ["@wing", "@wing", "@two_kg", "@two_kg"]}""")
+        assertEquals(7.0, (kit.read("mass") as Result.Usable).value)
+    }
+
+    @Test
+    fun `a dive's gear is judged by the same rule`() {
+        val set = LogbookReader.read(
+            MemoryFileStore(
+                mapOf("gear.json" to GEAR, "dive/d#0.json" to """{"gear": {"items": ["@wing", "@wing"]}}"""),
+            ),
+            Types.ALL,
+        )
+        val gear = (set["d#0"]!!.single<yemoja.data.OwnedItem>("gear") as Result.Usable).value
+        assertEquals(setOf(1), duplicatesIn(gear))
+    }
+
+    @Test
     fun `a set listing nothing says nothing of its mass or its lead`() {
         val kit = gearSet("""{"name": "Empty"}""")
         assertEquals(Result.Absent, number(kit, "mass"))

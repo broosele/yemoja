@@ -108,9 +108,10 @@ internal fun leadCarried(gear: Item): Result<Any> =
 /**
  * How much everything among the `items` of [gear] weighs, added up.
  *
- * An entry counts as often as it is listed, so three generic blocks are three blocks. An item
- * this logbook does not hold, or one with no mass written on it, adds nothing and is not a fault:
- * `mass` is a property of the gear rather than of what holds it, and a dive's figure is
+ * A generic entry counts as often as it is listed, so three generic blocks are three blocks. One
+ * of the user's own counts once however often it is listed, the rest being [duplicatesIn]. An
+ * item this logbook does not hold, or one with no mass written on it, adds nothing and is not a
+ * fault: `mass` is a property of the gear rather than of what holds it, and a dive's figure is
  * correctable exactly for the case where the items do not tell the whole story. Absent where no
  * items were listed, which is not the same as carrying nothing.
  */
@@ -118,7 +119,9 @@ internal fun massCarried(gear: Item): Result<Any> = massOf(gear) { true }
 
 private fun massOf(gear: Item, counted: (Item) -> Boolean): Result<Any> {
     val items = gear.list<Reference>("items") as? Result.Usable ?: return Result.Absent
+    val duplicates = duplicatesIn(gear)
     val masses = items.value
+        .filterIndexed { index, _ -> index !in duplicates }
         .mapNotNull { (it as? Element.Usable)?.value as? Reference.Identified }
         .mapNotNull { gear.set[it.id] }
         .filter { it.description == GEAR && counted(it) }

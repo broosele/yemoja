@@ -266,7 +266,9 @@ One per dive. What the conditions were.
 One per dive. Not to be confused with a gear item, which is a piece of equipment you
 own; this is what you took on one particular dive and how it served you.
 
-- `items` (list of references) — the equipment used.
+- `items` (list of references) — the equipment used. A generic item can be listed as often as
+  you took it. One of your own is listed once: named again, it is shown as a **duplicate item**
+  and counted once, and the file keeps what you wrote.
 - `mass` (number) — the total mass of what you carried.
 - `weight` (number, derived) — how much lead you carried: the buoyancy `mass` of every item
   in the `weights` category, added up. An item with no mass written on it adds nothing. Correct
@@ -803,7 +805,7 @@ whole of what you dive with or only a part of it, and parts are combined where t
 
 - `name` (text) — the set's id is derived from it.
 - `items` (list of references) — the gear in it. A generic item can be listed more than once,
-  so three 2 kg blocks are three entries.
+  so three 2 kg blocks are three entries. One of your own is listed once, as on a dive.
 - `mass` (number, derived) — what everything in it weighs: the buoyancy `mass` of each item,
   added up. An item with no mass written on it adds nothing.
 - `weight` (number, derived) — how much lead it holds, counted the way a dive's gear counts its

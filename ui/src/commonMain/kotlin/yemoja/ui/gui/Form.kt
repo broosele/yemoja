@@ -64,18 +64,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import yemoja.data.OwnedItemDescription
 import yemoja.data.Cardinality
+import yemoja.data.Element
 import yemoja.data.FieldDescription
 import yemoja.data.Item
 import yemoja.data.ItemDescription
 import yemoja.data.KeyReferenceDescription
 import yemoja.data.Layout
 import yemoja.data.OwnedItem
+import yemoja.data.Reference
 import yemoja.data.ReferenceDescription
 import yemoja.data.Result
 import yemoja.data.Role
 import yemoja.data.Stored
 import yemoja.data.TextDescription
+import yemoja.data.ValueFormatException
 import yemoja.logic.Change
+import yemoja.logic.DUPLICATE_ITEM
 import yemoja.logic.Outcome
 import yemoja.logic.Types
 
@@ -815,6 +819,9 @@ private fun ListEditor(field: FieldDescription, item: Item, draft: Draft, kind: 
         entriesOf(field, (item.read(field.name) as? Result.Usable)?.value)
     }
     val givens = remember(item, field.name) { HashMap<Int, Any?>() }
+    // Judged on the entries as typed, so a duplicate is said before Save. Text that is not a
+    // reference names nothing and is passed over.
+    val duplicates = duplicatesOf(field, entries.map { Element.Usable(referenceIn(it) ?: it) }, item.set)
     fun put(shownNow: List<String>) {
         val given = shownNow.indices.map { givens[it] ?: givenOf(kind, shownNow[it]) }
         draft.put(item, field.name, shownNow, given)
@@ -843,6 +850,13 @@ private fun ListEditor(field: FieldDescription, item: Item, draft: Draft, kind: 
                     )
                 }
             }
+            if (index in duplicates) {
+                Text(
+                    text = DUPLICATE_ITEM,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
         }
         TextButton(onClick = { put(entries + "") }) {
             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(GLYPH))
@@ -850,6 +864,14 @@ private fun ListEditor(field: FieldDescription, item: Item, draft: Draft, kind: 
         }
     }
 }
+
+/** [text] read as a reference, or nothing where it is not one. */
+private fun referenceIn(text: String): Reference? =
+    try {
+        Reference.parse(text, oneOffAllowed = false)
+    } catch (_: ValueFormatException) {
+        null
+    }
 
 /**
  * What each entry of a list was given, by position, once the entry at [index] is taken out.

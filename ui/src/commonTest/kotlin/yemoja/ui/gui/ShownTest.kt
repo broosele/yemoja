@@ -87,6 +87,15 @@ class ShownTest {
     }
 
     @Test
+    fun `gear of the user's own listed again is marked as a duplicate, and generic gear is not`() {
+        val kit = logbook(
+            "gear.json" to """{"wing": {"name": "Wing"}, "block": {"name": "Block", "generic": true}}""",
+            "gear_set.json" to """{"kit": {"items": ["@wing", "@block", "@block", "@wing"]}}""",
+        )
+        assertEquals("Wing, Block, Block, Wing (duplicate item)", shownOf(kit["kit"]!!, "items")!!.text)
+    }
+
+    @Test
     fun `a long list says every entry, each being a link that a count would fold away`() {
         val many = (1..9).joinToString(", ") { "\"@p$it\"" }
         val people = (1..9).joinToString(", ") { "\"p$it\": {\"first_name\": \"P$it\"}" }
