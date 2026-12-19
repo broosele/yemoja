@@ -13,6 +13,7 @@ Yemoja stores these kinds of item:
 - **Dive** — a single dive.
 - **Dive trip** — diving done on one occasion or in one place.
 - **Gear** — a piece of equipment. A dive computer is gear like anything else you own.
+- **Gear set** — gear you take together, such as a summer kit or a camera rig.
 - **Region** — a part of the world.
 - **Dive site** — a place you dive.
 - **Person** — someone who appears in your logbook, including yourself.
@@ -794,6 +795,24 @@ between entries with no date, by `valid_until`.
 
 Entries with no `valid_until` owe nothing and start no clock. A cleaning is worth
 recording and is not a due date.
+
+### Gear set
+
+A named list of gear you take together: *summer kit*, *camera*, *stage*. A set can be the
+whole of what you dive with or only a part of it, and parts are combined where they are used.
+
+- `name` (text) — the set's id is derived from it.
+- `items` (list of references) — the gear in it. A generic item can be listed more than once,
+  so three 2 kg blocks are three entries.
+- `mass` (number, derived) — what everything in it weighs: the buoyancy `mass` of each item,
+  added up. An item with no mass written on it adds nothing.
+- `weight` (number, derived) — how much lead it holds, counted the way a dive's gear counts its
+  `weight`.
+- `remarks` (multiline text) — anything about the set: what it is for, what to check before
+  packing it.
+
+**No dive refers to a set.** A set changes as your kit does, and a dive you have already made
+must not change with it, so a dive lists its gear itself. A set cannot hold another set either.
 
 ### Region
 

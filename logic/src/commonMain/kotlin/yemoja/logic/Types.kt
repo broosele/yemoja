@@ -27,7 +27,7 @@ import yemoja.data.ItemDescription
  * a field that is worked out rather than recorded, wherever what it would be worked out from is
  * not there to work from. Each type says which of its own are missing.
  *
- * The eight here are the ones a logbook stores files of. The eleven an item owns are reached
+ * The nine here are the ones a logbook stores files of. The eleven an item owns are reached
  * through the type that owns them, and are described in that type's file rather than here.
  */
 object Types {
@@ -47,6 +47,9 @@ object Types {
     /** Described in `Gear.kt`, with everything worked out from it. */
     val GEAR: ItemDescription = yemoja.logic.GEAR
 
+    /** Described in `GearSet.kt`, with everything worked out from it. */
+    val GEAR_SET: ItemDescription = yemoja.logic.GEAR_SET
+
     /** Described in `Certification.kt`, with everything worked out from it. */
     val CERTIFICATION: ItemDescription = yemoja.logic.CERTIFICATION
 
@@ -60,7 +63,7 @@ object Types {
      * Every type, which is what an item set is built with.
      *
      * In the order an interface offers them: the dive, then the trip it was made on and the
-     * gear it was made in; then where, from the largest thing to the smallest, a region holding
+     * gear it was made in, with the sets that gear is gathered into; then where, from the largest thing to the smallest, a region holding
      * sites; then who, and what they award. A front end takes this
      * order as given. `UI-3`.
      */
@@ -68,6 +71,7 @@ object Types {
         DIVE,
         DIVE_TRIP,
         GEAR,
+        GEAR_SET,
         REGION,
         DIVE_SITE,
         PERSON,

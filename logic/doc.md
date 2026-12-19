@@ -85,7 +85,8 @@ logic/
                   Person.kt       details, environment, gear, profiles and gas sources are
                   Gear.kt         here, a person's medical, insurance and courses here, a
                   DiveSite.kt     piece of gear's buoyancy and maintenances here
-                  DiveTrip.kt   ... eight of them, and every field worked out from each
+                  DiveTrip.kt   ... nine of them, and every field worked out from each
+                  GearSet.kt
                   Certification.kt
                   Operator.kt
                   Region.kt
@@ -136,10 +137,10 @@ than the first.
 
 That order is what the file's shape costs, and what it buys is visibility. Nearly every
 derivation is `private` now: `divesAverageDepth` is used by the description four lines above it
-and by nothing else, which a reader can see without searching. Only the eight stored descriptions
+and by nothing else, which a reader can see without searching. Only the nine stored descriptions
 and what genuinely crosses a file are `internal`.
 
-`Types.kt` keeps `object Types`, which is the vocabulary a front end names. Each of its eight
+`Types.kt` keeps `object Types`, which is the vocabulary a front end names. Each of its nine
 members is the description written in that type's own file; the eleven owned types are reached
 through the types that own them and are not named there.
 

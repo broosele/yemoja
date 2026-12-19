@@ -94,26 +94,37 @@ private val DIVE_GEAR = ItemDescription(
 )
 
 /**
- * How much lead a dive carried, added up from the items taken.
+ * How much lead is among the `items` of [gear], a dive's gear or a gear set, added up.
  *
  * **Every item in the `weights` category, and nothing else.** A weight-integrated harness is not
  * one: its own mass is the pockets, and the lead that went in them is a `weights` item of its
  * own, so counting the category counts each block once and no harness twice.
  *
- * An item this logbook does not hold, or one with no mass written on it, adds nothing and is not
- * a fault — `mass` is a property of the gear rather than of the dive, and the manual makes this
- * correctable exactly for the case where the items do not tell the whole story. Absent where no
- * items were listed, which is not a dive done with no lead.
+ * Otherwise [massCarried]'s rules.
  */
-private fun leadCarried(gear: Item): Result<Any> {
+internal fun leadCarried(gear: Item): Result<Any> =
+    massOf(gear) { (it.single<String>("category") as? Result.Usable)?.value == WEIGHTS }
+
+/**
+ * How much everything among the `items` of [gear] weighs, added up.
+ *
+ * An entry counts as often as it is listed, so three generic blocks are three blocks. An item
+ * this logbook does not hold, or one with no mass written on it, adds nothing and is not a fault:
+ * `mass` is a property of the gear rather than of what holds it, and a dive's figure is
+ * correctable exactly for the case where the items do not tell the whole story. Absent where no
+ * items were listed, which is not the same as carrying nothing.
+ */
+internal fun massCarried(gear: Item): Result<Any> = massOf(gear) { true }
+
+private fun massOf(gear: Item, counted: (Item) -> Boolean): Result<Any> {
     val items = gear.list<Reference>("items") as? Result.Usable ?: return Result.Absent
-    val lead = items.value
+    val masses = items.value
         .mapNotNull { (it as? Element.Usable)?.value as? Reference.Identified }
         .mapNotNull { gear.set[it.id] }
-        .filter { it.description == GEAR && (it.single<String>("category") as? Result.Usable)?.value == WEIGHTS }
+        .filter { it.description == GEAR && counted(it) }
         .mapNotNull { (it.single<OwnedItem>("buoyancy") as? Result.Usable)?.value }
         .mapNotNull { (it.single<Double>("mass") as? Result.Usable)?.value }
-    return Result.Usable(lead.sum(), Result.Origin.DERIVED)
+    return Result.Usable(masses.sum(), Result.Origin.DERIVED)
 }
 
 /** The gear category lead is in, which is what makes an item count towards the weight carried. */

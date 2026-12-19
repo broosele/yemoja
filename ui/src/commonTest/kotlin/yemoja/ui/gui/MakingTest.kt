@@ -54,6 +54,14 @@ class MadeTypeTest {
     }
 
     @Test
+    fun `the gear tab makes a piece of gear or a set, whichever is being looked at first`() {
+        val gear = TABS.first { it.name == "Gear" }
+        assertEquals(listOf(Types.GEAR, Types.GEAR_SET), makeableIn(gear, null))
+        val held = set("gear_set.json" to """{"camera": {"name": "Camera"}}""")
+        assertEquals(listOf(Types.GEAR_SET, Types.GEAR), makeableIn(gear, chosen(held, "camera")))
+    }
+
+    @Test
     fun `a tab holding no types makes nothing, and offers none`() {
         assertEquals(emptyList(), makeableIn(TABS.first { it.name == "Home" }, null))
     }

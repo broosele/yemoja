@@ -571,7 +571,7 @@ internal fun Application(universe: Universe?, platform: Platform) {
                     }
                 }
 
-                to.shape == Shape.TYPES -> {
+                to.shape == Shape.TYPES || to.shape == Shape.GEAR -> {
                     there.chosen = chosen
                     there.subtab = to.types.indexOf(item.description)
                 }
@@ -2130,8 +2130,18 @@ private fun Subject(
                     Dives(set, kept)
                 }
 
+                // The tree of gear, or the sets it is gathered into. `GUI-59`.
                 Shape.GEAR -> Selectable {
-                    Gear(set, chosen, kept) { kept.chosen = it }
+                    Column(modifier = Modifier.fillMaxHeight()) {
+                        TypeRow(tab, kept)
+                        val type = tab.types[kept.subtab]
+                        val choose = { item: Chosen -> kept.chosen = item }
+                        if (type == Types.GEAR) {
+                            Gear(set, chosen, kept, choose)
+                        } else {
+                            TypeList(set, type, chosen, kept, choose)
+                        }
+                    }
                 }
 
                 Shape.TYPES -> Selectable {
@@ -2210,6 +2220,10 @@ private fun Subject(
                             started = startedOf(kept.making!!, kept.branch),
                             onCancel = { kept.making = null },
                             onMade = { id ->
+                                // What was made is shown in the view that lists its type.
+                                if (tab.shape == Shape.TYPES || tab.shape == Shape.GEAR) {
+                                    kept.subtab = tab.types.indexOf(kept.making).coerceAtLeast(0)
+                                }
                                 kept.making = null
                                 kept.branch = null
                                 set[id]?.let { kept.chosen = Chosen(id, titleOf(it), it) }
@@ -2616,35 +2630,57 @@ private fun Types(
 ) {
     val userId = remember(set, user) { user?.let { set.idOf(it) } }
     Column(modifier = Modifier.fillMaxHeight()) {
-        SecondaryTabRow(selectedTabIndex = kept.subtab) {
-            for ((index, type) in tab.types.withIndex()) {
-                androidx.compose.material3.Tab(
-                    selected = index == kept.subtab,
-                    onClick = { kept.subtab = index },
-                    // Smaller than a tab's own type, since three names share a narrow column.
-                    text = {
-                        Text(
-                            text = pluralOf(type),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    },
-                )
-            }
+        TypeRow(tab, kept)
+        TypeList(set, tab.types[kept.subtab], chosen, kept, onChoose) { id ->
+            if (id == userId) YOU else null
         }
-        val type = tab.types[kept.subtab]
-        Shown(kept.list, chosen?.id)
-        LazyColumn(state = kept.list, modifier = Modifier.fillMaxHeight().padding(GAP)) {
-            items(entriesOf(set, type), key = { it.id }) {
-                Entry(it, chosen, 0, onChoose, mark = if (it.id == userId) YOU else null)
-            }
+    }
+}
+
+/** A subtab for each of [tab]'s types, choosing which one is listed beneath. */
+@Composable
+private fun TypeRow(tab: Tab, kept: Kept) {
+    SecondaryTabRow(selectedTabIndex = kept.subtab) {
+        for ((index, type) in tab.types.withIndex()) {
+            androidx.compose.material3.Tab(
+                selected = index == kept.subtab,
+                onClick = { kept.subtab = index },
+                // Smaller than a tab's own type, since three names share a narrow column.
+                text = {
+                    Text(
+                        text = pluralOf(type),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                },
+            )
+        }
+    }
+}
+
+/** Every item of [type], one line each, in the order the type keeps them. */
+@Composable
+private fun TypeList(
+    set: ItemSet,
+    type: ItemDescription,
+    chosen: Chosen?,
+    kept: Kept,
+    onChoose: (Chosen) -> Unit,
+    markOf: (String) -> Mark? = { null },
+) {
+    Shown(kept.list, chosen?.id)
+    LazyColumn(state = kept.list, modifier = Modifier.fillMaxHeight().padding(GAP)) {
+        items(entriesOf(set, type), key = { it.id }) {
+            Entry(it, chosen, 0, onChoose, mark = markOf(it.id))
         }
     }
 }
 
 /** A type as a subtab names it: many of them. */
 private fun pluralOf(type: ItemDescription): String = when (type) {
+    // Gear is what one piece of it is called and what any number of it is called.
+    Types.GEAR -> "Gear"
     Types.PERSON -> "People"
     Types.OPERATOR -> "Operators"
     Types.CERTIFICATION -> "Certifications"

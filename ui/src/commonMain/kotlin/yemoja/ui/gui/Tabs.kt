@@ -32,7 +32,7 @@ internal enum class Shape {
     /** A table of dives, the trip cell spanning the consecutive dives on it. `DESK-7`. */
     DIVES,
 
-    /** A tree of categories and the kinds within them. `GUI-21`. */
+    /** A tree of categories and the kinds within them, and a list of sets. `GUI-21`, `GUI-59`. */
     GEAR,
 
     /** A subtab per type, each a plain list. */
@@ -104,8 +104,8 @@ internal val TABS: List<Tab> = listOf(
         "Every dive and trip, with its profile.",
     ),
     Tab(
-        "Gear", Icons.Filled.PropaneTank, listOf(Types.GEAR), Shape.GEAR,
-        "Your equipment, and when it is due.",
+        "Gear", Icons.Filled.PropaneTank, listOf(Types.GEAR, Types.GEAR_SET), Shape.GEAR,
+        "Your equipment, the sets you take it in, and when it is due.",
     ),
     Tab(
         "Community", Icons.Filled.Groups,

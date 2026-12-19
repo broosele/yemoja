@@ -1,0 +1,36 @@
+{
+  "drysuit_kit": {
+    "name": "Drysuit kit",
+    "items": [
+      "@my_drysuit",
+      "@backplate_and_wing",
+      "@primary_regulator",
+      "@backup_regulator",
+      "@reef_computer",
+      "@weight_belt",
+      "@mask_snorkel_and_fins",
+      "@steel_12"
+    ],
+    "remarks": "The quarry in winter. Check the neck seal before packing."
+  },
+  "warm_water_kit": {
+    "name": "Warm water kit",
+    "items": [
+      "@summer_wetsuit",
+      "@backplate_and_wing",
+      "@primary_regulator",
+      "@reef_computer",
+      "@mask_snorkel_and_fins",
+      "@aluminium_11",
+      "@generic_2_kg_lead_weight",
+      "@generic_2_kg_lead_weight"
+    ]
+  },
+  "camera": {
+    "name": "Camera",
+    "items": [
+      "@camera_housing",
+      "@backup_light"
+    ]
+  }
+}

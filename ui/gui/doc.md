@@ -36,7 +36,7 @@ There are nine:
 
 - **Home** — a greeting, what is owed, and a tile for each of the others. `GUI-30`.
 - **Dives** — dives and dive trips.
-- **Gear** — equipment.
+- **Gear** — equipment, and the sets it is gathered into.
 - **Community** — people, operators and certifications.
 - **Locations** — regions and dive sites.
 - **Calculations** — what a diver works out on a slate, with no dive to read it from. `GUI-43`.
@@ -84,7 +84,7 @@ question had to be asked per tab.
   shift held it selects every dive between the one last chosen and it, and a click on a year's
   divider selects the year's dives together. The tab opens on the last dive.
 - **Gear** — a tree of categories and the kinds within them, and beside it the items in
-  whichever branch is chosen.
+  whichever branch is chosen. A second subtab lists the gear sets, `GUI-59`.
 - **Community** — a subtab per type: people, operators, certifications. The user, whoever the
   logbook names as its own, is marked among the people and is what the tab opens on. A person
   who is not the user has a button on their card that makes them so, `GUI-51`.
@@ -383,6 +383,18 @@ that cannot edit.
 Kept with their identifiers so earlier discussion still resolves. `GUI-1` and `GUI-2`
 are not among them: they were never questions, only the priority list above, mislabelled
 once and corrected. The numbers stay unused rather than being given to something else.
+
+- **GUI-59 — Where gear sets are kept.** *Settled:* **a second view in the Gear tab, beside the
+  tree.** The tab gains a row of subtabs, *Gear* and *Gear sets*, the row Community uses, and the
+  sets are a plain list. `FEAT-27`.
+
+  A set is made of the user's gear, so it is looked for where the gear is. A branch called *Sets*
+  at the top of the tree was the alternative with fewer clicks, and it puts a second type into a
+  tree whose branches are the categories of the first, which is a tree that means two things. A
+  tab of its own was the simplest to build and is a tab for something small.
+
+  `GUI-21` still holds for the gear itself: a tree, not subtabs. The subtabs here choose a type,
+  which is what Community's do, rather than narrow one down.
 
 - **GUI-55 — Tides, as a calculation.** *Settled:* **a seventh entry in the Calculations list: a
   dive site, a model and a day, and under them the day's high and low waters and its curve.**

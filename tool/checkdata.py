@@ -70,7 +70,7 @@ OPAQUE = {'pressures'}
 # that a logbook contains no paths at all, and the name is the type's own, so there is no
 # table here mapping one to the other.
 TYPE_NAMES = {
-    'region': 'Region', 'gear': 'Gear', 'certification': 'Certification',
+    'region': 'Region', 'gear': 'Gear', 'gear_set': 'Gear set', 'certification': 'Certification',
     'dive_site': 'Dive site', 'person': 'Person', 'operator': 'Operator',
     'dive_trip': 'Dive trip', 'dive': 'Dive',
 }
