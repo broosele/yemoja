@@ -2,10 +2,14 @@ package yemoja.logic
 
 import yemoja.data.Cardinality
 import yemoja.data.Dimension
+import yemoja.data.Element
+import yemoja.data.Item
 import yemoja.data.ItemDescription
 import yemoja.data.NumberDescription
 import yemoja.data.Ordering
+import yemoja.data.Reference
 import yemoja.data.ReferenceDescription
+import yemoja.data.Result
 import yemoja.data.Role
 import yemoja.data.TextDescription
 
@@ -38,3 +42,26 @@ internal val GEAR_SET: ItemDescription = ItemDescription(
     orderedBy = listOf(Ordering("name")),
     proposedId = ::namedById,
 )
+
+/**
+ * What applying [gearSet] adds to a list of gear that already holds [present].
+ *
+ * **Every generic item the set holds, and each of the user's own that is not there yet.** A
+ * generic item is taken as often as the set lists it, so two sets of two blocks give four. One of
+ * the user's own is one object, so it is added once however many sets hold it, and not at all
+ * where the list already names it. Gear the logbook does not hold is added as the set names it,
+ * since nothing says whether it is generic. `FEAT-27`.
+ *
+ * Applying the same set twice adds its generic items twice, as combining two sets would.
+ */
+fun addedBy(gearSet: Item, present: List<Element<*>>): List<Reference> {
+    val items = (gearSet.list<Reference>("items") as? Result.Usable)?.value.orEmpty()
+    val named = present.mapNotNullTo(HashSet()) { idIn(it) }
+    val added = ArrayList<Reference>()
+    for (element in items) {
+        val reference = (element as? Element.Usable)?.value as? Reference.Identified ?: continue
+        if (ownGearIn(gearSet.set, reference.id) && !named.add(reference.id)) continue
+        added += reference
+    }
+    return added
+}

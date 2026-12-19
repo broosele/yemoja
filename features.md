@@ -213,7 +213,8 @@ them.
   packing list, and is what `FEAT-10` weights, without a dive having to be invented for either.
 
   **A set is an item of its own holding a list of gear, and a dive never names it.** Applying sets
-  to a dive copies their items into the dive's `gear`, where they are edited like any other. A set
+  to a dive copies their items into the dive's `gear`, where they are edited like any other. It
+  is done in the dive's edit form, with *Add set* beside the gear list's *Add*, one set at a time. A set
   changes as the kit does, and a dive already made must not follow it. Nothing records which sets
   a dive was given.
 

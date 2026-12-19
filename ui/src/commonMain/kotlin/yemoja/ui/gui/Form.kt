@@ -67,6 +67,7 @@ import yemoja.data.Cardinality
 import yemoja.data.Element
 import yemoja.data.FieldDescription
 import yemoja.data.Item
+import yemoja.data.ItemSet
 import yemoja.data.ItemDescription
 import yemoja.data.KeyReferenceDescription
 import yemoja.data.Layout
@@ -79,6 +80,7 @@ import yemoja.data.Stored
 import yemoja.data.TextDescription
 import yemoja.data.ValueFormatException
 import yemoja.logic.Change
+import yemoja.logic.addedBy
 import yemoja.logic.DUPLICATE_ITEM
 import yemoja.logic.Outcome
 import yemoja.logic.Types
@@ -821,7 +823,8 @@ private fun ListEditor(field: FieldDescription, item: Item, draft: Draft, kind: 
     val givens = remember(item, field.name) { HashMap<Int, Any?>() }
     // Judged on the entries as typed, so a duplicate is said before Save. Text that is not a
     // reference names nothing and is passed over.
-    val duplicates = duplicatesOf(field, entries.map { Element.Usable(referenceIn(it) ?: it) }, item.set)
+    val typed = entries.map { Element.Usable(referenceIn(it) ?: it) }
+    val duplicates = duplicatesOf(field, typed, item.set)
     fun put(shownNow: List<String>) {
         val given = shownNow.indices.map { givens[it] ?: givenOf(kind, shownNow[it]) }
         draft.put(item, field.name, shownNow, given)
@@ -858,9 +861,49 @@ private fun ListEditor(field: FieldDescription, item: Item, draft: Draft, kind: 
                 )
             }
         }
-        TextButton(onClick = { put(entries + "") }) {
+        Row {
+            TextButton(onClick = { put(entries + "") }) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(GLYPH))
+                Text("Add")
+            }
+            if (item.description.name == DIVE_GEAR) {
+                SetAdder(item.set) { gearSet ->
+                    put(entries + addedBy(gearSet, typed).map { textOf(field, it) })
+                }
+            }
+        }
+    }
+}
+
+/** The owned item a dive lists its gear on, which is the one list a gear set is applied to. */
+private const val DIVE_GEAR = "dive_gear"
+
+/**
+ * A button offering the logbook's gear sets, which hands back the one chosen.
+ *
+ * Absent where the logbook holds none. What the set adds is [addedBy]'s, and lands in the list as
+ * entries like any other, to be changed or taken out before Save. `FEAT-27`.
+ */
+@Composable
+private fun SetAdder(set: ItemSet, onChoose: (Item) -> Unit) {
+    val sets = remember(set, LocalChanger.current.edition) { entriesOf(set, Types.GEAR_SET) }
+    if (sets.isEmpty()) return
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }) {
             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(GLYPH))
-            Text("Add")
+            Text("Add set")
+        }
+        Menu(expanded = open, onDismissRequest = { open = false }) {
+            for (gearSet in sets) {
+                DropdownMenuItem(
+                    text = { Text(gearSet.title) },
+                    onClick = {
+                        open = false
+                        onChoose(gearSet.item)
+                    },
+                )
+            }
         }
     }
 }

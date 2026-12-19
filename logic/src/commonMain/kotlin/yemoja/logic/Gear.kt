@@ -195,12 +195,20 @@ fun duplicatesAmong(items: List<Element<*>>, set: ItemSet): Set<Int> {
     val seen = HashSet<String>()
     val duplicates = HashSet<Int>()
     for ((index, element) in items.withIndex()) {
-        val id = ((element as? Element.Usable)?.value as? Reference.Identified)?.id ?: continue
-        val gear = set[id]?.takeIf { it.description == GEAR } ?: continue
-        if ((gear.single<Boolean>("generic") as? Result.Usable)?.value != false) continue
+        val id = idIn(element)?.takeIf { ownGearIn(set, it) } ?: continue
         if (!seen.add(id)) duplicates += index
     }
     return duplicates
+}
+
+/** The id [element] names, where it is a reference that reads. */
+internal fun idIn(element: Element<*>): String? =
+    ((element as? Element.Usable)?.value as? Reference.Identified)?.id
+
+/** Whether [id] is a piece of gear [set] holds and the user owns, which is one object. */
+internal fun ownGearIn(set: ItemSet, id: String): Boolean {
+    val gear = set[id]?.takeIf { it.description == GEAR } ?: return false
+    return (gear.single<Boolean>("generic") as? Result.Usable)?.value == false
 }
 
 /** What a reader is shown beside an entry [duplicatesIn] names. */

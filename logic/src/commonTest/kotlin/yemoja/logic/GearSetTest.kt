@@ -1,6 +1,8 @@
 package yemoja.logic
 
+import yemoja.data.Element
 import yemoja.data.Item
+import yemoja.data.Reference
 import yemoja.data.Result
 import yemoja.data.json.LogbookReader
 import yemoja.data.json.MemoryFileStore
@@ -30,6 +32,12 @@ private fun gearSet(fields: String): Item {
 }
 
 private fun number(item: Item, name: String): Result<Any> = item.read(name)
+
+private fun ids(references: List<Reference>): List<String> =
+    references.map { (it as Reference.Identified).id }
+
+private fun listed(vararg ids: String): List<Element<*>> =
+    ids.map { Element.Usable(Reference.Identified(it)) }
 
 class GearSetTest {
 
@@ -95,6 +103,30 @@ class GearSetTest {
         )
         val gear = (set["d#0"]!!.single<yemoja.data.OwnedItem>("gear") as Result.Usable).value
         assertEquals(setOf(1), duplicatesIn(gear))
+    }
+
+    @Test
+    fun `applying a set to an empty list adds what it holds, in its order`() {
+        val kit = gearSet("""{"items": ["@wing", "@two_kg", "@two_kg"]}""")
+        assertEquals(listOf("wing", "two_kg", "two_kg"), ids(addedBy(kit, emptyList())))
+    }
+
+    @Test
+    fun `an item of the user's own already listed is not added again, and generic items are`() {
+        val kit = gearSet("""{"items": ["@wing", "@two_kg", "@torch"]}""")
+        assertEquals(listOf("two_kg", "torch"), ids(addedBy(kit, listed("wing", "two_kg"))))
+    }
+
+    @Test
+    fun `a set naming its own item twice adds it once`() {
+        val kit = gearSet("""{"items": ["@wing", "@wing"]}""")
+        assertEquals(listOf("wing"), ids(addedBy(kit, emptyList())))
+    }
+
+    @Test
+    fun `gear the logbook does not hold is added as the set names it`() {
+        val kit = gearSet("""{"items": ["@borrowed"]}""")
+        assertEquals(listOf("borrowed"), ids(addedBy(kit, listed("borrowed"))))
     }
 
     @Test
