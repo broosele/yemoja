@@ -188,20 +188,44 @@ them.
   again, or the download resumes from the oldest dive not taken in rather than the newest one held.
   Within one session a finished download is offered again on each visit to Home, `GUI-52`; this
   is what lies past that.
-- **FEAT-10 — A buoyancy calculator.** How much lead a dive needs, worked out from the kit taken
-  and the water it is taken into: the suit, the cylinders full and nearly empty, everything else
-  carried, in salt water or fresh. A calculator beside the others in the Calculations tab, and the
-  same figure offered where a dive's `gear` is filled in. Moved from *Low priority*, where it was
-  *weighting from gear buoyancy*. Gear already carries the `buoyancy` figures it would read and a
-  dive already sums its `weight` from them, so nothing waits on it; what is not settled is which
-  moment of a dive the answer is for — a diver is weighted to be neutral at the end, with the
-  cylinders nearly empty, and that is the figure a table of ballast gives.
-- **FEAT-27 — Gear sets.** A named set of gear — *drysuit kit*, *tropical kit*, *twinset* —
-  given to a dive in one step rather than an item at a time, and kept as a set so a dive says
-  which it was taken with. A logbook that dives two or three ways has the same eight items on most
-  of its dives and fills them in by hand each time. Open: whether a set is an item of its own that
-  a dive's `gear` names, or only a convenience that fills in the list and is forgotten; the first
-  lets a set change and every dive follow it, which is wrong for dives already made.
+- **FEAT-10 — A buoyancy calculator.** How much lead is still missing, worked out from the kit
+  to be taken and the water it is taken into. A calculator beside the others in the Calculations
+  tab. Moved from *Low priority*, where it was *weighting from gear buoyancy*.
+
+  It takes one or more gear sets (`FEAT-27`), the water type, the user's own buoyancy and the gas
+  that can be breathed, and answers with the lead needed beyond what the sets already carry. The
+  sets are combined as they are for a dive, so an item of the user's own that two sets both hold
+  counts once. The answer is for the end of the dive, with that gas gone, because a diver is
+  weighted to be neutral then. Gear already carries the `buoyancy` figures it reads, so nothing
+  waits on it.
+
+  **The answer is never stored**, on a set or on a dive. It depends on the user's own buoyancy,
+  which changes over time, and a dive is mostly logged after the event, when the figure no longer
+  helps. A dive's `weight` stays what was carried. A typed required weight on a set was considered
+  and dropped: beside a calculated one it is a second answer, and it ages as the user does.
+
+  The user's own buoyancy is typed into the calculator rather than stored on their person. Open:
+  the depth at which to be neutral, since a suit's compressible part depends on it, and whether
+  that is an input with a default or fixed at a stop.
+- **FEAT-27 — Gear sets.** A named set of gear, such as *summer kit*, *camera* or *stage*, given to
+  a dive in one step rather than an item at a time. A logbook that dives two or three ways has the
+  same eight items on most of its dives and fills them in by hand each time. A set also gives a
+  packing list, and is what `FEAT-10` weights, without a dive having to be invented for either.
+
+  **A set is an item of its own holding a list of gear, and a dive never names it.** Applying sets
+  to a dive copies their items into the dive's `gear`, where they are edited like any other. A set
+  changes as the kit does, and a dive already made must not follow it. Nothing records which sets
+  a dive was given.
+
+  **Sets do not hold sets.** A partial set, *camera* or *stage*, is an ordinary set, and sets are
+  combined where they are used: on a dive, in the calculator, or in a list made to print.
+  Combining keeps every generic item each set holds, so two sets each carrying two 2 kg blocks
+  give four. An item of the user's own is one object, so it is taken once however many of the
+  sets hold it.
+
+  **An item of the user's own appears at most once**, in a set and on a dive alike. Named twice,
+  the set or dive is invalid. A generic item may repeat, which is how a dive already counts its
+  lead. The user's logbook held no dive naming any item twice when this was settled.
 - **FEAT-26 — Tides at a dive site.** When the water is high and low, and how hard it is running,
   for the day a dive is planned or was made at a site on the coast. Slack water is when a drift
   site can be dived at all, and a logbook that knows a site's tides could say whether a planned
