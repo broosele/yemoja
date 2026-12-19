@@ -87,6 +87,8 @@ class MadeTypeTest {
     fun `the button says what it makes`() {
         assertEquals("Add a dive", makeSaid(Types.DIVE))
         assertEquals("Add a dive site", makeSaid(Types.DIVE_SITE))
+        assertEquals("Add a gear item", makeSaid(Types.GEAR))
+        assertEquals("Add a gear set", makeSaid(Types.GEAR_SET))
     }
 }
 

@@ -106,7 +106,8 @@ private const val FORM_OPEN = "Save or cancel the form first."
 
 /** What the button that makes one is called: *Add a dive*, *Add a person*. */
 internal fun makeSaid(type: ItemDescription): String {
-    val what = labelOf(type).lowercase()
+    // Gear names any amount of it, so one piece is a gear item.
+    val what = if (type == Types.GEAR) "gear item" else labelOf(type).lowercase()
     val article = if (what.first() in "aeiou") "an" else "a"
     return "Add $article $what"
 }
