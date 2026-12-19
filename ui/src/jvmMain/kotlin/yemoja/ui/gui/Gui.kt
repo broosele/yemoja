@@ -93,7 +93,7 @@ fun gui(named: String? = null): Int {
                 tides = { tideCalculators(::bundled) },
                 ask = ::asked,
                 pick = { asking, picked -> picked(asking)?.let { picked(Picked(it)) } },
-                save = { asking, named -> saved(asking)?.let { named(Named(it)) } },
+                save = { asking, kind, named -> saved(asking, kind)?.let { named(Named(it)) } },
                 scrollbar = { state, modifier ->
                     VerticalScrollbar(rememberScrollbarAdapter(state), modifier)
                 },
@@ -185,15 +185,16 @@ private fun picked(asking: String): String? {
  * `.uddf` is added to a name typed without an extension. A file already there is asked about
  * rather than written over silently, the dialog itself not asking. `GUI-37`.
  */
-private fun saved(asking: String): String? {
+private fun saved(asking: String, kind: Saved): String? {
     val chooser = JFileChooser().apply {
         dialogTitle = asking
         fileSelectionMode = JFileChooser.FILES_ONLY
-        fileFilter = FileNameExtensionFilter("UDDF documents", "uddf")
+        fileFilter = FileNameExtensionFilter(kind.described, kind.extension)
         approveButtonText = "Export"
+        selectedFile = File(kind.suggested)
     }
     if (chooser.showSaveDialog(null) != JFileChooser.APPROVE_OPTION) return null
-    val to = chooser.selectedFile?.absolutePath?.let(::uddfNamed) ?: return null
+    val to = chooser.selectedFile?.absolutePath?.let { namedAs(it, kind) } ?: return null
     if (!File(to).exists()) return to
     val answer = JOptionPane.showConfirmDialog(
         null,

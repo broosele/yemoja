@@ -30,11 +30,22 @@ internal fun exportSaid(exported: Exported, to: String): String {
 }
 
 /**
- * [path] with `.uddf` after it, where the name the reader typed has no extension of its own.
+ * Saved is a kind of file the window writes out, and how a platform's dialog asks for one.
+ *
+ * [suggested] is the name a dialog offers until the reader types another.
+ */
+internal enum class Saved(val extension: String, val described: String, val suggested: String) {
+    UDDF("uddf", "UDDF documents", "logbook.uddf"),
+    PDF("pdf", "PDF documents", "packing list.pdf"),
+}
+
+/**
+ * [path] with [saved]'s extension after it, where the name the reader typed has no extension of
+ * its own.
  *
  * A name with a point in it already says what it is, and is left as typed.
  */
-internal fun uddfNamed(path: String): String {
+internal fun namedAs(path: String, saved: Saved): String {
     val name = path.substringAfterLast('/').substringAfterLast('\\')
-    return if ('.' in name) path else "$path.uddf"
+    return if ('.' in name) path else "$path.${saved.extension}"
 }

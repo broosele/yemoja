@@ -49,17 +49,18 @@ class ExportSaidTest {
     }
 }
 
-class UddfNamedTest {
+class NamedAsTest {
 
     @Test
     fun `a name typed bare is given the extension`() {
-        assertEquals("D:/out/log.uddf", uddfNamed("D:/out/log"))
-        assertEquals("C:\\out\\log.uddf", uddfNamed("C:\\out\\log"))
+        assertEquals("D:/out/log.uddf", namedAs("D:/out/log", Saved.UDDF))
+        assertEquals("C:\\out\\log.uddf", namedAs("C:\\out\\log", Saved.UDDF))
+        assertEquals("D:/out/kit.pdf", namedAs("D:/out/kit", Saved.PDF))
     }
 
     @Test
     fun `a name that says what it is is left as typed`() {
-        assertEquals("D:/out/log.xml", uddfNamed("D:/out/log.xml"))
-        assertEquals("D:/my.logs/log.uddf", uddfNamed("D:/my.logs/log"), "a point in the folder")
+        assertEquals("D:/out/log.xml", namedAs("D:/out/log.xml", Saved.UDDF))
+        assertEquals("D:/my.logs/log.uddf", namedAs("D:/my.logs/log", Saved.UDDF), "a point in the folder")
     }
 }

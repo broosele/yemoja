@@ -218,6 +218,9 @@ them.
   changes as the kit does, and a dive already made must not follow it. Nothing records which sets
   a dive was given.
 
+  **A packing list** is the Gear tab's third subtab: sets ticked, their gear combined by category
+  with its mass and lead, and exported as a PDF Yemoja writes itself. `GUI-60`.
+
   **Sets do not hold sets.** A partial set, *camera* or *stage*, is an ordinary set, and sets are
   combined where they are used: on a dive, in the calculator, or in a list made to print.
   Combining keeps every generic item each set holds, so two sets each carrying two 2 kg blocks

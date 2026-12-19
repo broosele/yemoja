@@ -84,7 +84,8 @@ question had to be asked per tab.
   shift held it selects every dive between the one last chosen and it, and a click on a year's
   divider selects the year's dives together. The tab opens on the last dive.
 - **Gear** — a tree of categories and the kinds within them, and beside it the items in
-  whichever branch is chosen. A second subtab lists the gear sets, `GUI-59`.
+  whichever branch is chosen. A second subtab lists the gear sets, `GUI-59`, and a third packs
+  them, `GUI-60`.
 - **Community** — a subtab per type: people, operators, certifications. The user, whoever the
   logbook names as its own, is marked among the people and is what the tab opens on. A person
   who is not the user has a button on their card that makes them so, `GUI-51`.
@@ -383,6 +384,25 @@ that cannot edit.
 Kept with their identifiers so earlier discussion still resolves. `GUI-1` and `GUI-2`
 are not among them: they were never questions, only the priority list above, mislabelled
 once and corrected. The numbers stay unused rather than being given to something else.
+
+- **GUI-60 — How a packing list is made.** *Settled:* **a third subtab in the Gear tab, *Packing*,
+  after the two types: the gear sets with a box to tick each, and beside them what the ticked sets
+  come to, by category, with the mass and the lead, and *Export to PDF*.** `FEAT-27`.
+
+  The sets are combined as a dive combines them, so a piece of the user's own two sets hold is
+  packed once and generic items add up. Ticking is a set rather than a sequence, so the list follows
+  the logbook's order of sets and not the order of the clicks. A phone shows the list beneath the
+  boxes, having no second pane.
+
+  **The PDF is Yemoja's own writer**, in the logic layer beside the UDDF writer, rather than a
+  library: a packing list is lines of text, and Helvetica, which every reader of a PDF holds,
+  sets them without a font in the file. What it cannot set is anything outside Western European
+  letters, which prints as `?`. A library that embeds fonts was the alternative, at the cost of a
+  dependency on the desktop and a second route on Android, and is what to reach for if that limit
+  starts to matter.
+
+  This makes the Gear tab's subtabs more than a choice of type, which `GUI-59` said they were.
+  The first two still choose a type, and the third is a view of the second.
 
 - **GUI-59 — Where gear sets are kept.** *Settled:* **a second view in the Gear tab, beside the
   tree.** The tab gains a row of subtabs, *Gear* and *Gear sets*, the row Community uses, and the
@@ -1217,8 +1237,9 @@ once and corrected. The numbers stay unused rather than being given to something
 
    **A deed beside the import, and the whole logbook.** Export changes nothing in the logbook,
    so there is nothing to review and nothing to choose among: the question a reader has is
-   *where*, and the platform's save dialog asks it. A name typed bare is given `.uddf`, and a
-   file already there is asked about before it is written over, since the dialog does not.
+   *where*, and the platform's save dialog asks it. A name typed bare is given `.uddf`, or `.pdf`
+   for a packing list, `GUI-60`, and a file already there is asked about before it is written
+   over, since the dialog does not.
 
    **One sentence afterwards, under the deeds**, saying how many dives went and where. The one
    loss said aloud is a dive recorded on more than one computer, which goes out with its primary

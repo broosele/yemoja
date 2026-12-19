@@ -187,11 +187,12 @@ fun Yemoja(onReading: (Underway?) -> Unit = {}) {
         }
     }
     var named by remember { mutableStateOf<((Named) -> Unit)?>(null) }
+    var naming by remember { mutableStateOf(Saved.UDDF) }
     val exporting = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(UNTYPED)) { document ->
         val hand = named
         named = null
         if (document == null || hand == null) return@rememberLauncherForActivityResult
-        hand(namedFor(context, document))
+        hand(namedFor(context, document, naming))
     }
     // A phone where the screen's shorter side is under 600, which is where Android itself draws
     // the line; a tablet is laid out as a desktop is. `PHONE-3`.
@@ -230,9 +231,10 @@ fun Yemoja(onReading: (Underway?) -> Unit = {}) {
                 // phone knows, so a filter would hide them.
                 importing.launch(arrayOf(ANY))
             },
-            save = { _, hand ->
+            save = { _, kind, hand ->
                 named = hand
-                exporting.launch(EXPORT)
+                naming = kind
+                exporting.launch(kind.suggested)
             },
             compact = compact,
             awake = { Awake() },
@@ -477,10 +479,10 @@ private fun copiedIn(context: Context, document: Uri): Picked {
  * Written in the app's cache, the logbook writing by path, and then copied into the document
  * through its provider. `AND-9`.
  */
-private fun namedFor(context: Context, document: Uri): Named {
+private fun namedFor(context: Context, document: Uri, kind: Saved): Named {
     val folder = context.cacheDir.resolve("export")
     folder.mkdirs()
-    val written = folder.resolve(EXPORT)
+    val written = folder.resolve(kind.suggested)
     return Named(written.path, calledOf(context, document) ?: "the file") {
         // Truncated as it is written, as the store writes, so a shorter export leaves nothing behind.
         val to = context.contentResolver.openOutputStream(document, "wt")
@@ -498,9 +500,6 @@ private const val ANY = "*/*"
  * would be given `.xml` after its name by some providers.
  */
 private const val UNTYPED = "application/octet-stream"
-
-/** What an export is called until the reader names it otherwise. */
-private const val EXPORT = "logbook.uddf"
 
 /** The app's version as installed, or a question mark where the phone will not say. */
 private fun versionOf(context: Context): String =

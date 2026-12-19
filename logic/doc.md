@@ -114,6 +114,8 @@ logic/
                   divecomputer/    a device read, joined, thinned and recorded
                   uddf/            UDDF read and written
                   divinglog/       a Diving Log database read into items
+                  PackingList.kt   gear sets packed together, and the list as a PDF
+                  pdf/             lines of text written as a PDF, in fonts every reader holds
   src/javaMain/kotlin/yemoja/logic/
                   what the JVM and Android share, both being Java underneath
                   Today.kt      the machine's own date, a day needing a zone

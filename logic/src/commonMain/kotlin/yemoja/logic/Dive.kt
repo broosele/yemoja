@@ -10,6 +10,7 @@ import yemoja.data.Element
 import yemoja.data.GasDescription
 import yemoja.data.Item
 import yemoja.data.ItemDescription
+import yemoja.data.ItemSet
 import yemoja.data.KeyReference
 import yemoja.data.KeyReferenceDescription
 import yemoja.data.Layout
@@ -102,8 +103,7 @@ private val DIVE_GEAR = ItemDescription(
  *
  * Otherwise [massCarried]'s rules.
  */
-internal fun leadCarried(gear: Item): Result<Any> =
-    massOf(gear) { (it.single<String>("category") as? Result.Usable)?.value == WEIGHTS }
+internal fun leadCarried(gear: Item): Result<Any> = massOf(gear, ::isLead)
 
 /**
  * How much everything among the `items` of [gear] weighs, added up.
@@ -119,16 +119,29 @@ internal fun massCarried(gear: Item): Result<Any> = massOf(gear) { true }
 
 private fun massOf(gear: Item, counted: (Item) -> Boolean): Result<Any> {
     val items = gear.list<Reference>("items") as? Result.Usable ?: return Result.Absent
-    val duplicates = duplicatesIn(gear)
-    val masses = items.value
+    return Result.Usable(massAmong(items.value, gear.set, counted), Result.Origin.DERIVED)
+}
+
+/** [massCarried]'s sum for a list in hand, counting only what [counted] lets through. */
+internal fun massAmong(
+    items: List<Element<*>>,
+    set: ItemSet,
+    counted: (Item) -> Boolean = { true },
+): Double {
+    val duplicates = duplicatesAmong(items, set)
+    return items
         .filterIndexed { index, _ -> index !in duplicates }
-        .mapNotNull { (it as? Element.Usable)?.value as? Reference.Identified }
-        .mapNotNull { gear.set[it.id] }
+        .mapNotNull { idIn(it) }
+        .mapNotNull { set[it] }
         .filter { it.description == GEAR && counted(it) }
         .mapNotNull { (it.single<OwnedItem>("buoyancy") as? Result.Usable)?.value }
         .mapNotNull { (it.single<Double>("mass") as? Result.Usable)?.value }
-    return Result.Usable(masses.sum(), Result.Origin.DERIVED)
+        .sum()
 }
+
+/** Whether [gear] is lead, which is what counts towards a weight. */
+internal fun isLead(gear: Item): Boolean =
+    (gear.single<String>("category") as? Result.Usable)?.value == WEIGHTS
 
 /** The gear category lead is in, which is what makes an item count towards the weight carried. */
 private const val WEIGHTS = "weights"

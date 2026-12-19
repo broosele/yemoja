@@ -68,7 +68,11 @@ Yemoja logbook** for an empty folder.
   its arrow, and clicking the year chooses all its dives. A trip is one cell down the dives made
   on it, and clicking it chooses the trip.
 - **Gear** lists your equipment by category and then by kind. Anything with no category sits at
-  the top. A second small tab, **Gear sets**, lists the sets you have put your gear into.
+  the top. A second small tab, **Gear sets**, lists the sets you have put your gear into. A third,
+  **Packing**, has a box beside each set: tick the ones you are taking and it lists their gear
+  together, by category, with the total mass and the lead, and **Export to PDF** saves that as a
+  list to print and tick off. A piece of your own two sets both hold is listed once. Letters outside
+  Western European alphabets print as `?` in the PDF.
 - **Community** holds people, operators and certifications, each on a small tab of its own. You
   are marked among the people, and on a computer the tab opens on you.
 - **Locations** holds the regions of the world as a tree, the sites in the one chosen, and a

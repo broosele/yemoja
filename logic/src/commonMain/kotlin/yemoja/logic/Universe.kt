@@ -494,10 +494,26 @@ class Universe(
      */
     fun exportTo(to: String): Exported {
         val exported = Uddf.write(logbook)
+        writeAt(to, exported.text)
+        return exported
+    }
+
+    /**
+     * Writes the packing list of the gear sets named by [sets] to the file at [to], as a PDF.
+     *
+     * An id this logbook holds no gear set for is passed over. A file already at [to] is written
+     * over, the reader having named it. Throws where the file cannot be written. `FEAT-27`.
+     */
+    fun packingListTo(to: String, sets: List<String>) {
+        val held = sets.mapNotNull { id -> logbook[id]?.takeIf { it.description == Types.GEAR_SET } }
+        writeAt(to, packingListOf(held).pdf())
+    }
+
+    /** [text] into the file at [to], whatever folder that is in. */
+    private fun writeAt(to: String, text: String) {
         val cut = maxOf(to.lastIndexOf('/'), to.lastIndexOf('\\'))
         val folder = if (cut < 0) "." else to.substring(0, cut).ifEmpty { "/" }
-        fileStoreAt(folder).writeText(to.substring(cut + 1), exported.text)
-        return exported
+        fileStoreAt(folder).writeText(to.substring(cut + 1), text)
     }
 
     /**
