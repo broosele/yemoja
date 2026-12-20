@@ -72,12 +72,14 @@ fun packingListOf(sets: List<Item>): PackingList {
     for (gearSet in sets) packed += addedBy(gearSet, packed).map { Element.Usable(it) }
     val counts = LinkedHashMap<String, Int>()
     for (element in packed) idIn(element)?.let { counts[it] = (counts[it] ?: 0) + 1 }
-    val byCategory = counts.entries.groupBy { (id, _) -> logbook?.get(id)?.let(::categoryOf) }
+    val categories = counts.keys.associateWith { logbook?.get(it)?.let(::categoryOf) }
+    // `Weights` and `weights` are one group, headed as the first of them was written.
+    val byCategory = counts.entries.groupBy { (id, _) -> categories[id]?.lowercase() }
     val groups = byCategory.entries
-        .sortedWith(compareBy({ it.key != null }, { it.key?.lowercase() }))
-        .map { (category, entries) ->
+        .sortedWith(compareBy({ it.key != null }, { it.key }))
+        .map { (_, entries) ->
             PackedGroup(
-                category,
+                categories[entries.first().key],
                 entries.map { (id, count) -> PackedLine(nameOf(logbook?.get(id), id), count) }
                     .sortedBy { it.name.lowercase() },
             )
@@ -90,14 +92,12 @@ fun packingListOf(sets: List<Item>): PackingList {
     )
 }
 
-private fun categoryOf(gear: Item): String? =
-    (gear.single<String>("category") as? Result.Usable)?.value?.ifBlank { null }
+// Only gear has a category, and a gear set may name any item.
+private fun categoryOf(item: Item): String? =
+    if (item.description != GEAR) null else (item.single<String>("category") as? Result.Usable)?.value?.ifBlank { null }
 
 /** An item's title, or the id it was named by where the logbook does not hold it. */
 private fun nameOf(item: Item?, id: String): String = item?.let { titleOf(it) } ?: id
 
 /** A mass as the list prints it: to a tenth, without a trailing zero, in kilograms. */
-private fun kilograms(value: Double): String {
-    val tenths = (value * 10).roundToLong()
-    return if (tenths % 10 == 0L) "${tenths / 10} kg" else "${tenths / 10}.${tenths % 10} kg"
-}
+private fun kilograms(value: Double): String = "${plain((value * 10).roundToLong() / 10.0)} kg"

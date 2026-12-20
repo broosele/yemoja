@@ -21,13 +21,14 @@ import yemoja.logic.titleOf
  *
  * **Another of what you are looking at.** A tab may hold three types and the one worth adding is
  * the one already in front of the reader, so the chosen item answers it. Where nothing is
- * chosen the tab's first type answers instead, that being the one its selector is built around
- * — the dives in the table, the regions the sites hang from — and the one a logbook with
- * nothing in it needs first.
+ * chosen, the type of the [subtab] being looked at answers, so the Gear sets subtab offers a gear
+ * set. Elsewhere, and past the last type, the tab's first type answers, that being the one its
+ * selector is built around: the dives in the table, the regions the sites hang from. It is also
+ * the one a logbook with nothing in it needs first.
  */
-internal fun makingOf(tab: Tab, chosen: Chosen?): ItemDescription? {
+internal fun makingOf(tab: Tab, chosen: Chosen?, subtab: Int = 0): ItemDescription? {
     chosen?.let { return it.item.description }
-    return tab.types.firstOrNull()
+    return tab.types.getOrNull(subtab) ?: tab.types.firstOrNull()
 }
 
 /**
@@ -87,7 +88,7 @@ internal fun ribbonOf(tab: Tab, kept: Kept): Ribbon {
     val edited = here.takeIf { !many }
     val deleted = if (many) kept.chosenMany else setOfNotNull(here?.id)
     return Ribbon(
-        makeable = makeableIn(tab, kept.chosen),
+        makeable = makeableIn(tab, kept.chosen, kept.subtab),
         addWhy = null,
         edited = edited,
         editWhy = when {
@@ -120,8 +121,8 @@ internal fun makeSaid(type: ItemDescription): String {
  * so a trip could not be made at all. The rest of the tab's types follow the first, and a tab
  * holding one offers one. `GUI-35`.
  */
-internal fun makeableIn(tab: Tab, chosen: Chosen?): List<ItemDescription> {
-    val first = makingOf(tab, chosen) ?: return emptyList()
+internal fun makeableIn(tab: Tab, chosen: Chosen?, subtab: Int = 0): List<ItemDescription> {
+    val first = makingOf(tab, chosen, subtab) ?: return emptyList()
     return listOf(first) + tab.types.filter { it != first }
 }
 

@@ -51,6 +51,41 @@ class PackingListTest {
     }
 
     @Test
+    fun `a set naming something other than gear lists it without a category`() {
+        val held = LogbookReader.read(
+            MemoryFileStore(
+                mapOf(
+                    "person.json" to """{"anna": {"name": "Anna"}}""",
+                    "gear_set.json" to """{"odd": {"name": "Odd", "items": ["@anna"]}}""",
+                ),
+            ),
+            Types.ALL,
+        )
+        val list = packingListOf(listOf(held["odd"]!! as Item))
+        assertEquals(listOf(null), list.groups.map { it.category })
+        assertEquals(0.0, list.mass)
+    }
+
+    @Test
+    fun `a category written in two cases is one group, and lead in either is lead`() {
+        val held = LogbookReader.read(
+            MemoryFileStore(
+                mapOf(
+                    "gear.json" to """{
+                        "small": {"name": "Small", "category": "Weights", "buoyancy": {"mass": 1.0}},
+                        "large": {"name": "Large", "category": "weights", "buoyancy": {"mass": 2.0}}
+                    }""",
+                    "gear_set.json" to """{"lead": {"name": "Lead", "items": ["@small", "@large"]}}""",
+                ),
+            ),
+            Types.ALL,
+        )
+        val list = packingListOf(listOf(held["lead"]!! as Item))
+        assertEquals(listOf("Weights"), list.groups.map { it.category }, "headed as first written")
+        assertEquals(3.0, list.lead)
+    }
+
+    @Test
     fun `a line of several says how many`() {
         assertEquals("3 × 2 kg block", PackedLine("2 kg block", 3).said)
         assertEquals("Wing", PackedLine("Wing", 1).said)

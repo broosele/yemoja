@@ -141,7 +141,7 @@ internal fun massAmong(
 
 /** Whether [gear] is lead, which is what counts towards a weight. */
 internal fun isLead(gear: Item): Boolean =
-    (gear.single<String>("category") as? Result.Usable)?.value == WEIGHTS
+    (gear.single<String>("category") as? Result.Usable)?.value.equals(WEIGHTS, ignoreCase = true)
 
 /** The gear category lead is in, which is what makes an item count towards the weight carried. */
 private const val WEIGHTS = "weights"

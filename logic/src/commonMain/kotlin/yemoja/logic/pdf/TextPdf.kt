@@ -21,12 +21,12 @@ import kotlin.math.roundToLong
  * characters. Nothing is compressed.
  *
  * Lines are wrapped by an estimate of their width rather than by the fonts' metrics, which this
- * does not carry. The estimate errs wide, so a wrapped line is sometimes shorter than it need be
- * and never runs off the page.
+ * does not carry. The estimate errs wide for ordinary text, so a wrapped line is sometimes shorter
+ * than it need be. A line of wide capitals can still run past the right margin.
  */
 object TextPdf {
 
-    /** How a line is set. */
+    /** Style is how a line is set: its size and its weight. */
     enum class Style(val size: Double, val bold: Boolean) {
         TITLE(18.0, true),
         HEADING(12.0, true),
@@ -34,7 +34,7 @@ object TextPdf {
         NOTE(9.0, false),
     }
 
-    /** One line of the document, with a box to tick before it where [ticked] is set. Immutable. */
+    /** Line is one line of the document, with a box to tick before it where [ticked] is set. Immutable. */
     class Line(val text: String, val style: Style = Style.BODY, val ticked: Boolean = false)
 
     /** [lines] as a PDF, on as many A4 pages as they need. */

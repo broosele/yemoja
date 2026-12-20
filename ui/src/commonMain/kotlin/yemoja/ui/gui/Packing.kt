@@ -53,7 +53,7 @@ internal fun packedOf(set: ItemSet, ticked: Set<String>): List<String> =
 
 /** The logbook's gear sets, each with a box ticking it onto the packing list. */
 @Composable
-internal fun PackingSets(set: ItemSet, kept: Kept) {
+internal fun PackingSets(set: ItemSet, kept: Kept, modifier: Modifier = Modifier) {
     val sets = remember(set, LocalChanger.current.edition) { entriesOf(set, Types.GEAR_SET) }
     if (sets.isEmpty()) {
         Text(
@@ -64,7 +64,7 @@ internal fun PackingSets(set: ItemSet, kept: Kept) {
         )
         return
     }
-    Column(modifier = Modifier.padding(GAP)) {
+    Column(modifier = modifier.padding(GAP)) {
         for (gearSet in sets) {
             val ticked = gearSet.id in kept.packed
             val toggle = { kept.packed = if (ticked) kept.packed - gearSet.id else kept.packed + gearSet.id }
@@ -83,12 +83,14 @@ internal fun PackingSets(set: ItemSet, kept: Kept) {
  * What the ticked sets come to together, and a button writing it to a PDF.
  *
  * [save] is the platform's dialog, and absent where it cannot ask, which greys the button.
+ * Without [scrolls] the view is as tall as it needs to be, for a page that scrolls it with more.
  */
 @Composable
 internal fun PackingView(
     universe: Universe,
     kept: Kept,
     save: ((asking: String, saved: Saved, named: (Named) -> Unit) -> Unit)?,
+    scrolls: Boolean = true,
 ) {
     val set = universe.logbook
     val edition = LocalChanger.current.edition
@@ -99,7 +101,9 @@ internal fun PackingView(
     val scope = rememberCoroutineScope()
     Column(
         verticalArrangement = Arrangement.spacedBy(HALF),
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(GAP),
+        modifier = Modifier.fillMaxWidth()
+            .then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+            .padding(GAP),
     ) {
         Text(PACKING_LIST, style = MaterialTheme.typography.headlineSmall)
         if (ids.isEmpty()) {

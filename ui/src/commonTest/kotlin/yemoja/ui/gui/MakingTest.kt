@@ -62,6 +62,15 @@ class MadeTypeTest {
     }
 
     @Test
+    fun `with nothing chosen a subtab makes its own type`() {
+        val gear = TABS.first { it.name == "Gear" }
+        assertEquals(Types.GEAR_SET, makingOf(gear, null, subtab = 1))
+        assertEquals(Types.GEAR, makingOf(gear, null, subtab = 2), "the packing list, past the types")
+        val community = TABS.first { it.name == "Community" }
+        assertEquals(community.types[1], makingOf(community, null, subtab = 1))
+    }
+
+    @Test
     fun `a tab holding no types makes nothing, and offers none`() {
         assertEquals(emptyList(), makeableIn(TABS.first { it.name == "Home" }, null))
     }

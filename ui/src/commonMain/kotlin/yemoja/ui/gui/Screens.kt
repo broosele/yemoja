@@ -2122,7 +2122,7 @@ private fun Subject(
     val wide = when (tab.shape) {
         Shape.DIVES -> TABLE
         Shape.PLACES -> TREE + SITES
-        Shape.TYPES -> SUBTABS
+        Shape.TYPES, Shape.GEAR -> SUBTABS
         else -> SELECTOR
     }
     // A phone shows the list or what was chosen from it, never both. `PHONE-2`.
@@ -2146,9 +2146,14 @@ private fun Subject(
                         val choose = { item: Chosen -> kept.chosen = item }
                         when (type) {
                             Types.GEAR -> Gear(set, chosen, kept, choose)
-                            null -> {
-                                PackingSets(set, kept)
-                                if (page != null) PackingView(universe, kept, save)
+                            // On a phone the sets and the list scroll as one page.
+                            null -> if (page == null) {
+                                PackingSets(set, kept, Modifier.verticalScroll(rememberScrollState()))
+                            } else {
+                                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                                    PackingSets(set, kept)
+                                    PackingView(universe, kept, save, scrolls = false)
+                                }
                             }
                             else -> TypeList(set, type, chosen, kept, choose)
                         }
@@ -2178,8 +2183,8 @@ private fun Subject(
         }
         if (page == null) VerticalDivider()
         val changer = LocalChanger.current
-        val making = remember(tab, chosen) { makingOf(tab, chosen) }
-        val makeable = remember(tab, chosen) { makeableIn(tab, chosen) }
+        val making = remember(tab, chosen, kept.subtab) { makingOf(tab, chosen, kept.subtab) }
+        val makeable = remember(tab, chosen, kept.subtab) { makeableIn(tab, chosen, kept.subtab) }
         // Pressing + opens a form and makes nothing: the item is made on Save, so its id is
         // minted from what was typed rather than from an item saying nothing. `GUI-35`.
         val add: ((ItemDescription) -> Unit)? =
@@ -2211,6 +2216,8 @@ private fun Subject(
                                 kept.deleting = emptySet()
                                 kept.chosen = null
                                 kept.chosenMany = emptySet()
+                                // A set made again under a deleted one's name starts unticked.
+                                kept.packed = kept.packed - going
                                 // A region deleted from its own card takes the card with it.
                                 if (kept.place?.id in going) kept.place = null
                             }
