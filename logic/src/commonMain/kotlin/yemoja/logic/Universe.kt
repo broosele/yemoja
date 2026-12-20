@@ -133,6 +133,19 @@ class Universe(
     }
 
     /**
+     * Why [item], added under [id], cannot be saved in the units its file declares, or absent
+     * where it can.
+     *
+     * [unwritableIn]'s question for every measurement the item holds, its owned items' included.
+     * An import lands its new items this way, so a file in fathoms is not given metres.
+     */
+    private fun unwritableAdd(item: Item, id: String): String? {
+        val units = LogbookWriter.unitsOf(store, item.description, id)
+        val refused = refusalIn(item, units) ?: return null
+        return "${titleOf(item)} cannot be saved: $refused. Correct the file's units block first"
+    }
+
+    /**
      * Makes the person called [id] the logbook's user, and writes it down.
      *
      * **The one place a logbook says whose it is is the manifest**, `JSON-22`, and until this
@@ -302,7 +315,9 @@ class Universe(
                             "$carried is taken, so nothing can be added under it",
                         )
                     }
-                    adds += (carried ?: freeId(item, minted)) to item
+                    val id = carried ?: freeId(item, minted)
+                    unwritableAdd(item, id)?.let { return Outcome.Refused(it) }
+                    adds += id to item
                 }
 
                 is Change.Delete -> {
@@ -1001,3 +1016,25 @@ private fun manifestOf(libraries: Map<String, List<String>>): Stored.Members = S
 
 /** What a library file is called. */
 private const val SUFFIX = ".json"
+
+/** The first measurement in [item] that [units] cannot say, as [Units.refusal] says it, or absent. */
+private fun refusalIn(item: Item, units: Units): String? {
+    for ((name, held) in item.fields) {
+        if (held !is Result.Usable) continue
+        when (val field = item.description[name]) {
+            is NumberDescription -> units.refusal(field.dimension)?.let { return it }
+            is OwnedItemDescription -> for (owned in ownedIn(held.value)) refusalIn(owned, units)?.let { return it }
+            else -> Unit
+        }
+    }
+    return null
+}
+
+/** The owned items in a field's value, however many it holds and however they are kept. */
+private fun ownedIn(value: Any?): List<OwnedItem> = when (value) {
+    is OwnedItem -> listOf(value)
+    is Element.Usable<*> -> ownedIn(value.value)
+    is Map<*, *> -> value.values.flatMap { ownedIn(it) }
+    is Iterable<*> -> value.flatMap { ownedIn(it) }
+    else -> emptyList()
+}

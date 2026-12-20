@@ -2167,6 +2167,12 @@ Kept with their identifiers so earlier discussion still resolves.
   is a dimension this build does not know, so the lengths keep their default and nothing
   else is touched. There is no reading under which it should silence the temperatures.
 
+  **Writing into such a file is refused where a measurement of that dimension would be written**,
+  since it would go in as the model's unit under the file's declaration. A field typed in is
+  refused, and so is a whole item added or imported that holds one, its owned items included.
+  Clearing a field, and an item holding none, still saves. The second half was added on
+  2026-12-20, at the author's word.
+
   The manual states this to the user in *Units*.
 
 - **DATA-88 — How many digits a measurement is written with.** *Settled:* **each unit carries

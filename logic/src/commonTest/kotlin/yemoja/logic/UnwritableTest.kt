@@ -38,6 +38,25 @@ class UnwritableTest {
     }
 
     @Test
+    fun `a whole item added to a file whose length unit is unknown is refused if it holds a length`() {
+        val (universe, store) = logbook(
+            "dive.json" to """{"units": {"length": "fathom"}, "2026-06-21#0": {"max_depth": 5}}""",
+        )
+        val refused = assertIs<Outcome.Refused>(
+            universe.change(
+                Operation.EDIT,
+                Change.Add(Types.DIVE, mapOf("start_date" to "2026-06-22", "max_depth" to 12.0)),
+            ),
+        )
+        assertTrue("fathom" in refused.reason && "units block" in refused.reason, refused.reason)
+        assertTrue("2026-06-22" !in store.readText("dive.json"), "nothing written")
+        assertIs<Outcome.Done>(
+            universe.change(Operation.EDIT, Change.Add(Types.DIVE, mapOf("start_date" to "2026-06-22"))),
+            "one holding no length still goes in",
+        )
+    }
+
+    @Test
     fun `a whole number too large to hold leaves the logbook open and spoils only its field`() {
         val (universe, _) = logbook(
             "dive/2026-06-21#0.json" to """{"dive_number": 123456789012345678901, "rating": 6}""",
