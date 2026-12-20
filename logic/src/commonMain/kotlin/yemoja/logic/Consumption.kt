@@ -43,8 +43,8 @@ internal class Stretch(
  * litres to give, and is passed over.
  *
  * **Ideal gas, and no more.** The drop in bar times the cylinder's volume is the gas used at the
- * surface's pressure; a real gas at 200 bar packs a few percent more than that, which no logbook
- * figure a diver compares against corrects for either.
+ * surface's pressure. A real gas at 200 bar holds a few percent less than that, so the figure
+ * comes out a little high, and no logbook figure a diver compares against corrects for it either.
  */
 internal fun stretchesOf(profile: Item): List<Stretch> {
     val sources = sourcesRootOf(profile)?.let { entriesOf(it, "gas_sources") }

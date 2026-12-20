@@ -605,9 +605,10 @@ same way there.
   from.
 
   **What went in is an ideal gas.** A cylinder's drop in bar times its volume is taken as the
-  gas it gave; a real gas at 200 bar holds a few percent more, which is not corrected for. Where
-  a recording says nothing of the water, it is taken to be at the standard 1020 kilograms per
-  cubic metre most computers assume, and where the dive says nothing of the air, sea level.
+  gas it gave. A real gas at 200 bar holds a few percent less, so the figure comes out a little
+  high, and this is not corrected for. Where a recording says nothing of the water, it is taken
+  to be at the standard 1020 kilograms per cubic metre most computers assume, and where the dive
+  says nothing of the air, sea level.
 
 - `remarks` (multiline text) — anything about the cylinder or the fill.
 

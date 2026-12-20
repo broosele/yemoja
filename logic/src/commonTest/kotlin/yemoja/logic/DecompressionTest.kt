@@ -26,7 +26,7 @@ private const val SURFACE = 1.0
 private const val DEEP = 4.0
 
 /** The pressure in an aircraft's cabin, which is what a diver waits for before flying. */
-private const val CABIN = 0.7565
+private const val CABIN = 0.7526
 
 private const val WATER_VAPOUR = 0.0627
 

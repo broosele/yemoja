@@ -956,7 +956,7 @@ To settle when we discuss architecture and features:
   figures rather than asserting them, a time being a property of the machine it ran on.
 
   **Two waits come from the tissues at the end.** How long before flying, which is the wait until
-  the ceiling allows the 0.7565 bar an aircraft's cabin is held to — a cabin being an altitude, and
+  the ceiling allows the 0.7526 bar an aircraft's cabin is held to — a cabin being an altitude, and
   altitude being something this model has always handled. And how long until the compartments come
   back to what the surface settles them to, within a hundredth of a bar, which is a definition
   rather than a standard: a compartment never quite arrives, so somebody has to say how close
@@ -1097,8 +1097,8 @@ To settle when we discuss architecture and features:
   size and cannot be compared between a twin set and a stage; litres can. That needed a unit the
   model had no dimension for, and `flow` was added to `DATA-8`.
 
-  **What it assumes.** An ideal gas, which undercounts what a full cylinder holds by a few
-  percent, as every logbook's SAC does. Water of the recording's `density`, and of 1020 where it
+  **What it assumes.** An ideal gas, which overcounts what a full cylinder holds by a few
+  percent, as every logbook's SAC does, so the figure comes out a little high. Water of the recording's `density`, and of 1020 where it
   gives none, the nominal figure most computers convert with. Air of the recording's
   `atmospheric_pressure`, and sea level where it gives none. None of these is written anywhere:
   change one and the figure follows.
