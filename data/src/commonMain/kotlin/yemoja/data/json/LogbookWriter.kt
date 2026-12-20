@@ -2,6 +2,7 @@ package yemoja.data.json
 
 import yemoja.data.Item
 import yemoja.data.ItemDescription
+import yemoja.data.ItemSet
 import yemoja.data.ItemWriter
 import yemoja.data.Stored
 import yemoja.data.Units
@@ -30,6 +31,10 @@ import yemoja.data.Units
  */
 object LogbookWriter {
 
+    private fun requireFileName(id: String) {
+        ItemSet.fileNameRefusal(id)?.let { throw IllegalArgumentException(it) }
+    }
+
     /**
      * Puts [item] in the logbook under [id], replacing whatever was there.
      *
@@ -37,11 +42,15 @@ object LogbookWriter {
      * member of the type's own file. A type stored neither way yet is written grouped, since a
      * logbook with three dives in it should not be a folder of three files, and `JSON-21` lets a
      * user split it by hand afterwards.
+     *
+     * An id that cannot be a file name is refused before a file of its own is written for it,
+     * rather than written somewhere else or over another item's file. `DATA-84`.
      */
     fun write(store: FileStore, description: ItemDescription, id: String, item: Item) {
         val type = description.name
         val folder = "$type/$id.json"
         if (store.isFolder(type)) {
+            requireFileName(id)
             val (held, units) = openedOr(store, folder)
             store.writeText(folder, fileOf(withUnits(ItemWriter.write(item, units), held)))
             return
@@ -74,6 +83,7 @@ object LogbookWriter {
         if (items.isEmpty()) return
         val type = description.name
         if (store.isFolder(type)) {
+            for ((id, _) in items) requireFileName(id)
             for ((id, item) in items) {
                 write(store, description, id, item)
                 told()
@@ -81,6 +91,7 @@ object LogbookWriter {
             return
         }
         if (apart && !store.isFile("$type.json")) {
+            for ((id, _) in items) requireFileName(id)
             for ((id, item) in items) {
                 store.writeText("$type/$id.json", fileOf(ItemWriter.write(item, Units.DEFAULT)))
                 told()

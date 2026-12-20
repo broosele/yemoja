@@ -16,6 +16,7 @@ import yemoja.data.json.FileStore
 import yemoja.data.json.Json
 import yemoja.data.json.LogbookReader
 import yemoja.data.json.LogbookWriter
+import yemoja.data.json.MemoryFileStore
 
 /*
  * Items arriving from somewhere else, and what becomes of them.
@@ -370,12 +371,13 @@ class Import private constructor(
          * among the items that arrived with it rather than in the logbook it is going into.
          */
         fun begin(
-            incoming: ItemSet,
+            arriving: ItemSet,
             staging: FileStore,
             into: Universe,
             matching: Matching = Matching.BY_ID,
             told: (done: Int, of: Int) -> Unit = { _, _ -> },
         ): Import {
+            val incoming = fileNamed(arriving)
             val byType = incoming.descriptions.associateWith { description ->
                 incoming.allOf(description).mapNotNull { item -> incoming.idOf(item)?.let { it to item } }
             }
@@ -440,11 +442,50 @@ class Import private constructor(
     }
 }
 
+/**
+ * [incoming] with every id that cannot be a file name minted afresh, and what points at it
+ * following. `DATA-84`.
+ *
+ * Another logbook's shared file may hold members called `Anna` and `anna`, which on Windows would
+ * be one file, or `../x`, which would be a file outside the folder. Each is given the id its type
+ * proposes for a new item. The set is returned as it came where every id is already a file name.
+ */
+internal fun fileNamed(incoming: ItemSet): ItemSet {
+    val held = incoming.descriptions.associateWith { description ->
+        incoming.allOf(description).mapNotNull { item -> incoming.idOf(item)?.let { it to item } }
+    }
+    val ids = held.values.flatten().map { it.first }
+    val taken = ids.filter { ItemSet.fileNameRefusal(it) == null }.toMutableSet()
+    val landing = LinkedHashMap<String, String>()
+    for ((id, item) in held.values.flatten()) {
+        if (ItemSet.fileNameRefusal(id) == null) continue
+        val proposed = item.description.proposedId?.invoke(item) ?: unknownOf(item)
+        val minted = freeName(proposed) { it in taken || it == LogbookReader.UNITS }
+        taken += minted
+        landing[id] = minted
+    }
+    if (landing.isEmpty()) return incoming
+    // Through files of shared members held in memory, where any name is only a key.
+    val memory = MemoryFileStore(emptyMap())
+    for ((description, items) in held) LogbookWriter.writeAll(memory, description, items)
+    for (description in incoming.descriptions) {
+        val file = "${description.name}.json"
+        if (!memory.isFile(file)) continue
+        val members = (Json.parse(memory.readText(file)) as? Stored.Members)?.members ?: continue
+        val renamed = members.entries.associate { (id, stored) -> (landing[id] ?: id) to repointed(stored, landing) }
+        memory.writeText(file, Json.write(Stored.Members(renamed)))
+    }
+    return LogbookReader.read(memory, incoming.descriptions)
+}
+
 /** [stored] with each reference to an id in [landing] naming where that id went instead. */
 internal fun repointed(stored: Stored, landing: Map<String, String>): Stored = when (stored) {
     is Stored.Leaf -> {
-        val named = (stored.value as? String)?.takeIf { it.startsWith("@") }?.let { landing[it.substring(1)] }
-        if (named == null) stored else Stored.Leaf("@$named")
+        val target = (stored.value as? String)?.takeIf { it.startsWith("@") }?.substring(1)
+        val id = target?.substringBefore('*')
+        val named = id?.let { landing[it] }
+        // `@id*key` reaches inside an item, and its key stays as it was.
+        if (target == null || id == null || named == null) stored else Stored.Leaf("@$named${target.removePrefix(id)}")
     }
 
     is Stored.Elements -> Stored.Elements(stored.elements.map { repointed(it, landing) })

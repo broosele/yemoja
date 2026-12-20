@@ -1162,6 +1162,12 @@ To settle when we discuss architecture:
   is no case where reading has to check that an id could be a file name. The rule binds when an
   id is minted and when an item is written to a file of its own, and nowhere else.
 
+  **Except that an id read from a shared file never had to be a file name**, and it becomes one
+  when an import writes each arriving item to a file of its own. So `ItemSet.fileNameRefusal`
+  states the rule, `LogbookWriter` refuses an id breaking it before a file of its own is written,
+  and an import mints a fresh id for one, `logic/reconciliation.md`. Added on 2026-12-20, when an
+  import holding `Anna` and `anna` was found to lose one of them on Windows.
+
   So a reference is validated permissively: a hand-written `@Andre` with an accent resolves
   and is reported rather than refused. Reading refuses only what stops the format parsing:
   whitespace, and `*`.

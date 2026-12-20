@@ -120,6 +120,36 @@ class ItemSet(
             id.any { it == '*' || it.isWhitespace() } -> "an id should hold no spaces and no *, but was $id"
             else -> null
         }
+
+        /**
+         * Why [id] cannot name a file of its own, or nothing where it can. `DATA-84`.
+         *
+         * Narrower than [refusalOf], which is what reading holds an id to. Lowercase ASCII letters,
+         * digits, `_`, `-` and `.`, not beginning or ending with the last three, then an index of
+         * digits after `#` where there is one. Not a name Windows keeps for a device, and no
+         * longer than [LONGEST_ID].
+         */
+        fun fileNameRefusal(id: String): String? {
+            val base = id.substringBefore('#')
+            val index = id.substringAfter('#', "")
+            val fits = base.isNotEmpty() && base.all { it in FILE_NAME } &&
+                base.first() !in EDGES && base.last() !in EDGES &&
+                (index.isEmpty() && '#' !in id || index.isNotEmpty() && index.all { it in '0'..'9' }) &&
+                base !in DEVICES && id.length <= LONGEST_ID
+            return if (fits) null else "an id should be a lowercase file name, but was $id"
+        }
+
+        /** What a file name made from an id may hold, `#` aside. `DATA-84`. */
+        private const val FILE_NAME = "abcdefghijklmnopqrstuvwxyz0123456789_-."
+
+        private const val EDGES = "_-."
+
+        /** The names Windows gives to devices, which no file may take. */
+        private val DEVICES: Set<String> =
+            setOf("con", "prn", "aux", "nul") + (1..9).flatMap { listOf("com$it", "lpt$it") }
+
+        /** The longest an id may be, leaving room for `.json` in a file name. */
+        const val LONGEST_ID: Int = 200
     }
 
     /**

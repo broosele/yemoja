@@ -73,6 +73,15 @@ class WrittenItemTest {
     }
 
     @Test
+    fun `an id that cannot be a file name is refused before a file of its own is written`() {
+        val (store, set) = opened("postbox/market_square.json" to """{"name": "Market Square"}""")
+        kotlin.test.assertFailsWith<IllegalArgumentException> {
+            LogbookWriter.write(store, POSTBOX, "../market_square", set["market_square"]!!)
+        }
+        assertTrue(!store.isFile("postbox/../market_square.json"))
+    }
+
+    @Test
     fun `a file of its own is written where the type is a folder`() {
         val (store, set) = opened("postbox/market_square.json" to """{"name": "Market Square"}""")
         LogbookWriter.write(store, POSTBOX, "market_square", set["market_square"]!!)

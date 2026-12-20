@@ -208,6 +208,12 @@ Where ids are carried, an incoming item is met in one of three ways:
 two logbooks and it is what the references in the same import point at: mint a new one
 and the dive that names the person no longer finds them.
 
+The one exception is an id that cannot be a file name, `DATA-84`, which a hand-written shared
+file can hold: `Anna` beside `anna`, one file on Windows, or `../x`, a file outside the folder.
+Such an id is minted afresh as its type proposes for a new item, and every reference among the
+arriving items follows it, so nothing is lost and nothing points at nothing. At the author's
+word, 2026-12-20.
+
 **Fields the incoming item does not hold are left alone.** A source has opinions about
 some fields and none about others, and silence is not an instruction to erase — a dive
 computer knows nothing about buddies, and re-downloading a dive must not take them out.

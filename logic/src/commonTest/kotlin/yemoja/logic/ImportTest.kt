@@ -68,6 +68,32 @@ class StagedImportTest {
     }
 
     @Test
+    fun `an id that cannot be a file name is minted afresh, and what points at it follows`() {
+        // `Anna` and `anna` would be one file on Windows, and `../x` a file outside the folder.
+        val (_, into) = logbook("person.json" to "{}")
+        val (staging, import) = staged(
+            arrayOf(
+                "person.json" to """{
+                    "Anna": {"first_name": "Anna", "last_name": "Devries"},
+                    "anna": {"first_name": "Anna", "last_name": "Smith"},
+                    "../x": {"first_name": "Xavier"}
+                }""",
+                "dive/d#0.json" to """{"buddies": ["@Anna", "@../x"]}""",
+            ),
+            into,
+        )
+        val people = import.staged.logbook.allOf(Types.PERSON).map { titleOf(it) to import.staged.logbook.idOf(it) }
+        assertEquals(3, people.size, "nobody lost")
+        assertTrue(people.all { (_, id) -> id != null && yemoja.data.ItemSet.fileNameRefusal(id) == null }, "$people")
+        assertTrue(staging.namesIn("person").none { it.startsWith(".") }, staging.namesIn("person").toString())
+        val dive = import.staged.logbook.allOf(Types.DIVE).single()
+        val buddies = (dive.list<yemoja.data.Reference>("buddies") as Result.Usable).value
+            .map { ((it as Element.Usable).value as yemoja.data.Reference.Identified).id }
+            .map { id -> import.staged.logbook[id]?.let { titleOf(it) } }
+        assertEquals(listOf("Anna Devries", "Xavier"), buddies)
+    }
+
+    @Test
     fun `a reference between two incoming items resolves among them`() {
         // Not in the logbook they are going into, which does not hold either of them yet.
         val (_, into) = logbook("person.json" to "{}")
