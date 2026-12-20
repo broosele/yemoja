@@ -897,9 +897,9 @@ private fun decoReachedSaid(shaping: Planned): String? {
         }?.let { gasChoiceOf(shaping, it.index) }
 }
 
-// To a tenth, as the MOD beside the deco gas is, so the two read as the same depth.
+// The same tenth the MOD beside the deco gas shows, so the two read as the same depth.
 private fun upToSaid(metres: Double?): String =
-    if (metres == null || metres <= 0) "to the surface" else "to ${plain((metres * 10).roundToInt() / 10.0)} m"
+    if (metres == null || metres <= 0) "to the surface" else "to ${limitSaid(metres)} m"
 
 /**
  * Where [scenario]'s way up has no gas left within its oxygen limit, the deepest such moment in a
@@ -1094,6 +1094,14 @@ fun runtimeSaid(leg: Leg): String = "${ceil(leg.ends / SECONDS_IN_MINUTE).toInt(
 /** A rate to a tenth of a metre a minute. */
 fun rateSaid(rate: Double): String = plain((rate * 10).roundToInt() / 10.0)
 
+/**
+ * A depth limit to a tenth of a metre, rounded towards the surface.
+ *
+ * Rounded to the nearest, EAN50's 21.65 m at 1.6 bar would read 21.7 m, and a plan to that depth
+ * would break the limit it was shown.
+ */
+fun limitSaid(metres: Double): String = plain(floor(metres * 10 + ROUNDING) / 10.0)
+
 /** How deep [breathed] may be breathed under [conditions], as the table says it, or nothing. */
 fun deepestSaid(breathed: Breathed, conditions: Conditions?): String {
     val gas = gasOf(breathed.gas) ?: return ""
@@ -1101,7 +1109,7 @@ fun deepestSaid(breathed: Breathed, conditions: Conditions?): String {
     val most = limitOf(breathed.role, conditions)
     val deepest = maximumOperatingDepth(gas, most = most, density = conditions.density, surface = conditions.atmosphericPressure)
         ?: return ""
-    return "${plain((deepest * 10).roundToInt() / 10.0)} m"
+    return "${limitSaid(deepest)} m"
 }
 
 /** The cylinder [typed] names, or null where it names none. */
@@ -1172,3 +1180,6 @@ internal fun secondsOf(clock: String): Long? {
 private const val SECONDS_IN_MINUTE = 60.0
 
 private const val PERCENT = 100.0
+
+// What a tenth of a metre computed as 17.999… is allowed to miss by and still be 18.0.
+private const val ROUNDING = 1e-9

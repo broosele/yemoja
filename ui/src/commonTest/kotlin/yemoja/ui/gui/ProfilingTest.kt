@@ -29,6 +29,7 @@ import yemoja.logic.gasKeyOf
 import yemoja.logic.gasLabelOf
 import yemoja.logic.gasWrongFor
 import yemoja.logic.isShort
+import yemoja.logic.limitSaid
 import yemoja.logic.lostGasTried
 import yemoja.logic.lostIndex
 import yemoja.logic.maximumOperatingDepth
@@ -37,7 +38,6 @@ import yemoja.logic.missingSaid
 import yemoja.logic.plain
 import yemoja.logic.prettyGasOf
 import yemoja.logic.problemSecondsOf
-import yemoja.logic.rateSaid
 import yemoja.logic.reckonedOf
 import yemoja.logic.runtimeSaid
 import yemoja.logic.scenarioSaid
@@ -335,7 +335,7 @@ class ConditionsOfTest {
         val shaping = planned(*FORTY)
         val conditions = assertNotNull(conditionsOf(shaping.described()).first)
         val deco = maximumOperatingDepth(Gas.parse("EAN50"), most = 1.6, density = 1030.0, surface = conditions.atmosphericPressure)!!
-        assertEquals("${rateSaid(deco)} m", deepestSaid(Breathed("EAN50", Role.DECO), conditions))
+        assertEquals("${limitSaid(deco)} m", deepestSaid(Breathed("EAN50", Role.DECO), conditions))
         assertTrue(deepestSaid(Breathed("EAN50", Role.DECO), conditions).startsWith("21."))
         assertTrue(deepestSaid(Breathed("EAN50", Role.BOTTOM), conditions).startsWith("17."), "held to 1.4")
         assertEquals("", deepestSaid(Breathed("nonsense"), conditions))
