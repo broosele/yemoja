@@ -62,10 +62,10 @@ object Types {
     /**
      * Every type, which is what an item set is built with.
      *
-     * In the order an interface offers them: the dive, then the trip it was made on and the
-     * gear it was made in, with the sets that gear is gathered into; then where, from the largest thing to the smallest, a region holding
-     * sites; then who, and what they award. A front end takes this
-     * order as given. `UI-3`.
+     * In the order an interface offers them: the dive, then the trip it was made on and the gear
+     * it was made in, with the sets that gear is gathered into; then where, from the largest thing
+     * to the smallest, a region holding sites; then who, and what they award. A front end takes
+     * this order as given. `UI-3`.
      */
     val ALL: List<ItemDescription> = listOf(
         DIVE,

@@ -155,10 +155,10 @@ class Line(
     val added: Boolean,
 )
 
-/** A depth held on the way up, and how long for. Immutable. */
+/** Stop is a depth held on the way up, and how long for. Immutable. */
 class Stop(val metres: Double, val seconds: Int)
 
-/** Something the model has to say about a plan: when, how serious, and what. Immutable. */
+/** Warning is something the model has to say about a plan: when, how serious, and what. Immutable. */
 class Warning(
     val second: Int,
     val severity: Severity,

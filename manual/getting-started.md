@@ -229,7 +229,7 @@ you type.
   plain name, so there the only offer is to make the item. The new item
   is made straight away, so cancelling the form leaves it behind. Every type but a dive can be
   made this way, a dive being named for the day it was made on.
-- A list has **+ add** and a cross beside each entry.
+- A list has **+ Add** and a cross beside each entry.
 - A dive's gear list also has **+ Add set**, which offers your gear sets. Choosing one adds what
   the set holds to the list, as entries you can change or take out before you save. Choose
   another to add that set too. A piece of your own gear already on the list is not added again,

@@ -88,7 +88,7 @@ class Kept(
  * worst moment is the one whose way up takes most from it beyond what the plan breathes from it
  * after, as [Kept] says.
  *
- * **A bailout is open to that ascent's choice**, being carried for exactly this. Where the source
+ * A bailout is open to that ascent's choice, being carried for exactly this. Where the source
  * breathed at the moment is lost, the way up starts on the richest remaining source its own limit
  * allows at that depth, or the leanest where none is allowed.
  *
@@ -148,7 +148,7 @@ fun lostGasReserve(
  * rises at [metresAMinute] with the last stop at [lastStop]. With no deco gas at all the two share
  * to the surface, safety stop included.
  *
- * **The two stay where they are for [problemSolvingSeconds] first**, sharing already: finding each
+ * The two stay where they are for [problemSolvingSeconds] first, sharing already: finding each
  * other and getting the gas going takes time at the depth it happened, and it is the dearest gas
  * of the whole way up.
  *
@@ -202,7 +202,7 @@ fun sharedGasReserve(
  * plan breathed. Every moment on the loop is tried, as [lostGasReserve] tries them, the moment it is
  * left included; a moment off it costs nothing, there being no loop to lose.
  *
- * **The loop fails with a CO₂ hit.** The [co2HitSeconds] are spent at that depth on the bailout,
+ * The loop fails with a CO₂ hit. The [co2HitSeconds] are spent at that depth on the bailout,
  * breathed at [co2HitFactor] times its `sac` and loading the tissues as they go. The way up after
  * them is at the usual rate.
  */

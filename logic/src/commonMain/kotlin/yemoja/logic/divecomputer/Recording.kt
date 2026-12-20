@@ -17,13 +17,13 @@ import yemoja.data.Time
  * Bluetooth, which the logic layer should not have, so what crosses the boundary is this: a set
  * of readings about the dive as a whole and a walk of what was recorded through it. That is what
  * a dive computer *is*, rather than what one library calls it, so the mapping above it is written
- * once and the half below it is only *get the bytes off the device* — bar two translations that
- * must be made in the library's own words, which `LOGIC-2` names. `LOGIC-2`.
+ * once and the half below it is only *get the bytes off the device*. The exception is two
+ * translations that must be made in the library's own words. `LOGIC-2`.
  *
- * **Values are in the model's default units** — metres, bar, degrees Celsius, litres, seconds —
- * and converting into them is the implementation's, so that no arithmetic is written three times.
+ * Values are in the model's default units: metres, bar, degrees Celsius, litres and seconds.
+ * Converting into them is the implementation's, so that no arithmetic is written three times.
  *
- * **A field nobody reported is absent, and absent is not zero.** A computer that does not measure
+ * A field nobody reported is absent, and absent is not zero. A computer that does not measure
  * gas says nothing about pressure rather than saying none.
  *
  * Immutable, and a data class so that a reading can be varied without writing the rest out again.
@@ -88,10 +88,10 @@ data class Recording(
     )
 
 
-    /** The salinity a computer was set to: a type, and the density it turned pressure by. */
+    /** Water is the salinity a computer was set to: a type, and the density it turned pressure by. */
     data class Water(val type: String? = null, val density: Double? = null)
 
-    /** What the computer worked its stops out with, which is metadata about data this keeps. */
+    /** DecoModel is what the computer worked its stops out with, kept as metadata about the stops. */
     data class DecoModel(
         val name: String? = null,
         val conservatism: Int? = null,
@@ -100,7 +100,7 @@ data class Recording(
     )
 
     /**
-     * One gas the dive was made on, and the cylinder it came out of.
+     * GasSource is one gas the dive was made on, and the cylinder it came out of.
      *
      * Two arrays there — mixes and tanks, the second indexing into the first — and one collection
      * here, because a gas and the cylinder it came from are one thing. A mix breathed without a
@@ -117,7 +117,7 @@ data class Recording(
     )
 
     /**
-     * What was read at one instant, which is a point of every series it has a value for.
+     * Sample is what was read at one instant, which is a point of every series it has a value for.
      *
      * Theirs is one list carrying whatever was measured; ours is a series per quantity with its
      * own times. So a sample contributes to the series it answers for and to no others.

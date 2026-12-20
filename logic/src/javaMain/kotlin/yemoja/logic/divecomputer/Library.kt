@@ -308,7 +308,7 @@ internal class CustomCallbacks : Structure() {
     @JvmField var close: Libdivecomputer.Plain? = null
 }
 
-/** One model the library knows how to read, which is what a descriptor is. */
+/** Supported is one model the library knows how to read, which is what a descriptor is. */
 internal data class Supported(
     val vendor: String,
     val product: String,

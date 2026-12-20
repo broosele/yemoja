@@ -127,7 +127,7 @@ private fun spells(advertised: String, code: Int): Boolean {
         rest.all { it.isDigit() }
 }
 
-/** One characteristic a connected device offers, with the two abilities that matter here. */
+/** Offered is one characteristic a connected device offers, with the two abilities that matter here. */
 internal data class Offered(
     val service: Uuid,
     val characteristic: Uuid,
@@ -152,7 +152,7 @@ internal data class Offered(
     }
 }
 
-/** The characteristic written to and the one listened to, within one service. */
+/** Chosen is the characteristic written to and the one listened to, within one service. */
 internal data class Chosen(val service: Uuid, val writing: Uuid, val listening: Uuid)
 
 /**

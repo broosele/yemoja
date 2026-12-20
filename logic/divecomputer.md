@@ -59,8 +59,8 @@ being live before they are saved.
 | the transmitter's tank | joined to the mix the dive began on | `LOGIC-42` |
 | `MAXDEPTH` | `profile.max_depth` | written as an override: `DATA-124` |
 | `AVGDEPTH` | `profile.average_depth` | written as an override |
-| `GASMIX`, `GASMIX_COUNT` | `dive.gas_sources` | with the tanks: `LOGIC-12` |
-| `TANK`, `TANK_COUNT` | `dive.gas_sources` | `LOGIC-12` |
+| `GASMIX`, `GASMIX_COUNT` | `profile.gas_sources` | with the tanks: `LOGIC-12` |
+| `TANK`, `TANK_COUNT` | `profile.gas_sources` | `LOGIC-12` |
 | `SALINITY` | `profile.water_type`, `density` | type and density both: `LOGIC-14` |
 | `ATMOSPHERIC` | `profile.atmospheric_pressure` | absolute in both: `DATA-124` |
 | `TEMPERATURE_MINIMUM` | `profile.bottom_temperature` | the coldest water |

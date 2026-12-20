@@ -112,7 +112,7 @@ Each of these is here because it is awkward, not because it is typical.
 - `provence` is a local addition the supplied regions do not have.
 - `quarry_club_diver` is a local certification no agency would carry, and
   `john_smith` holds it alongside a CMAS one from a library.
-- `club_lead` is borrowed gear with no serial and no history.
+- `club_weights` is borrowed gear with no serial and no history.
 
 **Real data, deliberately**
 

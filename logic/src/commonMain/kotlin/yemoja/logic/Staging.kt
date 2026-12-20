@@ -765,9 +765,9 @@ private class Within(private val store: FileStore, private val within: String) :
 
     override fun readText(path: String): String = store.readText(at(path))
 
-    override fun writeText(path: String, text: String) = store.writeText(at(path), text)
+    override fun writeText(path: String, text: String): Unit = store.writeText(at(path), text)
 
-    override fun delete(path: String) = store.delete(at(path))
+    override fun delete(path: String): Unit = store.delete(at(path))
 
     private fun at(path: String): String = if (path.isEmpty()) within else "$within/$path"
 }

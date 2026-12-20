@@ -25,7 +25,7 @@ import yemoja.logic.untilSurfaced
  * `K`, `m3` and `Pa` among the names a file may declare, so the reading is handed those units
  * and the arithmetic is the one the model already does. What is left here is names and shape.
  *
- * **Items are read in the order they point in**, so that a reference is resolved by the time
+ * Items are read in the order they point in, so that a reference is resolved by the time
  * something needs it: a site before the dive at it, an operator before the trip, and
  * dives last, since a dive points at almost everything. A `link`'s `ref` is looked up in what has
  * been read so far and becomes this model's own reference.

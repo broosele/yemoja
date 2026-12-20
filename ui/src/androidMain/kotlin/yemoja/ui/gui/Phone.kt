@@ -68,9 +68,11 @@ import java.util.concurrent.CompletableFuture
  * The application on an Android screen, over the logbook in the folder the user picked.
  *
  * The folder is remembered, so the app opens on it again. Opening asks for a folder holding a
- * logbook, and making one for a folder holding none, each refusing the other. `AND-5`. What this supplies is the platform: the manual and the map read from the app,
- * whatever the phone opens a link with, whether the screen is a phone's, its back button, and a
- * dive computer over Bluetooth, asked permission for when a download starts. `AND-6`. A computer
+ * logbook, and making one for a folder holding none, each refusing the other. `AND-5`.
+ *
+ * What this supplies is the platform: the manual and the map read from the app, whatever the
+ * phone opens a link with, whether the screen is a phone's, its back button, and a dive computer
+ * over Bluetooth, asked permission for when a download starts. `AND-6`. A computer
  * that wants the code it is showing typed is given a dialog to type it in. `LOGIC-24`. A read is
  * told to [onReading] while it runs, which is how the app keeps it alive in the background.
  * `AND-3`. An import is a file picked and an export a file named, through Android's own pickers.
@@ -505,7 +507,6 @@ private const val UNTYPED = "application/octet-stream"
 private fun versionOf(context: Context): String =
     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
 
-/** What reading a dive computer needs: to look for one, and to talk to it. Android 12 on. */
 /** Whether the phone has a Bluetooth radio at all. */
 private fun bluetoothThere(context: Context): Boolean =
     context.getSystemService(BluetoothManager::class.java)?.adapter != null
@@ -514,7 +515,8 @@ private fun bluetoothThere(context: Context): Boolean =
 private fun bluetoothOn(context: Context): Boolean =
     context.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true
 
-private val BLUETOOTH = listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+/** What reading a dive computer needs: to look for one, and to talk to it. Android 12 on. */
+private val BLUETOOTH: List<String> = listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
 
 /** What showing a read's notification needs, which Android asks for from 13 on. */
 private val NOTIFYING: List<String> =

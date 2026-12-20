@@ -146,8 +146,9 @@ class ItemSet(
     /**
      * What [item] is called here, or nothing where it is not in this set.
      *
-     * A scan. A second map would answer faster and would be a second thing to keep in step, and
-     * this is asked when a reference is written rather than in a loop.
+     * A scan, so a caller asking it once for every item of a set does work that grows with the
+     * square of the set. Sorting a list and reading a logbook both do. A second map would answer
+     * faster and would be a second thing to keep in step.
      */
     fun idOf(item: ReferenceableItem): String? =
         byId.entries.firstOrNull { it.value === item }?.key

@@ -180,9 +180,9 @@ private fun picked(asking: String): String? {
 }
 
 /**
- * A file to write an export to, or nothing where the reader named none or would not write over one.
+ * A file to write to, or nothing where the reader named none or would not write over one.
  *
- * `.uddf` is added to a name typed without an extension. A file already there is asked about
+ * The extension of [kind] is added to a name typed without one. A file already there is asked about
  * rather than written over silently, the dialog itself not asking. `GUI-37`.
  */
 private fun saved(asking: String, kind: Saved): String? {

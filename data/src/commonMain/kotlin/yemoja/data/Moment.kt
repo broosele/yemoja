@@ -50,7 +50,7 @@ data class Date(val year: Int, val month: Int, val day: Int) : Comparable<Date> 
 
     companion object {
 
-        const val MONTHS_IN_YEAR = 12
+        const val MONTHS_IN_YEAR: Int = 12
 
         // `[0-9]` and not `\d`, which Android reads as every script's digits and the desktop does not.
         private val WRITTEN = Regex("""(-?[0-9]{4,})-([0-9]{2})-([0-9]{2})""")
@@ -141,12 +141,12 @@ data class Time(val hour: Int, val minute: Int, val second: Int) : Comparable<Ti
 
     companion object {
 
-        const val SECONDS_IN_MINUTE = 60
-        const val MINUTES_IN_HOUR = 60
-        const val HOURS_IN_DAY = 24
+        const val SECONDS_IN_MINUTE: Int = 60
+        const val MINUTES_IN_HOUR: Int = 60
+        const val HOURS_IN_DAY: Int = 24
 
-        const val SECONDS_IN_HOUR = SECONDS_IN_MINUTE * MINUTES_IN_HOUR
-        const val SECONDS_IN_DAY = SECONDS_IN_HOUR * HOURS_IN_DAY
+        const val SECONDS_IN_HOUR: Int = SECONDS_IN_MINUTE * MINUTES_IN_HOUR
+        const val SECONDS_IN_DAY: Int = SECONDS_IN_HOUR * HOURS_IN_DAY
 
         private val WRITTEN = Regex("""([0-9]{2}):([0-9]{2}):([0-9]{2})""")
 

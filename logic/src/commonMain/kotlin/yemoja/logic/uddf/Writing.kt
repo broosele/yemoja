@@ -124,7 +124,7 @@ private fun escaped(text: String, quoted: Boolean): String {
 }
 
 /**
- * One export of [set]: the names the document uses and the gases it defines.
+ * Writer is one export of [set]: the names the document uses and the gases it defines.
  *
  * Not immutable: both are gathered as the items are walked.
  */

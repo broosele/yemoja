@@ -49,9 +49,9 @@ data class Gas(val percentO2: Int, val percentHe: Int) {
 
     companion object {
 
-        val AIR = Gas(21, 0)
+        val AIR: Gas = Gas(21, 0)
 
-        val OXYGEN = Gas(100, 0)
+        val OXYGEN: Gas = Gas(100, 0)
 
         // `[0-9]` and not `\d`, which on Android is every script's digits and on the desktop only
         // these, so one file read as a mix on a phone and as nothing on a computer.
