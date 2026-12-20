@@ -52,7 +52,7 @@ class DivingLogTest {
 
     @Test
     fun `every kind of row becomes the item it is, and the dives come out in order`() {
-        assertEquals(3, READ.items.allOf(Types.DIVE).size)
+        assertEquals(4, READ.items.allOf(Types.DIVE).size)
         assertEquals(2, READ.items.allOf(Types.DIVE_SITE).size)
         assertEquals(2, READ.items.allOf(Types.PERSON).size, "the buddy and the user")
         assertEquals(1, READ.items.allOf(Types.OPERATOR).size)
@@ -138,6 +138,19 @@ class DivingLogTest {
     }
 
     @Test
+    fun `with no main cylinder the profile's first other is still the first in Tank`() {
+        @Suppress("UNCHECKED_CAST")
+        val sources = (usable(dive(4), "gas_sources") as Map<String, Element<Any>>)
+        assertEquals(listOf("gas", "gas#1"), sources.keys.toList())
+        val first = (sources.getValue("gas") as Element.Usable).value as OwnedItem
+        assertEquals("EAN32", usable(first, "gas_type").toString())
+        val profile = profileOf(dive(4))
+        assertEquals(listOf(0 to "gas"), pointsOf(profile, "gas_switches"))
+        val pressures = usable(profile, "pressures") as Map<*, *>
+        assertEquals(setOf("gas"), pressures.keys, "breathed from the EAN32, not the EAN50")
+    }
+
+    @Test
     fun `a site takes its position, its rating, and the water its dives were in where it gives none`() {
         val quarry = READ.items.allOf(Types.DIVE_SITE).single { usable(it, "name") == "Nowhere Quarry" }
         assertEquals(12.5, usable(quarry, "latitude"))
@@ -165,7 +178,7 @@ class DivingLogTest {
     @Test
     fun `the import says which version it read and what it left`() {
         assertEquals(
-            "A Diving Log 4.2.0 database: 3 dives, 2 profiles. Left out, being images: 1 picture.",
+            "A Diving Log 4.2.0 database: 4 dives, 3 profiles. Left out, being images: 1 picture.",
             READ.said,
         )
     }

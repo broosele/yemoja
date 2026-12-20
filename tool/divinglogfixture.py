@@ -15,6 +15,8 @@ up to reach each rule it follows:
   after surfacing, which are cut.
 - dive 3, with no profile, so the logged time is its duration; an entry code nobody knows the
   meaning of; a user-defined field, a fish seen, and a picture, which is counted and left.
+- dive 4, whose own row names no cylinder and whose two are both in Tank, so the profile's `1`
+  still names the first of those, the main one being absent rather than renumbered.
 - the user, with a medical, a blood group and one certification.
 
 A second database has no Logbook table, and is not Diving Log's.
@@ -147,6 +149,15 @@ def build(path):
     db.execute("INSERT INTO Userdefined (LogID, Solo, Field2) VALUES (13, 'yes', NULL)")
     db.execute('INSERT INTO FishRel (LogID, FishID) VALUES (13, 1)')
     db.execute("INSERT INTO Pictures (LogID, Path) VALUES (13, 'C:\\\\nowhere\\\\picture.jpg')")
+
+    # Dive 4: nothing on its own row about a cylinder, and two in Tank. Breathed from the first.
+    profile = ''.join(depth(cm) for cm in (0, 1500, 1500, 0))
+    profile2 = ''.join(second(160, b, 1) for b in (2000, 1800, 1600, 1500))
+    db.execute('INSERT INTO Logbook (ID, Number, Divedate, Entrytime, PlaceID, Divetime, Depth, Water, '
+               'ProfileInt, Profile, Profile2) VALUES (14, 4, \'2030-05-04\', \'10:00\', 2, 3, 15.0, 1, 60, ?, ?)',
+               (profile, profile2))
+    db.executemany('INSERT INTO Tank (LogID, TankID, SortOrd, O2, He, Tanksize) VALUES (14, 1, ?, ?, 0, ?)',
+                   [(1, 32, 12), (2, 50, 7)])
     db.commit()
     db.close()
 

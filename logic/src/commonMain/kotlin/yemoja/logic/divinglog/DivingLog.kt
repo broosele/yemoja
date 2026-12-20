@@ -215,7 +215,7 @@ object DivingLog {
 
     // --- A dive.
 
-    /** Everything a dive points into, read once for all of them. */
+    /** DiveContext is everything a dive points into, read once for all of them. */
     private class DiveContext(
         val reading: Reading,
         val tanks: Map<Long?, List<Row>>,
@@ -250,9 +250,10 @@ object DivingLog {
         if (environment.isNotEmpty()) fields["environment"] = Stored.Members(environment)
         row.real("Weight")?.takeIf { it > 0 }?.let { fields["gear"] = Stored.Members(mapOf("weight" to Stored.Leaf(it))) }
 
-        val sources = sourcesOf(row, context.tanks[id].orEmpty())
+        val positions = ArrayList<String?>()
+        val sources = sourcesOf(row, context.tanks[id].orEmpty(), positions)
         if (sources.isNotEmpty()) fields["gas_sources"] = Stored.Members(sources)
-        val profile = profileOf(row, sources.keys.toList())
+        val profile = profileOf(row, positions)
         if (profile != null) {
             fields["profiles"] = Stored.Members(mapOf(PROFILE to Stored.Members(profile)))
         } else {
@@ -292,26 +293,31 @@ object DivingLog {
      * A row of `Tank` holding neither a mix nor a size nor a pressure is a placeholder, and one the
      * same in every value as an earlier row of the dive is a copy Diving Log keeps in its slots;
      * neither is read. The profile names the main one as `0` and the first of the others as `1`.
+     *
+     * [positions] is given each cylinder's key in the profile's numbering, and null for a main one
+     * that was not read, so `1` still names the first of the others.
      */
-    private fun sourcesOf(row: Row, tanks: List<Row>): LinkedHashMap<String, Stored> {
+    private fun sourcesOf(row: Row, tanks: List<Row>, positions: MutableList<String?>): LinkedHashMap<String, Stored> {
         val sources = LinkedHashMap<String, Stored>()
-        fun add(tank: Row) {
+        fun add(tank: Row): String? {
             val fields = LinkedHashMap<String, Stored>()
             fields.text("gas_type", gasOf(tank.real("O2"), tank.real("He")))
             fields.number("volume", tank.real("Tanksize")?.takeIf { it > 0 })
             fields.number("start_pressure", tank.real("PresS")?.takeIf { it > 0 })
             fields.number("end_pressure", tank.real("PresE")?.takeIf { it > 0 })
-            if (fields.isEmpty()) return
-            sources[freeName("gas") { it in sources }] = Stored.Members(fields)
+            if (fields.isEmpty()) return null
+            val key = freeName("gas") { it in sources }
+            sources[key] = Stored.Members(fields)
+            return key
         }
-        add(row)
+        positions += add(row)
         // Seeded with the main cylinder, which a tank row may repeat as it repeats another.
         val seen = HashSet<List<Double?>>()
         seen += TANK_VALUES.map { row.real(it) }
         for (tank in tanks.sortedBy { it.number("SortOrd") ?: it.number("ID") }) {
             val values = TANK_VALUES.map { tank.real(it) }
             if (values.take(3).all { it == null } || !seen.add(values)) continue
-            add(tank)
+            add(tank)?.let { positions += it }
         }
         return sources
     }
@@ -323,7 +329,7 @@ object DivingLog {
      * `LOGIC-30`. A stop is read only while the no-decompression limit is below its ceiling, and
      * the CNS clock stops where its column saturates.
      */
-    private fun profileOf(row: Row, sources: List<String>): Map<String, Stored>? {
+    private fun profileOf(row: Row, sources: List<String?>): Map<String, Stored>? {
         val interval = row.number("ProfileInt")?.takeIf { it > 0 } ?: return null
         val depths = samplesOf(row.text("Profile"), 12).map { it.digits(0, 5)?.let { cm -> cm / 100.0 } }
         if (depths.isEmpty()) return null
@@ -547,7 +553,7 @@ private fun gasOf(oxygen: Double?, helium: Double?): String? {
 internal fun degreesOf(written: String): Double? {
     val text = written.trim()
     text.toDoubleOrNull()?.let { return it }
-    val parts = Regex("""[\d.]+""").findAll(text).map { it.value.toDoubleOrNull() }.toList()
+    val parts = Regex("""[0-9.]+""").findAll(text).map { it.value.toDoubleOrNull() }.toList()
     if (parts.isEmpty() || parts.any { it == null }) return null
     val (degrees, minutes, seconds) = (parts.filterNotNull() + listOf(0.0, 0.0)).take(3)
     val value = degrees + minutes / 60 + seconds / 3600

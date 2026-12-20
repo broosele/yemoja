@@ -670,7 +670,7 @@ fun instantOf(written: String): Long? {
     return local.epochSecond - offset
 }
 
-private val STAMPED = Regex("""(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})(?:\.\d+)?(?:([+-])(\d{2}):(\d{2})|Z)""")
+private val STAMPED = Regex("""([0-9]{4}-[0-9]{2}-[0-9]{2})T([0-9]{2}:[0-9]{2}:[0-9]{2})(?:\.[0-9]+)?(?:([+-])([0-9]{2}):([0-9]{2})|Z)""")
 
 /**
  * The instant [epochSecond] on the Dutch clock, which is MET in winter and an hour ahead in summer.
@@ -1018,7 +1018,7 @@ private fun offsetOf(written: String): Long? {
 
 private const val NO_DIVE = "no dive"
 
-private val OFFSET = Regex("""([+-]?)(\d+):(\d{2})""")
+private val OFFSET = Regex("""([+-]?)([0-9]+):([0-9]{2})""")
 
 /** The club's three footnotes, by the number its table gives them, in English. */
 private val CVD_REMARKS = mapOf(

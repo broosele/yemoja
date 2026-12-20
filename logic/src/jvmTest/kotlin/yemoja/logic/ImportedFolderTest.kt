@@ -79,9 +79,9 @@ class ImportedFolderTest {
     fun `a file beginning as a SQLite database is read as Diving Log's, and says what it was`() {
         val universe = opened()
         assertIs<Outcome.Done>(universe.importFrom(database(yemoja.logic.divinglog.DATABASE)))
-        assertEquals(3, universe.importing!!.staged.logbook.allOf(Types.DIVE).size)
+        assertEquals(4, universe.importing!!.staged.logbook.allOf(Types.DIVE).size)
         assertEquals(
-            "A Diving Log 4.2.0 database: 3 dives, 2 profiles. Left out, being images: 1 picture.",
+            "A Diving Log 4.2.0 database: 4 dives, 3 profiles. Left out, being images: 1 picture.",
             universe.importNote,
         )
         universe.stopImporting()
