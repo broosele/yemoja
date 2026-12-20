@@ -1239,7 +1239,7 @@ once and corrected. The numbers stay unused rather than being given to something
    so there is nothing to review and nothing to choose among: the question a reader has is
    *where*, and the platform's save dialog asks it. A name typed bare is given `.uddf`, or `.pdf`
    for a packing list, `GUI-60`, and a file already there is asked about before it is written
-   over, since the dialog does not.
+   over, since the dialog does not. On Android a UDDF name typed bare stays as typed, `AND-9`.
 
    **One sentence afterwards, under the deeds**, saying how many dives went and where. The one
    loss said aloud is a dive recorded on more than one computer, which goes out with its primary

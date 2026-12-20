@@ -163,8 +163,10 @@ Decided on 2026-10-01, before anything Android is built. Nothing below is built 
   has a type Android knows, so a filter by type would hide exactly the files wanted. What is
   picked says what it is when it is read, as on a desktop, `GUI-33`.
 
-  **An export is made untyped, as `logbook.uddf`** until the user names it otherwise, and a
-  packing list as `packing list.pdf`. Made as XML, some providers would put `.xml` after the name.
+  **An export is made untyped, as `logbook.uddf`** until the user names it otherwise. Made as
+  XML, some providers would put `.xml` after the name, so a UDDF name typed bare stays bare on the
+  phone, the one place `GUI-37` is not kept. **A packing list is made as a PDF**, offered as
+  `packing list.pdf`, and a provider gives a name typed bare its `.pdf`.
 
   **Both run off the screen's thread.** Android stops an app that keeps its screen waiting five
   seconds, and reading ten megabytes of UDDF takes longer than that. System says

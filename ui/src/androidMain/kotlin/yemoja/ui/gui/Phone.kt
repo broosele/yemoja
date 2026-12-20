@@ -190,12 +190,17 @@ fun Yemoja(onReading: (Underway?) -> Unit = {}) {
     }
     var named by remember { mutableStateOf<((Named) -> Unit)?>(null) }
     var naming by remember { mutableStateOf(Saved.UDDF) }
-    val exporting = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(UNTYPED)) { document ->
+    val exported = { document: Uri? ->
         val hand = named
         named = null
-        if (document == null || hand == null) return@rememberLauncherForActivityResult
-        hand(namedFor(context, document, naming))
+        if (document != null && hand != null) hand(namedFor(context, document, naming))
     }
+    // One dialog a type, the type being fixed when it is made. Asked as a PDF, a provider adds
+    // `.pdf` to a name typed without it, as the desktop does. `GUI-37`.
+    val exporting = mapOf(
+        Saved.UDDF to rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(UNTYPED), exported),
+        Saved.PDF to rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(PDF), exported),
+    )
     // A phone where the screen's shorter side is under 600, which is where Android itself draws
     // the line; a tablet is laid out as a desktop is. `PHONE-3`.
     val compact = LocalConfiguration.current.smallestScreenWidthDp < TABLET
@@ -236,7 +241,7 @@ fun Yemoja(onReading: (Underway?) -> Unit = {}) {
             save = { _, kind, hand ->
                 named = hand
                 naming = kind
-                exporting.launch(kind.suggested)
+                exporting.getValue(kind).launch(kind.suggested)
             },
             compact = compact,
             awake = { Awake() },
@@ -502,6 +507,9 @@ private const val ANY = "*/*"
  * would be given `.xml` after its name by some providers.
  */
 private const val UNTYPED = "application/octet-stream"
+
+/** The type a packing list is made as, which a provider knows to give `.pdf`. */
+private const val PDF = "application/pdf"
 
 /** The app's version as installed, or a question mark where the phone will not say. */
 private fun versionOf(context: Context): String =
