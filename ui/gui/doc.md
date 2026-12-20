@@ -1632,6 +1632,9 @@ once and corrected. The numbers stay unused rather than being given to something
   is what fixes that. And a reader with no logbook open at all, welcomed, and pointed at the
   two buttons that would get them one.
 
+  *Diver* stays, though the person at the keyboard is the *user* everywhere else. A greeting
+  makes no claim about who is reading. Kept at the author's word, 2026-12-20.
+
   **The window opens without a logbook**, which is what makes the third reachable: the folder
   the command takes is optional, and named with none the window opens on the welcome. A folder
   that is named and will not read is still an error, that being what was asked for. Only the
