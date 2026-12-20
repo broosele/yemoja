@@ -283,21 +283,33 @@ class LostGasReserveTest {
 class SharedGasReserveTest {
 
     @Test
-    fun `two divers share as far as the depth the deco gas may be breathed from`() {
+    fun `two divers share as far as the first stop the deco gas may be breathed at`() {
+        // Where the plan's own ascent would switch: at a stop it holds, within the gas's limit,
+        // and not part-way along the rise through that limit. `LOGIC-35`.
         val run = whole(40.0, 25, BOTTOM_AND_DECO)
         val done = shared(run)
         val deepest = assertNotNull(maximumOperatingDepth(Gas.parse("EAN50"), 1.6, run.density, run.surface))
 
         assertEquals(setOf("g1"), done.kept.keys, "only the gas being shared is costed")
         val air = done.kept.getValue("g1")
-        assertEquals(deepest, air.upTo, 1e-9)
+        assertTrue(air.upTo < deepest, "${air.upTo} m should be shallower than the limit, $deepest m")
+        assertEquals(0.0, air.upTo % 3.0, 1e-9, "a stop on the threes")
+        assertTrue(air.upTo > 0, "a stop, not the surface")
         assertEquals(1500, air.second, "the end of the bottom, deepest and most loaded")
     }
 
     @Test
-    fun `a way up owing no stop still hands over at the deco gas, not the surface`() {
+    fun `with a switch stop the two share to that stop`() {
+        val run = whole(40.0, 25, BOTTOM_AND_DECO)
+        val air = assertIs<Reserve.Done>(sharedGasReserve(run, setOf("g2"), 2.0, 9.0, 3.0, switchStops = true))
+            .kept.getValue("g1")
+        assertEquals(21.0, air.upTo, 1e-9, "the deepest stop on the threes within EAN50's limit")
+    }
+
+    @Test
+    fun `a way up owing no stop shares to the surface, as the plan would switch nowhere`() {
         // Early on the bottom nothing is owed, so the way up rises straight through the depth the
-        // deco gas may be breathed from. The sharing ends there all the same.
+        // deco gas may be breathed from and holds nowhere to switch. `LOGIC-35`.
         val run = whole(40.0, 25, BOTTOM_AND_DECO)
         val early = Run(
             depth = run.depth.takeWhile { it.first <= 134 },
@@ -307,8 +319,7 @@ class SharedGasReserveTest {
             switches = listOf(0 to "g1"),
         )
 
-        val upTo = shared(early).kept.getValue("g1").upTo
-        assertTrue(upTo > 20, "$upTo")
+        assertEquals(0.0, shared(early).kept.getValue("g1").upTo)
     }
 
     @Test

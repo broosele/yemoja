@@ -590,11 +590,18 @@ To settle when we discuss architecture and features:
   **Buddy out of gas.** A buddy has lost their bottom gas, and the two breathe from the source this
   diver is on until either of them can go on to a deco gas: twice this diver's `sac`, times a
   stress factor, which defaults to two. The buddy is assumed to breathe at the same rate, to carry
-  the same deco gas and none of the bailouts. The sharing ends where the way up passes the deepest
-  depth a deco gas may be breathed at, part-way along a rise as often as at a stop, since a way up
-  owing no stop rises straight through it. Any stop deeper than that is shared too. With no deco
-  gas the two share to the surface, which is the rule divers call rock bottom. A moment already
-  within reach of a deco gas costs nothing.
+  the same deco gas and none of the bailouts. The sharing ends where the way up switches to a deco
+  gas, and it switches as the plan's own ascent does, `LOGIC-35`: at a stop it holds within the
+  gas's limit, or at the switch stop where switch stops are on. A way up owing no stop shallower
+  than that limit therefore shares to the surface. Any stop deeper than the limit is shared too.
+  With no deco gas the two share to the surface, which is the rule divers call rock bottom. A
+  moment already within reach of a deco gas costs nothing, the hold that begins the way up being a
+  stop to switch at.
+
+  *Amended* on 2026-12-20, at the author's word: the sharing used to end the moment the way up
+  passed the deco gas's limit, part-way along a rise, which no ascent of the plan's own does. On a
+  40 m dive with EAN50 and a first stop at 12 m that left the rise from 21.6 m to 12 m uncosted,
+  about 19 bar of a 12 L cylinder.
 
   **Both begin with problem-solving time**, a hold at the moment's depth before the way up starts,
   for noticing the trouble and, in the second, finding the buddy and getting the gas going. Other

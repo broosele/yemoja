@@ -897,7 +897,7 @@ private fun decoReachedSaid(shaping: Planned): String? {
         }?.let { gasChoiceOf(shaping, it.index) }
 }
 
-// The same tenth the MOD beside the deco gas shows, so the two read as the same depth.
+// To a tenth towards the surface, as a depth limit is shown.
 private fun upToSaid(metres: Double?): String =
     if (metres == null || metres <= 0) "to the surface" else "to ${limitSaid(metres)} m"
 

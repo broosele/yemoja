@@ -580,17 +580,17 @@ class ReserveTest {
     }
 
     @Test
-    fun `a buddy shares bottom gas only as far as the deco gas`() {
+    fun `a buddy shares bottom gas only as far as the stop where the deco gas is taken`() {
         val shaping = planned(*FORTY, gases = BOTTOM_AND_DECO)
         val reserve = scenario(shaping, Scenario.SHARED)
         val said = scenarioSaid(Scenario.SHARED, reserve, shaping.described())
 
         val upTo = reserve.kept.getValue("g1").upTo
-        assertTrue(upTo > 20, "EAN50 may be breathed from about 22 m: $upTo")
+        assertTrue(upTo in 3.0..21.0 && upTo % 3.0 == 0.0, "a stop within EAN50's 21.6 m: $upTo")
         assertTrue(said.startsWith("Gas 1 reserve needs to be ") && ", each at 2 × SAC, worst at " in said, said)
         assertTrue(
             Regex("sharing 2:00 at depth, then to [0-9]+([.][0-9])? m, each at").containsMatchIn(said),
-            "to a tenth, as the MOD is: $said"
+            "to a tenth, as a depth limit is: $said"
         )
         assertTrue(
             reserve.kept.getValue("g1").litres < scenario(shaping, Scenario.LOST_GAS).kept.getValue("g1").litres,

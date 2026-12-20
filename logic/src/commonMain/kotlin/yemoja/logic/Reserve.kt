@@ -142,11 +142,11 @@ fun lostGasReserve(
  *
  * **The buddy breathes at the same rate, carries the same deco gas, and has none of the bailouts.**
  * So the gas is costed at twice the diver's own rate times the stress, and the sharing ends where
- * the way up passes the deepest depth a deco gas may be breathed at, each diver switching to their
- * own there. That is part-way along a rise as often as at a stop: a way up owing no stop rises
- * straight through it. The way up is the model's, stops deeper than that depth included, and it
- * rises at [metresAMinute] with the last stop at [lastStop]. With no deco gas at all the two share
- * to the surface, safety stop included.
+ * the way up switches to a deco gas, each diver going on to their own there. The way up switches
+ * as the plan's own does, at a stop it holds within the gas's limit, or at the switch stop where
+ * [switchStops] adds one, and so a way up owing no stop shallower than that limit shares to the
+ * surface. It is the model's, and it rises at [metresAMinute] with the last stop at [lastStop].
+ * With no deco gas at all the two share to the surface, safety stop included. `LOGIC-35`.
  *
  * The two stay where they are for [problemSolvingSeconds] first, sharing already: finding each
  * other and getting the gas going takes time at the depth it happened, and it is the dearest gas
@@ -182,11 +182,12 @@ fun sharedGasReserve(
             tissues,
             anchor,
             shared,
-            breathing.choosing(setOf(shared)),
+            breathing.choosing(setOf(shared) + deco),
             sampled,
             Ascending(metresAMinute, lastStop, problemSolvingSeconds, switchStops),
             factor = SHARING * stressFactor,
-            handoff = handoff,
+            handoff = 0.0,
+            untilSwitch = true,
         )
     }
 }
@@ -380,6 +381,8 @@ private fun heldThenClimbed(
     handoff: Double,
     /** Times its usual rate the time held is breathed at, where it differs from the climb's [factor]. */
     heldFactor: Double = factor,
+    /** Whether the cost ends at the climb's first switch, where a shared gas is given up. */
+    untilSwitch: Boolean = false,
 ): Cost {
     val ambient = ambientAt(metres, run.density, run.surface)
     val held = if (metres > 0) ascending.problemSolvingSeconds else 0
@@ -399,7 +402,7 @@ private fun heldThenClimbed(
         ascending.switchStops,
     ) ?: return Cost.Stuck
     val path = listOf(second to metres) + (if (held > 0) listOf(second + held to metres) else emptyList()) + climbed.points
-    val up = when (val cost = costOf((second + held) to metres, breathed, climbed, run, factor, handoff)) {
+    val up = when (val cost = costOf((second + held) to metres, breathed, climbed, run, factor, handoff, untilSwitch)) {
         is Cost.Litres -> Cost.Litres(cost.litres, cost.upTo, path)
         is Cost.Unknown -> return Cost.Unknown(cost.source, path)
         Cost.Stuck -> return cost
@@ -570,6 +573,8 @@ private sealed class Cost {
  * stretch of a run is. A switch at a second is made on arriving there, so the stretch that ends at
  * it is still breathed from the source before. One at [start]'s own second is made before the
  * first stretch, as a way up that holds where it begins makes its switch there.
+ *
+ * With [untilSwitch], the cost ends at the first switch away from [breathed] as well.
  */
 private fun costOf(
     start: Pair<Int, Double>,
@@ -578,13 +583,14 @@ private fun costOf(
     run: Run,
     factor: Double,
     handoff: Double,
+    untilSwitch: Boolean = false,
 ): Cost {
     val litres = LinkedHashMap<String, Double>()
     var key = breathed
     var previous = start
     climbed.switches.lastOrNull { it.first == start.first }?.let { key = it.second }
     for (next in climbed.points) {
-        if (previous.second <= handoff) break
+        if (previous.second <= handoff || untilSwitch && key != breathed) break
         val point = if (next.second >= handoff) {
             next
         } else {
