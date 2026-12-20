@@ -32,8 +32,11 @@ export PATH="$JAVA_HOME/bin:$PATH"
 python3 "$repository/tool/libdivecomputer-linux.py" "$source" "$library"
 
 # The source alone: no history, no build results, and no local.properties, which names Windows
-# paths.
+# paths. What an earlier copy held is cleared first, so a file since deleted is not built again;
+# the Gradle caches and build folders stay, which is what makes a second build quick.
 mkdir -p "$tree"
+find "$tree" -mindepth 1 \( -name .gradle -o -name build -o -name .kotlin \) -prune -o -type f -print0 \
+    | xargs -0 rm -f
 (cd "$repository" && tar --exclude='./.git' --exclude='./build' --exclude='*/build' \
     --exclude='./.gradle' --exclude='*/.gradle' --exclude='./.kotlin' --exclude='./local.properties' \
     -cf - .) | (cd "$tree" && tar -xf -)

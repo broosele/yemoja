@@ -373,10 +373,13 @@ def described_types():
     for match in re.finditer(
             r'ItemDescription\(\s*"([a-z0-9_]+)"\s*,\s*listOf\(', text):
         body = balanced(text, text.index('(', match.end() - len('listOf(')))
-        fields = {field: kind for kind, field in
-                  re.findall(r'(\w+Description)\(\s*"([a-z0-9_]+)"', body)}
-        for name in re.findall(r'\b([A-Z_]{2,})\b', body):
-            if name in shared:
+        # In the order written, a shared field where it stands, so the order can be checked.
+        fields = {}
+        for written in re.finditer(r'(\w+Description)\(\s*"([a-z0-9_]+)"|\b([A-Z_]{2,})\b', body):
+            kind, field, name = written.groups()
+            if field:
+                fields[field] = kind
+            elif name in shared:
                 fields[shared[name][1]] = shared[name][0]
         types[match.group(1)] = fields
     return types
@@ -501,7 +504,8 @@ class Checker:
                 self.problems.append('%s: "%s" is not a field of %s' % (where, key, kind))
             self.value(kind, key, value, where)
             for item in (value if isinstance(value, list) else [value]):
-                if isinstance(item, str) and item.startswith('@'):
+                # An id holds no whitespace, so `@willy and I` opening a remark is not one.
+                if isinstance(item, str) and re.fullmatch(r'@\S+', item):
                     self.references.append((where, item[1:]))
 
     def identify(self, ident, kind, where, library=False):
@@ -578,7 +582,8 @@ def check_logbook(checker, folder):
                                     % (os.path.basename(folder), stem, stem))
             continue
         if os.path.isdir(as_dir):
-            for fn in sorted(os.listdir(as_dir)):
+            # Only what the application reads: a desktop.ini beside the items is not one.
+            for fn in sorted(f for f in os.listdir(as_dir) if f.endswith('.json')):
                 checker.identify(fn[:-len('.json')], TYPE_NAMES[name],
                                  os.path.basename(folder) + '/' + fn)
                 checker.item(load(os.path.join(as_dir, fn)), TYPE_NAMES[name],
