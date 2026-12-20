@@ -15,11 +15,9 @@ import yemoja.logic.Types
 import yemoja.logic.slug
 import yemoja.logic.sameSerial
 import yemoja.logic.freeName
+import yemoja.logic.metresApart
 import yemoja.logic.unknownOf
 import yemoja.logic.untilSurfaced
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sqrt
 
 /*
  * What a download makes of what a device hands over.
@@ -34,10 +32,10 @@ import kotlin.math.sqrt
  * **A downloaded dive is a skeleton, deliberately.** It has its times, its depths, its gas and
  * what the computer thought; it has no site until asked, no buddies, no rating, no trip, no tags,
  * and nothing about the conditions but temperature and pressure. A computer does not know those
- * things, and the review is where a user adds them. Nothing else is created at all — no gear, no
- * person, no operator, no trip, no region. `LOGIC-20`.
+ * things, and the review is where a user adds them. Nothing else is created: no gear, no person,
+ * no operator, no trip and no region. `LOGIC-20`.
  *
- * **What is dropped is not reported.** A device offers more than this model keeps, and inventing a
+ * What is dropped is not reported. A device offers more than this model keeps, and inventing a
  * field for each in order to lose nothing would be letting the devices decide what a dive is. So
  * it is dropped, the same way on every download, and divecomputer.md lists what goes. `LOGIC-10`.
  */
@@ -84,7 +82,7 @@ object Download {
         return set
     }
 
-    /** A fix put with the site it belongs to, so that two dives at one place propose one site. */
+    /** Placed is a fix put with the site it belongs to, so that two dives at one place propose one site. */
     private class Placed(val at: Recording.Position, val id: String)
 
     /**
@@ -102,7 +100,7 @@ object Download {
      */
     private fun placedIn(places: MutableList<Placed>, fix: Recording.Position, set: ItemSet):
         String {
-        places.firstOrNull { metresBetween(it.at, fix) <= TOGETHER }?.let { return it.id }
+        places.firstOrNull { metresApart(it.at.latitude, it.at.longitude, fix.latitude, fix.longitude) <= TOGETHER }?.let { return it.id }
         val fields = LinkedHashMap<String, Stored>()
         fields["latitude"] = Stored.Leaf(fix.latitude)
         fields["longitude"] = Stored.Leaf(fix.longitude)
@@ -112,19 +110,6 @@ object Download {
         set.add(id, site)
         places += Placed(fix, id)
         return id
-    }
-
-    /**
-     * How far apart two fixes are, in metres, close enough for a question about hundreds of them.
-     *
-     * Flat rather than spherical: over a kilometre the earth's curve is worth centimetres, and
-     * what this decides is whether two dives were at one place.
-     */
-    private fun metresBetween(one: Recording.Position, other: Recording.Position): Double {
-        val north = (other.latitude - one.latitude) * METRES_PER_DEGREE
-        val shrunk = cos(one.latitude * PI / 180.0)
-        val east = (other.longitude - one.longitude) * METRES_PER_DEGREE * shrunk
-        return sqrt(north * north + east * east)
     }
 
     /** The id of the gear item in [logbook] carrying [serial], or absent where none does. */
@@ -296,9 +281,6 @@ object Download {
 
     /** How near two fixes must be to be one place, in metres. `LOGIC-18`. */
     private const val TOGETHER = 500.0
-
-    /** A degree of latitude, in metres, which is near enough the same everywhere. */
-    private const val METRES_PER_DEGREE = 111_320.0
 
     /** What one recording says, as a dive's fields; [where] is the site it proposes, if any. */
     private fun diveOf(

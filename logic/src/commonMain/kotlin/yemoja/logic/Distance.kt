@@ -23,9 +23,14 @@ fun metresApart(
     otherLongitude: Double,
 ): Double {
     val north = (otherLatitude - latitude) * METRES_PER_DEGREE
-    val east = (otherLongitude - longitude) * METRES_PER_DEGREE * cos(latitude * PI / 180.0)
+    // 179.9 and -179.9 are a fifth of a degree apart across the date line, not 359.8 degrees.
+    val degreesEast = (otherLongitude - longitude + HALF_TURN).mod(FULL_TURN) - HALF_TURN
+    val east = degreesEast * METRES_PER_DEGREE * cos(latitude * PI / 180.0)
     return sqrt(north * north + east * east)
 }
 
 /** A degree of latitude, in metres, which is near enough the same everywhere. */
 private const val METRES_PER_DEGREE = 111_320.0
+
+private const val HALF_TURN = 180.0
+private const val FULL_TURN = 360.0
