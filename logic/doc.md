@@ -1458,8 +1458,17 @@ To settle when we discuss architecture and features:
   **Twenty degrees Celsius, and up to 340 bar.** The coefficients are for one temperature,
   `TEMPERATURE`, so every pressure is what the cylinder reads once it has cooled to that. A fill
   read hot is an error no equation corrects. Past `MOST_PRESSURE` the
-  fit has nothing behind it and a pressure is refused. A temperature that can be chosen is not
-  built.
+  fit has nothing behind it and a blend's pressure is refused. A temperature that can be chosen is
+  not built.
+
+  **A plan's gauges are a real gas too.** The planner turns a cylinder's fill into litres through
+  `litresAt` and the litres left back into bar through `pressureHolding`, and the reserve's bar is
+  worked out the same way. As an ideal gas, a 12 L cylinder of air at 232 bar held about 130 L too
+  many, so the end pressure read high and a reserve could be reported met while about 6 bar
+  short. Outside nought to `MOST_PRESSURE` both carry on as an ideal gas from the nearest end,
+  rather than refuse: a plan may overdraw a cylinder, or ask a reserve no cylinder could hold, and
+  the figure still says by how much. A SAC worked out from a recording stays an ideal gas, which
+  errs high. `FEAT-30`.
 
   **A pressure is the gas's own, so an empty cylinder holds nothing.** A gauge reads a bar less
   than the gas is at, and a cylinder at nought on a gauge still holds a bar of what was in it.

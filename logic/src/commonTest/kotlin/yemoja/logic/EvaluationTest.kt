@@ -287,7 +287,10 @@ class EvaluationTest {
         val litres = 20 * ambientAt(20.0, 1000.0, 1.0) * 10
 
         assertEquals(litres, evaluated.gasUsed.getValue("g1"), 1e-9)
-        assertEquals(listOf(200.0, 200.0 - litres / 12), values(evaluated.pressures.getValue("g1")))
+        val (full, left) = values(evaluated.pressures.getValue("g1"))
+        assertEquals(200.0, full)
+        assertEquals(pressureHolding(Gas.AIR, litresAt(Gas.AIR, 200.0, 12.0) - litres, 12.0), left, 1e-9)
+        assertTrue(left < 200.0 - litres / 12, "a real gas holds less than an ideal one, so more of it is gone")
         assertTrue(evaluated.findings.isEmpty(), "${evaluated.findings}")
     }
 

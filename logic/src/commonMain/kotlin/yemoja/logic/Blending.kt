@@ -75,6 +75,28 @@ fun contentsOf(gas: Gas, bar: Double): Contents {
 }
 
 /**
+ * How many litres a cylinder of [size] litres holds of [gas] at [bar], as a diver counts gas.
+ *
+ * Outside nought to [MOST_PRESSURE] the gas is taken as ideal from the nearest end, rather than
+ * refused. Below nought is a plan breathing more than a cylinder held, and above is a figure no
+ * cylinder is filled to, such as the reserve of a cylinder far too small for its plan.
+ */
+fun litresAt(gas: Gas, bar: Double, size: Double): Double = when {
+    bar <= 0 -> bar * size
+    bar > MOST_PRESSURE -> contentsOf(gas, MOST_PRESSURE).litresIn(size) + (bar - MOST_PRESSURE) * size
+    else -> contentsOf(gas, bar).litresIn(size)
+}
+
+/** The pressure a cylinder of [size] litres reads holding [litres] of [gas]: [litresAt] turned round. */
+fun pressureHolding(gas: Gas, litres: Double, size: Double): Double {
+    if (litres <= 0) return litres / size
+    // More gas reads a higher pressure, so the fit's answer stands wherever it is within the fit.
+    val pressure = amountOf(gas, litres / (size * GAS_CONSTANT * TEMPERATURE)).pressure
+    if (pressure <= MOST_PRESSURE) return pressure
+    return MOST_PRESSURE + (litres - contentsOf(gas, MOST_PRESSURE).litresIn(size)) / size
+}
+
+/**
  * What a cylinder holding [start] holds once [with] has been added until it reads [bar].
  *
  * [bar] is no lower than the pressure [start] is at, since adding a gas lets none out.

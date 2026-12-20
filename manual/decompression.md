@@ -310,6 +310,12 @@ breathed at the depth trouble starts, the reserve is worked out on the leanest a
 warns of it at the deepest such moment. A cylinder with no SAC cannot be
 costed, and one with no size or fill can be costed in litres but not checked against what it holds.
 
+**The pressures are a real gas's.** A cylinder of air at 232 bar holds about 3 % less than 232
+times its size, and one of helium nearly a tenth less, so the gas a plan breathes takes more bar
+off the gauge than simple arithmetic says. The end pressure, the warning that a cylinder runs
+empty, and the reserve in bar are all worked out that way, at 20 °C, as
+[the blending form](getting-started.md#calculations) is.
+
 ## What the model does not know
 
 The model is a description of gas moving through an idealised body. Yours is not one,

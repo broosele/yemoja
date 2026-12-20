@@ -480,12 +480,14 @@ private fun reserveOver(
     unknown?.let { return Reserve.Refused("Cannot be calculated: SAC missing", it, longest.orEmpty()) }
     var judged = true
     val answer = kept.mapValues { (key, moment) ->
-        val volume = run.sources.getValue(key).volume?.takeIf { it > 0 }
+        val source = run.sources.getValue(key)
+        val volume = source.volume?.takeIf { it > 0 }
         val end = evaluated.pressures[key]?.let { series ->
             (series.valueAt(series.size - 1) as? Element.Usable)?.value as? Double
         }
         if (volume == null || end == null) judged = false
-        val bar = volume?.let { moment.extra / it }
+        // Through a real gas, as the end pressure it is compared with is worked out.
+        val bar = volume?.let { pressureHolding(source.gas, moment.extra, it) }
         Kept(
             litres = moment.extra,
             bar = bar,

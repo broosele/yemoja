@@ -588,7 +588,9 @@ private fun walked(
                 ?.let { limits += point.second to it }
         }
         for ((key, fill) in breathing.fills) {
-            val left = fill.gauge - (used[key] ?: 0.0) / fill.volume
+            val spent = used[key] ?: 0.0
+            // Untouched, it reads what it was filled to, rather than that worked out and back.
+            val left = if (spent == 0.0) fill.gauge else pressureHolding(fill.gas, fill.litres - spent, fill.volume)
             gauges.getValue(key) += left
             if (left <= 0 && dry.add(key)) {
                 findings += Finding(
@@ -1462,8 +1464,17 @@ private fun firstReaching(depth: List<Pair<Int, Double>>, metres: Double): Doubl
     return null
 }
 
-/** Fill is what a cylinder was filled to, in bar of gauge pressure, and the litres it holds. */
-internal class Fill(val gauge: Double, val volume: Double)
+/**
+ * Fill is what a cylinder was filled to, in bar of gauge pressure, and the litres of water it holds.
+ *
+ * The gas in it is counted as a real gas, so a cylinder of air at 232 bar holds about 3 % less
+ * than 232 times its volume, and one of helium nearly a tenth less. `LOGIC-45`.
+ */
+internal class Fill(val gas: Gas, val gauge: Double, val volume: Double) {
+
+    /** The gas it holds, in litres as a diver counts gas. */
+    val litres: Double = litresAt(gas, gauge, volume)
+}
 
 /**
  * What [run] breathes from, or null where nothing says.
@@ -1483,7 +1494,7 @@ internal fun breathedBy(run: Run): Breathing? {
         val fills = run.sources.filterKeys { it !in drawn }.mapNotNull { (key, source) ->
             val gauge = source.fill
             val volume = source.volume
-            if (gauge == null || volume == null || volume <= 0) null else key to Fill(gauge, volume)
+            if (gauge == null || volume == null || volume <= 0) null else key to Fill(source.gas, gauge, volume)
         }.toMap()
         val written = run.switches.filter { (_, key) -> key in run.sources }.ifEmpty { listOf(0 to loop.diluent) }
         return Breathing(
@@ -1503,7 +1514,7 @@ internal fun breathedBy(run: Run): Breathing? {
     val fills = run.sources.mapNotNull { (key, source) ->
         val gauge = source.fill
         val volume = source.volume
-        if (gauge == null || volume == null || volume <= 0) null else key to Fill(gauge, volume)
+        if (gauge == null || volume == null || volume <= 0) null else key to Fill(source.gas, gauge, volume)
     }.toMap()
     val most = run.sources.mapValues { (_, source) -> source.mostOxygen }
     val least = run.sources.mapValues { (_, source) -> source.leastOxygen }

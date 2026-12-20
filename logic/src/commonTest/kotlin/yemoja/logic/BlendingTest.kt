@@ -105,6 +105,30 @@ class ContentsTest {
     }
 
     @Test
+    fun `the pressure holding some litres is the one those litres were counted at`() {
+        for (gas in listOf(Gas.AIR, Gas(18, 45), Gas.OXYGEN)) {
+            for (bar in listOf(10.0, 100.0, 232.0, 300.0)) {
+                val litres = litresAt(gas, bar, 12.0)
+                assertEquals(bar, pressureHolding(gas, litres, 12.0), 1e-6, "$gas at $bar bar")
+            }
+        }
+    }
+
+    @Test
+    fun `helium holds a tenth less than its gauge says, and air three per cent`() {
+        assertTrue(litresAt(Gas(0, 100), 200.0, 12.0) < 0.92 * 2400.0)
+        assertEquals(2400.0 / 1.0281, litresAt(Gas.AIR, 200.0, 12.0), 5.0)
+    }
+
+    @Test
+    fun `a cylinder overdrawn or overfilled is counted as an ideal gas`() {
+        assertEquals(-5.0, pressureHolding(Gas.AIR, -60.0, 12.0))
+        val most = litresAt(Gas.AIR, MOST_PRESSURE, 12.0)
+        assertEquals(most + 60.0 * 12.0, litresAt(Gas.AIR, MOST_PRESSURE + 60.0, 12.0), 1e-9)
+        assertEquals(MOST_PRESSURE + 60.0, pressureHolding(Gas.AIR, most + 60.0 * 12.0, 12.0), 1e-9)
+    }
+
+    @Test
     fun `a pressure past what the fit reaches is refused`() {
         assertFailsWith<IllegalArgumentException> { contentsOf(Gas.AIR, MOST_PRESSURE + 1) }
         assertFailsWith<IllegalArgumentException> { contentsOf(Gas.AIR, -1.0) }

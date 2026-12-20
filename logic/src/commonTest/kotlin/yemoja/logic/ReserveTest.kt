@@ -118,7 +118,7 @@ class LostGasReserveTest {
 
         assertEquals(setOf("g1"), done.kept.keys)
         val air = done.kept.getValue("g1")
-        assertEquals(air.litres / 12.0, assertNotNull(air.bar), 1e-9)
+        assertEquals(pressureHolding(Gas.AIR, air.litres, 12.0), assertNotNull(air.bar), 1e-9)
     }
 
     @Test
@@ -205,15 +205,16 @@ class LostGasReserveTest {
 
     @Test
     fun `a cylinder ending with what it keeps held enough at the worst moment`() {
-        // The gauge at any moment is the end pressure plus what the plan breathes after it, so a
-        // cylinder ending on exactly its reserve met the worst moment's need there to the litre.
+        // The gas at any moment is what is left at the end plus what the plan breathes after it, so
+        // a cylinder ending on exactly its reserve met the worst moment's need there to the litre.
         val run = whole(40.0, 25, AIR_ONLY)
         val air = shared(run, deco = emptySet()).kept.getValue("g1")
         val gauge = assertIs<Evaluated.Done>(evaluate(run)).pressures.getValue("g1")
         val at = run.depth.indexOfFirst { it.first == air.second }
         val then = (gauge.valueAt(at) as yemoja.data.Element.Usable).value as Double
 
-        assertEquals(air.needed / 12.0, then - assertNotNull(air.end) + assertNotNull(air.bar), 1e-6)
+        fun litres(bar: Double): Double = litresAt(Gas.AIR, bar, 12.0)
+        assertEquals(air.needed, litres(then) - litres(assertNotNull(air.end)) + litres(assertNotNull(air.bar)), 1e-3)
     }
 
     @Test
