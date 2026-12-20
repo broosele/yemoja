@@ -221,7 +221,6 @@ internal class Attached(
             val known = bytesOf(session.resume(serial)) ?: ByteArray(0)
             library.dc_device_set_fingerprint(device.value, known, known.size)
         }
-        stopAt(null)
         var serial: String? = null
         val events = Libdivecomputer.EventCallback { _, event, data, _ ->
             if (event == Libdivecomputer.DEVINFO && data != null) {
@@ -232,10 +231,7 @@ internal class Attached(
                 session.progress(unsignedAt(data, 0), unsignedAt(data, PROGRESS_MAXIMUM))
             }
         }
-        val asked = Libdivecomputer.DEVINFO or Libdivecomputer.PROGRESS
-        library.dc_device_set_events(device.value, asked, events, null)
         val cancel = Libdivecomputer.CancelCallback { if (session.cancelled) 1 else 0 }
-        library.dc_device_set_cancel(device.value, cancel, null)
         val held = ArrayList<Recording>()
         var unreadable = 0
         val callback = Libdivecomputer.DiveCallback { data, size, fingerprint, fsize, _ ->
@@ -251,14 +247,22 @@ internal class Attached(
             // of one dive.
             1
         }
-        val walked = library.dc_device_foreach(device.value, callback, null)
-        library.dc_device_close(device.value)
-        library.dc_iostream_close(stream)
-        // The library holds the callbacks by address and the JVM only what it can see in use,
-        // so they are kept alive until the device that calls them is closed.
-        Reference.reachabilityFence(events)
-        Reference.reachabilityFence(cancel)
-        Reference.reachabilityFence(callback)
+        // Closed whatever happens, so a failure here does not leave the link to the device open.
+        val walked = try {
+            stopAt(null)
+            val asked = Libdivecomputer.DEVINFO or Libdivecomputer.PROGRESS
+            library.dc_device_set_events(device.value, asked, events, null)
+            library.dc_device_set_cancel(device.value, cancel, null)
+            library.dc_device_foreach(device.value, callback, null)
+        } finally {
+            library.dc_device_close(device.value)
+            library.dc_iostream_close(stream)
+            // The library holds the callbacks by address and the JVM only what it can see in use,
+            // so they are kept alive until the device that calls them is closed.
+            Reference.reachabilityFence(events)
+            Reference.reachabilityFence(cancel)
+            Reference.reachabilityFence(callback)
+        }
         if (session.cancelled || walked == Libdivecomputer.CANCELLED) return emptySequence()
         if (walked == Libdivecomputer.SUCCESS && unreadable > 0) {
             session.stopped("$unreadable of ${held.size + unreadable} dives could not be read, and were left out${Heard.said()}")
