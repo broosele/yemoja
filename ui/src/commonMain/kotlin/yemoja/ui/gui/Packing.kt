@@ -89,7 +89,7 @@ internal fun PackingSets(set: ItemSet, kept: Kept, modifier: Modifier = Modifier
 internal fun PackingView(
     universe: Universe,
     kept: Kept,
-    save: ((asking: String, saved: Saved, named: (Named) -> Unit) -> Unit)?,
+    save: ((asking: String, kind: FileKind, named: (Named) -> Unit) -> Unit)?,
     scrolls: Boolean = true,
 ) {
     val set = universe.logbook
@@ -131,7 +131,7 @@ internal fun PackingView(
             enabled = save != null && !writing,
             onClick = {
                 // Asked here rather than inside the writing, as the logbook's export is. `GUI-37`.
-                save?.invoke("Export the packing list to PDF", Saved.PDF) { to ->
+                save?.invoke("Export the packing list to PDF", FileKind.PDF) { to ->
                     scope.launch {
                         writing = true
                         said = "Writing ${to.called}…"

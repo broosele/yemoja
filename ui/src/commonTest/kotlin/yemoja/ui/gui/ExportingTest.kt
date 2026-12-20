@@ -53,14 +53,14 @@ class NamedAsTest {
 
     @Test
     fun `a name typed bare is given the extension`() {
-        assertEquals("D:/out/log.uddf", namedAs("D:/out/log", Saved.UDDF))
-        assertEquals("C:\\out\\log.uddf", namedAs("C:\\out\\log", Saved.UDDF))
-        assertEquals("D:/out/kit.pdf", namedAs("D:/out/kit", Saved.PDF))
+        assertEquals("D:/out/log.uddf", namedAs("D:/out/log", FileKind.UDDF))
+        assertEquals("C:\\out\\log.uddf", namedAs("C:\\out\\log", FileKind.UDDF))
+        assertEquals("D:/out/kit.pdf", namedAs("D:/out/kit", FileKind.PDF))
     }
 
     @Test
     fun `a name that says what it is is left as typed`() {
-        assertEquals("D:/out/log.xml", namedAs("D:/out/log.xml", Saved.UDDF))
-        assertEquals("D:/my.logs/log.uddf", namedAs("D:/my.logs/log", Saved.UDDF), "a point in the folder")
+        assertEquals("D:/out/log.xml", namedAs("D:/out/log.xml", FileKind.UDDF))
+        assertEquals("D:/my.logs/log.uddf", namedAs("D:/my.logs/log", FileKind.UDDF), "a point in the folder")
     }
 }

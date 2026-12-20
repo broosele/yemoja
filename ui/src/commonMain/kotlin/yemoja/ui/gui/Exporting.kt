@@ -30,22 +30,22 @@ internal fun exportSaid(exported: Exported, to: String): String {
 }
 
 /**
- * Saved is a kind of file the window writes out, and how a platform's dialog asks for one.
+ * FileKind is a kind of file the window writes out, and how a platform's dialog asks for one.
  *
  * [suggested] is the name a dialog offers until the reader types another.
  */
-internal enum class Saved(val extension: String, val described: String, val suggested: String) {
+internal enum class FileKind(val extension: String, val described: String, val suggested: String) {
     UDDF("uddf", "UDDF documents", "logbook.uddf"),
     PDF("pdf", "PDF documents", "packing list.pdf"),
 }
 
 /**
- * [path] with [saved]'s extension after it, where the name the reader typed has no extension of
+ * [path] with [kind]'s extension after it, where the name the reader typed has no extension of
  * its own.
  *
  * A name with a point in it already says what it is, and is left as typed.
  */
-internal fun namedAs(path: String, saved: Saved): String {
+internal fun namedAs(path: String, kind: FileKind): String {
     val name = path.substringAfterLast('/').substringAfterLast('\\')
-    return if ('.' in name) path else "$path.${saved.extension}"
+    return if ('.' in name) path else "$path.${kind.extension}"
 }

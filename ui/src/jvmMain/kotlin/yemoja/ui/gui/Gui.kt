@@ -185,7 +185,7 @@ private fun picked(asking: String): String? {
  * The extension of [kind] is added to a name typed without one. A file already there is asked about
  * rather than written over silently, the dialog itself not asking. `GUI-37`.
  */
-private fun saved(asking: String, kind: Saved): String? {
+private fun saved(asking: String, kind: FileKind): String? {
     val chooser = JFileChooser().apply {
         dialogTitle = asking
         fileSelectionMode = JFileChooser.FILES_ONLY

@@ -239,10 +239,10 @@ internal class Platform(
      * Asks the reader for a file to write an export to, and hands it to `named` once they name one.
      *
      * The platform's, like [pick], answering as it does, and absent where it cannot ask. A name
-     * typed without an extension is given the one [Saved] says, and a file already there is the
+     * typed without an extension is given the one [FileKind] says, and a file already there is the
      * reader's to confirm. `GUI-37`.
      */
-    val save: ((asking: String, saved: Saved, named: (Named) -> Unit) -> Unit)? = null,
+    val save: ((asking: String, kind: FileKind, named: (Named) -> Unit) -> Unit)? = null,
     /**
      * A conversation with the agent the user has installed, or absent where the platform hosts
      * none.
@@ -1181,7 +1181,7 @@ private fun System(
                     // Asked here rather than inside the writing: a platform's dialog waits, and
                     // waiting inside a coroutine the window is running breaks the window's own
                     // machinery.
-                    save("Export this logbook to UDDF", Saved.UDDF) { to ->
+                    save("Export this logbook to UDDF", FileKind.UDDF) { to ->
                         scope.launch { give(universe, to, giving) }
                     }
                 }
@@ -2086,7 +2086,7 @@ private fun Subject(
     today: () -> yemoja.data.Date,
     onFollow: (String) -> Unit,
     /** The platform's dialog for naming a file to write, which the packing list exports through. */
-    save: ((asking: String, saved: Saved, named: (Named) -> Unit) -> Unit)? = null,
+    save: ((asking: String, kind: FileKind, named: (Named) -> Unit) -> Unit)? = null,
 ) {
     val set = universe.logbook
     val user = universe.user

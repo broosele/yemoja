@@ -189,7 +189,7 @@ fun Yemoja(onReading: (Underway?) -> Unit = {}) {
         }
     }
     var named by remember { mutableStateOf<((Named) -> Unit)?>(null) }
-    var naming by remember { mutableStateOf(Saved.UDDF) }
+    var naming by remember { mutableStateOf(FileKind.UDDF) }
     val exported = { document: Uri? ->
         val hand = named
         named = null
@@ -198,8 +198,8 @@ fun Yemoja(onReading: (Underway?) -> Unit = {}) {
     // One dialog a type, the type being fixed when it is made. Asked as a PDF, a provider adds
     // `.pdf` to a name typed without it, as the desktop does. `GUI-37`.
     val exporting = mapOf(
-        Saved.UDDF to rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(UNTYPED), exported),
-        Saved.PDF to rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(PDF), exported),
+        FileKind.UDDF to rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(UNTYPED), exported),
+        FileKind.PDF to rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(PDF), exported),
     )
     // A phone where the screen's shorter side is under 600, which is where Android itself draws
     // the line; a tablet is laid out as a desktop is. `PHONE-3`.
@@ -486,7 +486,7 @@ private fun copiedIn(context: Context, document: Uri): Picked {
  * Written in the app's cache, the logbook writing by path, and then copied into the document
  * through its provider. `AND-9`.
  */
-private fun namedFor(context: Context, document: Uri, kind: Saved): Named {
+private fun namedFor(context: Context, document: Uri, kind: FileKind): Named {
     val folder = context.cacheDir.resolve("export")
     folder.mkdirs()
     val written = folder.resolve(kind.suggested)
