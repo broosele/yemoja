@@ -291,8 +291,9 @@ after the field.
   mark the two kinds of pointer, and may not contain a line break, a tab, or any other
   character you would not see. Characters that reorder what is shown are refused as well,
   so that what a file says is what you read.
-- **multiline text** — line breaks are allowed. Tabs are not, nor is anything else you
-  would not see.
+- **multiline text** — line breaks are allowed, written `\n`. One written as Windows writes it,
+  `\r\n`, is read as a line break too, and saved as `\n`. Tabs are not allowed, nor is anything
+  else you would not see.
 
   **`@` points at things here too**, as it does in a field: writing `@willy` in
   a remark names the item with that id. It is a convention and nothing more — a remark is

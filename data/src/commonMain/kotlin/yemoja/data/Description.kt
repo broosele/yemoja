@@ -501,8 +501,9 @@ class MultilineTextDescription(
 
     override val valueType: KClass<*> get() = String::class
 
+    // A line ended as Windows ends one, or as old Macs did, is a line ended. Written back, it is `\n`.
     protected override fun interpret(given: Any?, overrides: Boolean): Result<Any> =
-        if (given is String) resultOf(given, given, overrides)
+        if (given is String) resultOf(given.replace("\r\n", "\n").replace('\r', '\n'), given, overrides)
         else Result.Unusable(Stored.Leaf(given), "$name should be text")
 
     override fun validate(value: Any): Validity = when {

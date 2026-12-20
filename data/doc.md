@@ -1206,8 +1206,11 @@ To settle when we discuss architecture:
   Persian and Indic writing needs the non-joiner. Refusing the whole of the format category
   would have been three lines shorter and would have turned away text a diver might type.
 
-  Prose is the same rule with the newline excepted, so it refuses a carriage return too and
-  the format has one line ending rather than two.
+  Prose is the same rule with the newline excepted, and the format has one line ending rather
+  than two. *Amended* on 2026-12-20, at the author's word: a carriage return in prose, alone or
+  before a newline, is read as a newline rather than refused, so a remark written with Windows
+  line ends is usable, and it is saved with `\n`. It was refused, which spoiled a whole remark
+  for an ending nobody can see.
 
   It matters most in a `name`, because an id is proposed from one: two names that look alike
   and differ would become two people. `DATA-84` closes the other half by keeping the id itself
