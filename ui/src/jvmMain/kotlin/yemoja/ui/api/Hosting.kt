@@ -74,7 +74,12 @@ data class Started(val command: String, val arguments: List<String> = emptyList(
 class Hosted(
     private val started: Started,
     private val socket: ToolSocket,
-    /** The logbook being talked about. The agent is not started here and cannot read it. */
+    /**
+     * The logbook being talked about.
+     *
+     * The agent is not started here, and is asked not to read its files unless *Allow raw file
+     * access* is ticked. `API-10`.
+     */
     private val folder: String,
     private val scope: CoroutineScope,
     /**

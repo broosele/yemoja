@@ -368,7 +368,7 @@ internal val TOOL_NAMES: List<String> = listOf(
 )
 
 /** The manual's chapters an agent may read, being the definition of what it is reading. */
-private val CHAPTERS: List<String> = listOf("data-fields.md", Tools.FORMAT)
+private val CHAPTERS: List<String> = listOf("data-fields.md", Tools.FORMAT, "planning-from-a-file.md")
 
 /** What the briefing is called as a resource. On disk it takes the names agents read. */
 internal const val BRIEFING = "briefing.md"

@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.io.asSink
 import kotlinx.io.asSource
 import kotlinx.io.buffered
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetAddress
@@ -187,11 +188,19 @@ private const val LETTING_GO = 2_000L
 /** How long a connection has to say the token, in milliseconds. */
 private const val TOKEN_PATIENCE = 5_000
 
-/** The first line [from] gives, without its ending, or absent where it gives none. */
+/**
+ * The first line [from] gives, without its ending, or absent where it gives none.
+ *
+ * A connection that falls silent past its timeout, or is reset, gives none.
+ */
 private fun lineOf(from: InputStream): String? {
     val said = StringBuilder()
     while (said.length < TOKEN_LENGTH * 2) {
-        val read = from.read()
+        val read = try {
+            from.read()
+        } catch (failed: IOException) {
+            return null
+        }
         if (read < 0) return null
         if (read == '\n'.code) return said.toString().trim()
         said.append(read.toChar())

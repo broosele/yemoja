@@ -22,6 +22,7 @@ What exists:
   items themselves.
 - The resources data-fields.md and data-format.md are the manual's own definition of every field
   and of how values are written. Read them when a field's meaning is not obvious from its name.
+  The resource planning-from-a-file.md gives every field of a plan.
 - You reach the logbook through these tools. Its files are on disk, but they are not yours to
   read or edit unless the user ticks *Allow raw file access*, and the files tool is refused until
   they do. Where the tools fall short, a field they will not answer or data they call invalid, say

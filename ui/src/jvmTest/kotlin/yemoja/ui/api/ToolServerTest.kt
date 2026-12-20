@@ -132,6 +132,15 @@ class ToolServerTest {
         val text = (read.contents.single() as TextResourceContents).text
         assertTrue(text.startsWith("#"), "a chapter of the manual, not ${text.take(40)}")
     }
+
+    @Test
+    fun `the chapter the plan tool points to can be read`() = connected { client ->
+        assertTrue("planning-from-a-file.md" in INSTRUCTIONS)
+        val asked = ReadResourceRequestParams("yemoja://manual/planning-from-a-file.md")
+        val read = client.readResource(ReadResourceRequest(asked))
+        val text = (read.contents.single() as TextResourceContents).text
+        assertTrue(text.startsWith("#"), "a chapter of the manual, not ${text.take(40)}")
+    }
 }
 
 /** Long enough for a slow machine, and short enough that a hung pipe fails rather than waits. */

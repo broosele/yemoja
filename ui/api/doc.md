@@ -351,8 +351,9 @@ behaviour of its own, that behaviour is in the wrong place.
   with the user's rights, and its own file tools run in its own process, so what the window can
   refuse is only what the agent asks it. Rather than pretend to a fence, the position is made
   honest and put in the user's hands. Off, the window refuses the agent's requests to read or write
-  a file, refuses permission for its own tools of the reading and editing kinds, and never tells it
-  where the logbook is: the `files` tool, which answers the path, is refused naming the box. On,
+  a file, refuses permission for its own tools of the reading and editing kinds, and refuses the
+  `files` tool, which answers the path, naming the box. What the agent can tell of the path from
+  its own working folder is `API-10`'s. On,
   the window serves a file read or written inside the logbook or the agent's own folder, allows
   the agent's own tools of the reading, editing, deleting, moving and searching kinds whose every
   named location lies inside those two, and `files` answers the path, the format chapter, and the
