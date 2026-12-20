@@ -385,6 +385,22 @@ Kept with their identifiers so earlier discussion still resolves. `GUI-1` and `G
 are not among them: they were never questions, only the priority list above, mislabelled
 once and corrected. The numbers stay unused rather than being given to something else.
 
+- **GUI-62 — How a dive's cylinders go back to the recording's.** *Settled:* **Revert beside the
+  block's tabs**, at the author's word on 2026-12-20.
+
+  A dive's cylinders are worked out from its primary profile until the user edits one, when they
+  become the dive's own, `RECON-7`. Nothing turned them back, so a slip made a copy for good, and
+  the copy no longer followed the recording. The block now says *as recorded*, or *as planned*,
+  beside its tabs while it is worked out, and offers *Revert* once it is the dive's own. Revert
+  writes the field empty at once, as adding or taking away a tab does, because the collection is
+  rewritten whole and a draft on its entries would be a draft on nothing.
+
+  **Revert is offered only where there is something to go back to.** A dive logged before
+  recordings kept their cylinders holds its own over a recording with none, and Revert there would
+  leave it with no cylinders at all.
+
+  The recording's own cylinders are not in the form, `GUI-61`; the card shows them.
+
 - **GUI-61 — What a dive's form offers of its profiles.** *Settled:* **a recording offers what a
   user corrects, and a plan offers its remarks and a way into the planner**, at the author's word
   on 2026-12-20.

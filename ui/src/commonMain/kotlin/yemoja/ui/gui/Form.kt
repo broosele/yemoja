@@ -344,6 +344,22 @@ private fun KeyedEditor(label: String, name: String, item: Item, draft: Draft) {
                 draft.tabs[tab] = entries.size
             },
         )
+        when (collectionOriginOf(item, name)) {
+            CollectionOrigin.DERIVED -> Text(
+                text = if (diveIsPlanned(item)) "as planned" else "as recorded",
+                style = MaterialTheme.typography.bodySmall,
+                fontStyle = FontStyle.Italic,
+                color = MaterialTheme.colorScheme.outline,
+            )
+            CollectionOrigin.REVERTIBLE -> TextButton(
+                onClick = {
+                    entries.forEach { (_, entry) -> draft.dropAll(entry) }
+                    changer.change(listOf(Change.Write(item, name, null)))
+                    draft.tabs[tab] = 0
+                },
+            ) { Text("Revert") }
+            CollectionOrigin.WRITTEN -> Unit
+        }
     }
     val said = entries.joinToString(", ") { (key, entry) -> entryLabelOf(key, entry) }.ifEmpty { null }
     FoldingInset(label, tab, said, draft, beside = tabs) {
@@ -360,6 +376,51 @@ private fun KeyedEditor(label: String, name: String, item: Item, draft: Draft) {
         }
     }
 }
+
+/**
+ * CollectionOrigin is where a keyed collection the model may work out comes from, as a form
+ * offers it.
+ */
+internal enum class CollectionOrigin {
+    /** Worked out, and shown as such. An edit to an entry makes the collection the item's own. */
+    DERIVED,
+
+    /** The item's own, written over one the model would work out, which Revert goes back to. */
+    REVERTIBLE,
+
+    /**
+     * Written, with nothing to go back to.
+     *
+     * A collection the model never works out, and a dive's cylinders where its primary profile
+     * keeps none, which is a dive logged before recordings kept their own. Revert there would
+     * leave the dive with no cylinders.
+     */
+    WRITTEN,
+}
+
+/**
+ * Where [name] of [item] comes from, for a keyed collection. `GUI-62`.
+ *
+ * A dive's cylinders are the only such collection today. `RECON-7`.
+ */
+internal fun collectionOriginOf(item: Item, name: String): CollectionOrigin {
+    val field = item.description[name] ?: return CollectionOrigin.WRITTEN
+    val role = field.role as? Role.Overrideable ?: return CollectionOrigin.WRITTEN
+    val read = item.read(name) as? Result.Usable ?: return CollectionOrigin.WRITTEN
+    return when (read.origin) {
+        Result.Origin.DERIVED -> CollectionOrigin.DERIVED
+        Result.Origin.OVERRIDDEN -> {
+            val worked = role.compute(item) as? Result.Usable
+            val holds = (worked?.value as? Map<*, *>)?.isNotEmpty() == true
+            if (holds) CollectionOrigin.REVERTIBLE else CollectionOrigin.WRITTEN
+        }
+        Result.Origin.STORED -> CollectionOrigin.WRITTEN
+    }
+}
+
+/** Whether [item] is a dive holding only plans. */
+private fun diveIsPlanned(item: Item): Boolean =
+    item.description == Types.DIVE && (item.single<Boolean>("planned") as? Result.Usable)?.value == true
 
 /**
  * The fields of a recording a dive's form offers, which are the ones a user corrects.

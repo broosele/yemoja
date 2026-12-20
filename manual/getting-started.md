@@ -243,6 +243,11 @@ on the card, and a depth or a duration is corrected on the dive itself. **A plan
 one line what the plan comes to, takes your remarks, and has **Edit plan**, which opens it in the
 planner; a plan is changed there and nowhere else. Save or cancel the form first.
 
+**A dive's cylinders** are one block, and say *as recorded* beside their tabs while they are the
+primary recording's, or *as planned* on a dive not yet made. Change one and they become the
+dive's own, with the rest copied along. **Revert** beside the tabs then throws that copy away and
+takes the recording's back. Like adding or taking away a tab, it happens at once.
+
 On gear, the fields that only mean something for one kind of item are folded away on the rest:
 a serial number, an access code and a salt density on anything that is not an instrument, a
 capacity on anything that is not a cylinder. They are there under the **more fields** button when

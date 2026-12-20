@@ -359,7 +359,8 @@ columns mapped by the user rather than guessed.
     and from then on they are the user's. The primary recording is then worked out with the
     dive's, its SAC and its model alike, while it still holds what its computer said. Another
     recording's cylinders are not the dive's, and editing them is refused. A download never
-    writes the dive's own.
+    writes the dive's own. The form's Revert takes the dive's own away, and the recording's
+    return, `GUI-62`.
 
   Which fields count is narrower than the rule sounds. It holds for sources that carry no ids,
   a download, a UDDF file and a Diving Log export; another Yemoja logbook's dive is the same item
