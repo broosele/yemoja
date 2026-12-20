@@ -531,7 +531,8 @@ internal fun numberOf(field: FieldDescription, value: Any): String {
     if (field !is NumberDescription) return wordOf(field, value)
     val number = (value as? Number)?.toDouble() ?: return field.format(value, Units.DEFAULT)
     if (field.name in OFFSETS) return offsetOf(number)
-    if (field.name in INTERVALS) return intervalOf(number)
+    if (field.name == SURFACE_INTERVAL) return intervalOf(number)
+    if (field.name in IN_HOURS) return "${hoursOf(number)} h"
     if (field.dimension == Dimension.TIME) return clockOf(number)
     if (field.name in PARTIAL_PRESSURES) return rounded(number, 2)
     // The air's pressure is a bar and a few thousandths, and the thousandths are the whole of it:
@@ -583,12 +584,16 @@ private val SYMBOLS: Map<Dimension, String> = mapOf(
 internal val OFFSETS: Set<String> = setOf("time_zone_offset", "recorded_time_offset")
 
 /**
- * The fields holding a time between dives, which runs to hours and days rather than minutes.
+ * The fields holding a time that runs to hours rather than minutes.
  *
  * Seconds in the file like any time. Read and typed as hours and minutes, since as minutes and
- * seconds a night's rest reads `720:00` and eight weeks `80640:00`. `GUI-64`.
+ * seconds a night's rest reads `720:00` and an eighteen-hour wait before flying `1080:00`.
+ * `GUI-64`.
  */
-internal val INTERVALS: Set<String> = setOf("surface_interval")
+internal val IN_HOURS: Set<String> = setOf("surface_interval", "no_flight_time", "desaturation_time")
+
+/** The one of them also read in days, being the only one that runs to weeks. */
+private const val SURFACE_INTERVAL = "surface_interval"
 
 /** How long past which an interval is read in days. */
 private const val INTERVAL_IN_DAYS = 48 * 3600.0

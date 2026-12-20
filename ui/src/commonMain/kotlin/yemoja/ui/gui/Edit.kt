@@ -317,7 +317,7 @@ internal fun kindOf(field: FieldDescription): Kind = when {
     }
     field is NumberDescription -> when {
         field.name in OFFSETS -> Kind.OFFSET
-        field.name in INTERVALS -> Kind.HOURS
+        field.name in IN_HOURS -> Kind.HOURS
         field.dimension == Dimension.TIME -> Kind.CLOCK
         else -> Kind.NUMBER
     }

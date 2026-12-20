@@ -40,6 +40,17 @@ class IntervalTest {
     }
 
     @Test
+    fun `a profile's waits are hours and minutes, and never days`() {
+        val profile = Types.DIVE["profiles"].let { it as yemoja.data.OwnedItemDescription }.description
+        for (name in listOf("no_flight_time", "desaturation_time")) {
+            val wait = profile[name]!!
+            assertEquals(Kind.HOURS, kindOf(wait))
+            assertEquals("18:00 h", numberOf(wait, 64_800.0))
+            assertEquals("72:00 h", numberOf(wait, 259_200.0))
+        }
+    }
+
+    @Test
     fun `a dive's duration is still minutes and seconds`() {
         assertEquals(Kind.CLOCK, kindOf(Types.DIVE["duration"]!!))
     }

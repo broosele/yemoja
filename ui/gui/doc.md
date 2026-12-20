@@ -395,8 +395,9 @@ once and corrected. The numbers stay unused rather than being given to something
   are noise. It is typed as hours and minutes, or as hours alone, whatever its length, so a box
   opened to correct it holds the exact figure.
 
-  Only `surface_interval` is read this way. `no_flight_time` and `desaturation_time` also run to
-  hours and are still minutes and seconds.
+  A recording's `no_flight_time` and `desaturation_time` run to hours too, and are read and typed
+  the same way, `18:00 h`, but never in days: neither runs to weeks, and the hours are what is
+  acted on. The planner already said both in words, `18 hours`, and still does.
 
 - **GUI-63 — How a calculated field is corrected.** *Settled:* **by clicking its value**, at the
   author's word on 2026-12-20.

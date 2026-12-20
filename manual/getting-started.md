@@ -234,8 +234,8 @@ you type.
   another to add that set too. A piece of your own gear already on the list is not added again,
   and generic items such as lead blocks are added as often as the sets list them. A piece of
   your own named twice says **duplicate item** beneath it.
-- A time is typed as minutes and seconds, `42:30`, or as minutes alone. A surface interval is
-  typed as hours and minutes, `1:45`, or as hours alone.
+- A time is typed as minutes and seconds, `42:30`, or as minutes alone. A surface interval, a
+  no-fly time and a desaturation time are typed as hours and minutes, `1:45`, or as hours alone.
 
 On a dive, **a recording's tab** offers what you might need to correct: which computer it came
 from, when it started, the water and your remarks. What the computer measured is

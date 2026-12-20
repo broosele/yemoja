@@ -408,7 +408,8 @@ that is the only record of it.
 
 - `no_flight_time` (number) — how long the computer said to wait before flying, at the
   end of the dive.
-- `desaturation_time` (number) — how long it reckoned you would take to offgas.
+- `desaturation_time` (number) — how long it reckoned you would take to offgas. Both are shown
+  and typed as hours and minutes, `18:00 h`.
 - `tolerances` (owned item) — how much detail was dropped when the recording was taken
   in, where that is known. Described below.
 - `depth` (series) — how deep, throughout. It runs to the moment you surfaced and stops there.
