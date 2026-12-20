@@ -232,7 +232,8 @@ private fun written(value: Double, decimals: Int): String {
     // Too large to scale has no digits after the point to round away.
     if (!scaled.isFinite()) return plain(value.toString())
     val whole = if (scaled < 0) -floor(-scaled + 0.5) else floor(scaled + 0.5)
-    return plain((whole / scale).toString())
+    // Adding nought turns -0.0, which a small negative value rounds to, into 0.0, written `0`.
+    return plain((whole / scale + 0.0).toString())
 }
 
 /**
@@ -324,6 +325,8 @@ class NumberDescription(
 
     override fun validate(value: Any): Validity = when {
         value !is Double -> Validity.Invalid("$name should be a number")
+        // Refused as `read` refuses it, since `written` would save it as nought.
+        !value.isFinite() -> Validity.Invalid("$name should be a number, but was $value")
         range != null && value !in range ->
             Validity.Invalid("$name should be within $range$unit, but was $value$unit")
 

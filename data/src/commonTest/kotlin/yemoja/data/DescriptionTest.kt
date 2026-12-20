@@ -83,6 +83,20 @@ class ValueDescriptionTest {
     }
 
     @Test
+    fun `a number that is not finite is invalid however it was made`() {
+        val depth = NumberDescription("max_depth", Dimension.LENGTH)
+        assertIs<Validity.Invalid>(depth.validate(Double.NaN))
+        assertIs<Validity.Invalid>(depth.validate(Double.POSITIVE_INFINITY))
+        assertIs<Validity.Valid>(depth.validate(12.0))
+    }
+
+    @Test
+    fun `a small negative number is written as nought without a sign`() {
+        val depth = NumberDescription("max_depth", Dimension.LENGTH)
+        assertEquals("0", depth.format(-0.0003, Units.DEFAULT))
+    }
+
+    @Test
     fun `a whole number takes no decimal point`() {
         val rating = WholeNumberDescription("rating", range = 1..10)
         assertEquals(7, usable(rating, "7"))
