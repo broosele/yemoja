@@ -531,6 +531,7 @@ internal fun numberOf(field: FieldDescription, value: Any): String {
     if (field !is NumberDescription) return wordOf(field, value)
     val number = (value as? Number)?.toDouble() ?: return field.format(value, Units.DEFAULT)
     if (field.name in OFFSETS) return offsetOf(number)
+    if (field.name in INTERVALS) return intervalOf(number)
     if (field.dimension == Dimension.TIME) return clockOf(number)
     if (field.name in PARTIAL_PRESSURES) return rounded(number, 2)
     // The air's pressure is a bar and a few thousandths, and the thousandths are the whole of it:
@@ -580,6 +581,36 @@ private val SYMBOLS: Map<Dimension, String> = mapOf(
  * `LOGIC-32`.
  */
 internal val OFFSETS: Set<String> = setOf("time_zone_offset", "recorded_time_offset")
+
+/**
+ * The fields holding a time between dives, which runs to hours and days rather than minutes.
+ *
+ * Seconds in the file like any time. Read and typed as hours and minutes, since as minutes and
+ * seconds a night's rest reads `720:00` and eight weeks `80640:00`. `GUI-64`.
+ */
+internal val INTERVALS: Set<String> = setOf("surface_interval")
+
+/** How long past which an interval is read in days. */
+private const val INTERVAL_IN_DAYS = 48 * 3600.0
+
+/**
+ * Seconds as an interval is read: hours and minutes up to two days, whole days past them.
+ *
+ * Past two days the interval no longer bears on the gas a body carries, and the minutes are
+ * noise.
+ *
+ * Examples: `1:45 h`, `47:59 h`, `56 days`.
+ */
+internal fun intervalOf(seconds: Double): String =
+    if (seconds > INTERVAL_IN_DAYS) "${(seconds / 86400).roundToLong()} days" else "${hoursOf(seconds)} h"
+
+/** Seconds as hours and minutes, `1:45`, a sign in front where they are negative. */
+internal fun hoursOf(seconds: Double): String {
+    val minutes = (seconds / 60).roundToLong()
+    val sign = if (minutes < 0) "-" else ""
+    val whole = abs(minutes)
+    return sign + (whole / 60) + ":" + (whole % 60).toString().padStart(2, '0')
+}
 
 /** Seconds as hours and minutes with a sign always in front: `+2:00`, `-3:30`, `+0:00`. */
 internal fun offsetOf(seconds: Double): String {

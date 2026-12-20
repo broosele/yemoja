@@ -717,6 +717,7 @@ private fun SingleEditor(
             hint = when (kind) {
                 Kind.CLOCK -> "m:ss"
                 Kind.OFFSET -> "+h:mm"
+                Kind.HOURS -> "h:mm"
                 else -> ""
             },
         )

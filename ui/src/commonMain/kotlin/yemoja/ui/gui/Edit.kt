@@ -299,6 +299,8 @@ internal enum class Kind {
     KEY, GAS,
     /** How far one clock is ahead of another, typed as hours and minutes: `+2:00`. */
     OFFSET,
+    /** A time long enough to be counted in hours, typed as hours and minutes: `1:45`. */
+    HOURS,
     /** Not as a field: a series is read on the graph. */
     NONE,
 }
@@ -315,6 +317,7 @@ internal fun kindOf(field: FieldDescription): Kind = when {
     }
     field is NumberDescription -> when {
         field.name in OFFSETS -> Kind.OFFSET
+        field.name in INTERVALS -> Kind.HOURS
         field.dimension == Dimension.TIME -> Kind.CLOCK
         else -> Kind.NUMBER
     }
@@ -390,6 +393,7 @@ internal fun textOf(field: FieldDescription, value: Any?): String = when (value)
         when (kindOf(field)) {
             Kind.CLOCK -> clockOf(value.toDouble())
             Kind.OFFSET -> offsetOf(value.toDouble())
+            Kind.HOURS -> hoursOf(value.toDouble())
             else -> numberOf(field, value)
         }
     }
@@ -403,6 +407,7 @@ internal fun givenOf(kind: Kind, text: String): Any? {
     return when (kind) {
         Kind.CLOCK -> secondsOf(trimmed)?.toString() ?: trimmed
         Kind.OFFSET -> offsetSecondsOf(trimmed)?.toString() ?: trimmed
+        Kind.HOURS -> hoursSecondsOf(trimmed)?.toString() ?: trimmed
         else -> trimmed
     }
 }
@@ -425,6 +430,10 @@ internal fun offsetSecondsOf(typed: String): Long? {
         else -> null
     }
 }
+
+/** Seconds from `h:mm`, or from a bare number of hours; absent where it is neither. */
+internal fun hoursSecondsOf(typed: String): Long? =
+    if (typed.startsWith("+")) null else offsetSecondsOf(typed)
 
 /** Seconds from `m:ss`, or from a bare number of minutes; absent where it is neither. */
 internal fun secondsOf(clock: String): Long? {

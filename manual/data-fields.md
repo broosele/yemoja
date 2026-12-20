@@ -184,7 +184,8 @@ All three can be corrected where the calculation is wrong.
   it is worked from ended after this one began, the interval is shown as something that cannot be
   calculated. Write it
   yourself for a dive whose predecessor is not in this logbook — an imported dive often knows
-  the interval without knowing the dive.
+  the interval without knowing the dive. Shown as hours and minutes, `1:45 h`, and past two days
+  as days, `56 days`; typed as hours and minutes.
 - `dive_trip` (reference) — the trip this dive was part of. Where a trip has legs, name
   the leg: a trip's list of dives gathers its own and those of everything beneath it.
 - `operator` (reference) — who you dived with.

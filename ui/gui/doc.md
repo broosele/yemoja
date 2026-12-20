@@ -385,6 +385,19 @@ Kept with their identifiers so earlier discussion still resolves. `GUI-1` and `G
 are not among them: they were never questions, only the priority list above, mislabelled
 once and corrected. The numbers stay unused rather than being given to something else.
 
+- **GUI-64 — How a surface interval is read and typed.** *Settled:* **as hours and minutes, and
+  past two days as whole days**, at the author's word on 2026-12-20.
+
+  Every time was read and typed as minutes and seconds, which is how a dive's length is quoted. A
+  surface interval runs to hours and weeks, and read that way a night's rest was `720:00` and a
+  planned dive eight weeks after the last one `80456:00`. So an interval reads `1:45 h` up to two
+  days and `56 days` past them, when it no longer bears on the gas a body carries and the minutes
+  are noise. It is typed as hours and minutes, or as hours alone, whatever its length, so a box
+  opened to correct it holds the exact figure.
+
+  Only `surface_interval` is read this way. `no_flight_time` and `desaturation_time` also run to
+  hours and are still minutes and seconds.
+
 - **GUI-63 — How a calculated field is corrected.** *Settled:* **by clicking its value**, at the
   author's word on 2026-12-20.
 
