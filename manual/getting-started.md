@@ -237,6 +237,12 @@ you type.
   your own named twice says **duplicate item** beneath it.
 - A time is typed as minutes and seconds, `42:30`, or as minutes alone.
 
+On a dive, **a recording's tab** offers what you might need to correct: which computer it came
+from, when it started, the water and your remarks. What the computer measured is
+on the card, and a depth or a duration is corrected on the dive itself. **A plan's tab** says in
+one line what the plan comes to, takes your remarks, and has **Edit plan**, which opens it in the
+planner; a plan is changed there and nowhere else. Save or cancel the form first.
+
 On gear, the fields that only mean something for one kind of item are folded away on the rest:
 a serial number, an access code and a salt density on anything that is not an instrument, a
 capacity on anything that is not a cylinder. They are there under the **more fields** button when

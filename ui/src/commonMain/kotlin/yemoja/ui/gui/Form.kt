@@ -73,6 +73,7 @@ import yemoja.data.KeyReferenceDescription
 import yemoja.data.Layout
 import yemoja.data.OwnedItem
 import yemoja.data.Reference
+import yemoja.data.ReferenceableItem
 import yemoja.data.ReferenceDescription
 import yemoja.data.Result
 import yemoja.data.Role
@@ -350,9 +351,61 @@ private fun KeyedEditor(label: String, name: String, item: Item, draft: Draft) {
             Aside("none yet")
         } else {
             Spacer(modifier = Modifier.height(HALF))
-            EditFields(entries[at].second, draft)
+            val (key, entry) = entries[at]
+            when {
+                item.description != Types.DIVE || name != PROFILES -> EditFields(entry, draft)
+                isPlanned(entry) -> PlanEntry(item, key, entry, draft)
+                else -> Rows(RECORDING_FIELDS.mapNotNull { entry.description[it] }, entry, draft)
+            }
         }
     }
+}
+
+/**
+ * The fields of a recording a dive's form offers, which are the ones a user corrects.
+ *
+ * The computer's own record of the dive is shown on the card and not offered here: its depths,
+ * duration and temperatures are the dive's, and corrected on the dive. The start stays, for a
+ * computer whose clock was wrong. `GUI-61`.
+ */
+internal val RECORDING_FIELDS: List<String> = listOf("dive_computer", "start_date", "start_time", "water_type", "remarks")
+
+/**
+ * A plan on a dive's form: what it comes to, its remarks, and a way into the planner.
+ *
+ * **A plan is changed in the planner and nowhere else.** Its settings and lines are the
+ * planner's, and a plan edited field by field here no longer matched what they would make.
+ * *Edit plan* waits for Save or Cancel, since the planner rewrites the dive's profiles and an
+ * unsaved edit to them would be lost. `GUI-61`.
+ */
+@Composable
+private fun PlanEntry(dive: Item, key: String, plan: Item, draft: Draft) {
+    Text(
+        text = planSummaryOf(plan) ?: "nothing planned yet",
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.padding(bottom = HALF),
+    )
+    plan.description["remarks"]?.let { Rows(listOf(it), plan, draft) }
+    val opener = LocalPlanOpener.current
+    val id = (dive as? ReferenceableItem)?.let { dive.set.idOf(it) }
+    if (opener != null && id != null) {
+        TextButton(onClick = { opener(Bound.Editing(id, key)) }, enabled = draft.isEmpty) { Text("Edit plan") }
+    }
+}
+
+/**
+ * A plan in one line: how deep and how long, what it breathes, and its gradient factors.
+ *
+ * Example: `40 m · 40:27 · Steel 12, G2 · GF 0.3/0.75`.
+ */
+internal fun planSummaryOf(plan: Item): String? {
+    fun said(name: String): String? = plan.description[name]?.let { shownOf(it, plan) }?.takeIf { !it.wrong }?.text
+    val gases = shownEntriesOf(plan, "gas_sources").joinToString(", ") { (key, entry) -> entryLabelOf(key, entry) }
+    val low = said("gradient_factor_low")
+    val high = said("gradient_factor_high")
+    val factors = if (low != null && high != null) "GF $low/$high" else null
+    return listOfNotNull(said("max_depth"), said("duration"), gases.ifEmpty { null }, factors)
+        .joinToString(" · ").ifEmpty { null }
 }
 
 /**

@@ -385,6 +385,30 @@ Kept with their identifiers so earlier discussion still resolves. `GUI-1` and `G
 are not among them: they were never questions, only the priority list above, mislabelled
 once and corrected. The numbers stay unused rather than being given to something else.
 
+- **GUI-61 — What a dive's form offers of its profiles.** *Settled:* **a recording offers what a
+  user corrects, and a plan offers its remarks and a way into the planner**, at the author's word
+  on 2026-12-20.
+
+  A profile tab offered every field a profile has: nineteen in view and twenty-one more behind the
+  fold, with blocks for its tolerances, its cylinders and its runtime lines. Most were the
+  planner's settings, which mean nothing on a recording, or a computer's own record of the dive,
+  which the dive already shows: the start, duration and depths stood once locked on the dive and
+  again writable in the tab, with nothing joining the two. A dive downloaded from one computer
+  came to about a hundred editable slots, of which the user writes a handful.
+
+  So a recording's tab offers its computer, its start date and time, its water type and its
+  remarks. The start stays for a computer whose clock was wrong, and for lining up a second one.
+  Everything else it holds is shown on the card, and the dive's own fields are where a figure is
+  corrected.
+
+  A plan's tab says in one line how deep and how long it goes, what it breathes and its gradient
+  factors, offers its remarks, and has *Edit plan*. A plan is changed in the planner and nowhere
+  else: its settings and lines are what the planner keeps to reopen it, `DATA-129`, and a plan
+  changed field by field here stopped matching them. *Edit plan* waits until the form is saved or
+  cancelled, since the planner rewrites the dive's profiles.
+
+  The card is unchanged and shows all of both.
+
 - **GUI-60 — How a packing list is made.** *Settled:* **a third subtab in the Gear tab, *Packing*,
   after the two types: the gear sets with a box to tick each, and beside them what the ticked sets
   come to, by category, with the mass and the lead, and *Export to PDF*.** `FEAT-27`.
