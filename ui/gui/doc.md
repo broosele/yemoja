@@ -1921,7 +1921,7 @@ once and corrected. The numbers stay unused rather than being given to something
   and a form's field cannot come apart. Nothing is typed into a chooser; the menu does the work.
 
   **The machinery is folded away with what does not apply.** A housekeeping field — a dive's
-  `time_zone_offset`, `planned` and `primary_profile` — is reachable and out of the way, behind the
+  `time_zone_offset` and `primary_profile` — is reachable and out of the way, behind the
   same *N more fields* line that holds the fields of another kind of gear. Both are things a reader
   is not looking for and must still be able to reach.
 
