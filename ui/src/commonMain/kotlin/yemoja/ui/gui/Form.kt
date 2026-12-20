@@ -476,13 +476,11 @@ internal fun planSummaryOf(plan: Item): String? {
  * **The label sits beside the widget**, ranged against it as a card ranges a label against a
  * value, so a field is in the same place read and written. `GUI-29`.
  *
- * **A field the model fills in is drawn the same whether or not it had an answer today.** It is
- * its own box, locked, holding what was calculated or a dash for nothing, with *override* in a
- * slot of its own beside it. Before this a calculation that succeeded gave a line of text and a
- * button while one that came to nothing gave a plain box, so one field was two controls and
- * neither said which kind it was. *Override* rather than *correct*: a button reading *correct*
- * beside a number reads as saying the number is. Overridden, the box is live and the button
- * reads *revert*, which clears what was written so the calculation returns.
+ * **A field the model fills in is its value in italic, and clicking it opens it for writing.**
+ * What was calculated, or a dash where nothing was, is drawn where the box would be and the same
+ * height, so the row keeps its shape. Overridden, the box is live and *Revert* stands in a slot
+ * beside it, which clears what was written so the calculation returns. A button on every
+ * calculated row made a downloaded dive's form a column of *Override*s. `GUI-63`.
  */
 @Composable
 private fun Editor(field: FieldDescription, item: Item, draft: Draft) {
@@ -513,7 +511,12 @@ private fun Editor(field: FieldDescription, item: Item, draft: Draft) {
             )
             Column(modifier = Modifier.weight(1f)) {
                 when {
-                    offered.locked -> Calculated(field, previewedOf(field, item, draft) ?: offered.held, item)
+                    offered.locked -> Calculated(
+                        field,
+                        previewedOf(field, item, draft) ?: offered.held,
+                        item,
+                        onCorrect = if (!overrideable(field)) null else ({ override(field, item, offered, draft) }),
+                    )
                     field.cardinality == Cardinality.LIST -> ListEditor(field, item, draft, kind)
                     else -> {
                         val shown = if (draft.changed(item, field.name)) {
@@ -569,57 +572,57 @@ private fun previewedOf(field: FieldDescription, item: Item, draft: Draft): Resu
     return preview.resultOf(path, field.name)
 }
 
-/** The button that turns a calculated field into one being written, and back. */
+/**
+ * Opens a calculated field for writing, holding what was calculated.
+ *
+ * What the field was showing, to correct rather than to retype. Nothing where the calculation had
+ * no answer, which is a box to fill in from empty.
+ */
+private fun override(field: FieldDescription, item: Item, offered: Offered, draft: Draft) {
+    val shown = (offered.held as? Result.Usable)?.let { textOf(field, it.value) }.orEmpty()
+    draft.put(item, field.name, shown, givenOf(kindOf(field), shown))
+}
+
+/** The button that turns a field being written back into a calculated one. */
 @Composable
 private fun Unlock(field: FieldDescription, item: Item, offered: Offered, draft: Draft) {
-    if (!overrideable(field)) return
-    if (offered.locked) {
-        TextButton(
-            onClick = {
-                // What the box was showing, to correct rather than to retype. Nothing where the
-                // calculation had no answer, which is a box to fill in from empty.
-                val shown = (offered.held as? Result.Usable)?.let { textOf(field, it.value) }.orEmpty()
-                draft.put(item, field.name, shown, givenOf(kindOf(field), shown))
-            },
-        ) {
-            Text("Override")
-        }
-    } else {
-        TextButton(
-            onClick = {
-                // Clearing a correction the logbook holds is a change Save must carry. Clearing
-                // one typed into this form is not: there the draft simply forgets it, and Save
-                // goes back to being offered only where something really changed.
-                if (offered.overridden) {
-                    draft.put(item, field.name, null, null)
-                } else {
-                    draft.drop(item, field.name)
-                }
-            },
-        ) {
-            Text("Revert")
-        }
+    if (!overrideable(field) || offered.locked) return
+    TextButton(
+        onClick = {
+            // Clearing a correction the logbook holds is a change Save must carry. Clearing
+            // one typed into this form is not: there the draft simply forgets it, and Save
+            // goes back to being offered only where something really changed.
+            if (offered.overridden) {
+                draft.put(item, field.name, null, null)
+            } else {
+                draft.drop(item, field.name)
+            }
+        },
+    ) {
+        Text("Revert")
     }
 }
 
 /**
- * A field nobody types into, in the box it would be typed in, locked.
+ * A field the model fills in, as its value in italic where a box would stand.
  *
- * The box is what makes the row the same shape as its neighbours. [held] is what it says, which is
- * what a card would say of it: the value, the reason it will not read, or a dash where there is
- * nothing. `GUI-29`.
+ * [held] is what it says, which is what a card would say of it: the value, the reason it will not
+ * read, or a dash where there is nothing. It is padded as a box is, so the row is the height of
+ * its neighbours. [onCorrect] opens it for writing, and is absent for a field nobody may write.
+ * `GUI-63`.
  */
 @Composable
-private fun Calculated(field: FieldDescription, held: Result<Any>, item: Item) {
+internal fun Calculated(field: FieldDescription, held: Result<Any>, item: Item, onCorrect: (() -> Unit)?) {
     val shown = shownOf(field, held, item)
-    Compact(
-        value = "",
-        onChange = {},
-        hint = shown?.text ?: NO_VALUE,
-        lines = if (kindOf(field) == Kind.LONG_TEXT) LONG else 1,
-        derived = true,
-        enabled = false,
-        wrong = shown?.wrong == true,
+    val wrong = shown?.wrong == true
+    val base = MaterialTheme.typography.bodyMedium
+    Text(
+        text = shown?.text ?: NO_VALUE,
+        style = if (wrong) base.copy(color = MaterialTheme.colorScheme.error) else calculatedOf(base),
+        modifier = Modifier.fillMaxWidth().clip(SHAPE)
+            .then(if (onCorrect == null) Modifier else Modifier.clickable(onClick = onCorrect))
+            // A box's padding and its border's width, so the text sits where a box's would.
+            .padding(horizontal = GAP + 1.dp, vertical = 7.dp),
     )
 }
 
@@ -635,7 +638,7 @@ private const val PARAGRAPH_EMPTY = 2
 /** How far a label is dropped to meet the first line of the box beside it. */
 private val SITS = 7.dp
 
-/** How wide the slot holding *override* or *revert* is, kept the same on every row. */
+/** How wide the slot holding *revert* is, kept the same on every row. */
 private val ACTION = 92.dp
 
 /**

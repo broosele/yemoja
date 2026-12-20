@@ -385,6 +385,20 @@ Kept with their identifiers so earlier discussion still resolves. `GUI-1` and `G
 are not among them: they were never questions, only the priority list above, mislabelled
 once and corrected. The numbers stay unused rather than being given to something else.
 
+- **GUI-63 — How a calculated field is corrected.** *Settled:* **by clicking its value**, at the
+  author's word on 2026-12-20.
+
+  Every field the model fills in stood as a locked, faded box with *Override* beside it. A
+  downloaded dive's form had about seventeen of them on one screen, and a button on every row is
+  a button nobody sees. So a calculated value is now drawn as it is on the card, in italic, where
+  its box would stand and the same height, and a click on it opens the box holding what was
+  calculated. Only an overridden field has a button, *Revert*. The same on a phone, where a tap is
+  a click.
+
+  The slot *Revert* stands in is kept on every row of a type that has a field to override, so the
+  boxes of a form still end in one place. A field nobody may write is drawn the same and does not
+  open.
+
 - **GUI-62 — How a dive's cylinders go back to the recording's.** *Settled:* **Revert beside the
   block's tabs**, at the author's word on 2026-12-20.
 
@@ -1884,8 +1898,8 @@ once and corrected. The numbers stay unused rather than being given to something
   one-line field left a hole where four fields would have been.
 
   **A field the model fills in is drawn the same whether or not it had an answer today.** It is
-  its own box, locked and faded, holding what was calculated, the reason it would not read, or a
-  dash for nothing, with *override* in a slot of its own beside it. What the box holds is `GUI-49`.
+  what was calculated, the reason it would not read, or a dash for nothing, in italic where its box
+  would stand, and clicking it opens the box, `GUI-63`. What it holds is `GUI-49`.
   Before this a calculation that succeeded gave a line of text and a button while one that came to
   nothing gave an ordinary empty box, so one field was two different controls and the shape of a
   row said what the data happened to be rather than what kind of field it was. The slot is kept on
@@ -1927,10 +1941,9 @@ once and corrected. The numbers stay unused rather than being given to something
   **What is only worked out is left out of the form.** A derived field cannot be typed, so it is
   read on the item's card and not offered here: a site's dives, a certification's days left, a
   trip's dates. Amended at the author's word on 2026-10-05; until then the form showed such fields
-  read-only, drawn as `GUI-49` says. One the model works out unless told otherwise shows what it worked out with an
-  *override* beside it —
-  not *correct*, which beside a number reads as saying the number is; overridden, it is edited
-  like any other, and *revert* clears the override so the worked-out value returns. **Validation
+  read-only, drawn as `GUI-49` says. One the model works out unless told otherwise shows what it
+  worked out, and a click on it opens it for writing, `GUI-63`; overridden, it is edited like any
+  other, and *revert* clears the override so the worked-out value returns. **Validation
   stays in the model**: every drafted value is judged by the field's own description as it is
   typed and the reason for a refusal sits under the field in red.
 

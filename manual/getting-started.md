@@ -205,11 +205,10 @@ you type.
 - **A block is one line until you open it.** The conditions, the gear, the recordings and the
   cylinders of a dive each show their name and what they hold; click the line to open it and
   again to shut it.
-- A box Yemoja fills in is **locked**, and shows what it calculated, or a dash where it had
-  nothing to calculate from. **Override** beside it unlocks it for a value of your own, and
-  **Revert** locks it again and shows the calculation at once, before you save. The box looks the
-  same either way, so you can tell at a glance which fields are yours to write and which are
-  Yemoja's.
+- A value Yemoja fills in is shown in **italic**, as on the card, or as a dash where it had
+  nothing to calculate from. **Click it** to write a value of your own in its place, and
+  **Revert** beside it goes back to the calculation at once, before you save. You can tell at a
+  glance which fields are yours to write and which are Yemoja's.
 - **What Yemoja calculates follows what you type**, a moment after you stop: change a cylinder's
   end pressure and its SAC changes with it, before you save. Nothing is written until **Save**.
 - **3 more fields** at the end, counting what it holds, opens the ones this item has no use for: the settings Yemoja keeps
