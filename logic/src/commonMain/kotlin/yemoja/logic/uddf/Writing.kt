@@ -166,7 +166,7 @@ internal class Writer(private val set: ItemSet) {
         root.attribute("xmlns", "http://www.streit.cc/uddf/3.2/")
         root.attribute("version", "3.2.3")
         root.tag("generator") {
-            say("name", "Yemoja")
+            say("name", GENERATOR)
             say("type", "logbook")
         }
         root.tag("diver") { people() }
@@ -464,9 +464,14 @@ internal class Writer(private val set: ItemSet) {
                     for ((ours, theirs) in SAMPLED) {
                         val held = measured[theirs]?.let { valueAtSecond(it, second) } as? Double
                         // The CNS clock as a fraction, which is how the specification's own example
-                        // writes one: 65 % is 0.65. `uddf.md`.
-                        val value = if (ours == "cns") held?.let { it / 100.0 } else held
-                        say(theirs, value?.let { figure(dimensionOf(profile, ours), it) })
+                        // writes one: 65 % is 0.65. Six decimals keep a hundredth of a percent,
+                        // where a dimensionless figure's usual three would not. `uddf.md`.
+                        val said = if (ours == "cns") {
+                            held?.let { plain(it / PERCENT, WITHOUT_A_UNIT) }
+                        } else {
+                            held?.let { figure(dimensionOf(profile, ours), it) }
+                        }
+                        say(theirs, said)
                     }
                     for ((key, series) in pressures) {
                         val value = valueAtSecond(series, second) as? Double ?: continue
@@ -695,6 +700,11 @@ private const val WHOLE = 1e15
 
 /** How many decimals a number with no unit is written to. */
 private const val WITHOUT_A_UNIT = 6
+
+private const val PERCENT = 100.0
+
+/** What this application calls itself in a document's `generator`, which the import looks for. */
+internal const val GENERATOR: String = "Yemoja"
 
 private fun Series.indices(): IntRange = 0..<size
 

@@ -58,4 +58,20 @@ class WrittenTest {
         val back = (0..<series.size).map { (series.valueAt(it) as yemoja.data.Element.Usable).value as Double }
         assertEquals(listOf(0.0, 12.5, 65.0), back.map { kotlin.math.round(it * 1e6) / 1e6 })
     }
+
+    @Test
+    fun `a CNS clock past one and a half times the limit comes back from our own export, to the hundredth`() {
+        val text = exported(
+            "dive/2025-05-30#0.json" to """{"primary_profile": "*p1", "profiles": {"p1": {
+                "start_date": "2025-05-30", "start_time": "10:00:00",
+                "depth": [[0, 0], [300, 60.0], [600, 0]], "cns": [[0, 12.34], [300, 160], [600, 170]]}}}""",
+        )
+        assertTrue("<cns>0.1234</cns>" in text && "<cns>1.6</cns>" in text, text)
+        val dive = Uddf.read(text).allOf(Types.DIVE).single()
+        val profiles = (dive.keyed<yemoja.data.OwnedItem>("profiles") as Result.Usable).value
+        val profile = (profiles.values.first() as yemoja.data.Element.Usable).value
+        val series = (profile.series<Double>("cns") as Result.Usable).value
+        val back = (0..<series.size).map { (series.valueAt(it) as yemoja.data.Element.Usable).value as Double }
+        assertEquals(listOf(12.34, 160.0, 170.0), back.map { kotlin.math.round(it * 1e6) / 1e6 })
+    }
 }

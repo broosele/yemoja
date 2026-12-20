@@ -779,6 +779,10 @@ both and compares dive by dive.
   above 1.5 and at least one is not a whole number, and as percentages otherwise: a computer
   writing percentages writes whole ones or passes one and a half. The one file misread is of
   percentages with decimals whose clock never passed 1.5 %. At the author's word, 2026-11-30.
+  A file whose `generator` is this application is read as fractions without the guess, so a
+  clock past 150 % comes back from a round trip rather than a hundred times smaller, and the
+  fraction is written to six decimals so a hundredth of a percent survives it. At the author's
+  word, 2026-12-20.
 - **A trip's dates are the two attributes of an empty `dateoftrip`**, read and written. They were
   children holding a `datetime`, which no other program writes or reads; that form is still read,
   for the files this application wrote before.

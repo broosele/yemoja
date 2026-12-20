@@ -89,10 +89,11 @@ object Uddf {
         // so which ids are mixes has to be known before a dive's switches can be read.
         val mixes = HashMap<String, String?>()
         for (mix in root.everywhere("mix")) mix.attributes["id"]?.let { mixes[it] = gasIn(mix) }
+        val ownExport = root.everywhere("generator").firstOrNull()?.text("name") == GENERATOR
         for (group in root.everywhere("repetitiongroup")) {
             var before: String? = null
             for (dive in group.all("dive")) {
-                val fields = diveIn(dive, ours, trips, before, mixes, set)
+                val fields = diveIn(dive, ours, trips, before, mixes, set, ownExport)
                 val id = put(Types.DIVE, fields, dive, set, ours)
                 before = id ?: before
             }
@@ -138,6 +139,7 @@ object Uddf {
         before: String?,
         mixes: Map<String, String?>,
         set: ItemSet,
+        ownExport: Boolean,
     ): Map<String, Stored> {
         val fields = LinkedHashMap<String, Stored>()
         val said = { name: String -> dive.said(name) }
@@ -169,7 +171,7 @@ object Uddf {
         environmentOf(dive, said)?.let { fields["environment"] = it }
         gearOf(dive, said, ours)?.let { fields["gear"] = it }
         detailsOf(dive, fields, trips, linked[Types.OPERATOR]?.firstOrNull())
-        val profiles = profileOf(dive, keysOf(dive, mixes.keys), tanksOf(dive))
+        val profiles = profileOf(dive, keysOf(dive, mixes.keys), tanksOf(dive), ownExport)
         val gases = gasesOf(dive, ours, mixes)
         // A recording keeps its own gases, and the dive reads them from it. A dive with no
         // recording keeps them itself, as the user's. `RECON-7`.
@@ -336,6 +338,7 @@ object Uddf {
         dive: Tag,
         keys: Map<String, String>,
         tanks: Map<String, String>,
+        ownExport: Boolean,
     ): Stored.Members? {
         val all = dive.one(SAMPLES)?.all("waypoint").orEmpty()
         if (all.isEmpty()) return null
@@ -345,7 +348,7 @@ object Uddf {
         for ((ours, theirs) in SERIES) {
             seriesOf(waypoints, theirs)?.let { fields[ours] = it }
         }
-        (fields["cns"] as? Stored.Elements)?.let { fields["cns"] = percentOf(it) }
+        (fields["cns"] as? Stored.Elements)?.let { fields["cns"] = percentOf(it, ownExport) }
         switchesOf(waypoints, keys)?.let { fields["gas_switches"] = it }
         stopsOf(waypoints)?.let { fields["decostop"] = it }
         alarmsOf(waypoints)?.let { fields["alarms"] = it }
@@ -480,13 +483,16 @@ object Uddf {
      * them: none above [MOST_FRACTION], and at least one that is not a whole number. A computer
      * writing percentages writes whole ones, or reaches past one and a half. What that leaves
      * misread is a file of percentages with decimals in which the clock never passed 1.5 %.
-     * `uddf.md`.
+     *
+     * A file this application wrote, as [ownExport] says, is read as fractions without a guess,
+     * so a clock past 150 % comes back as it went. `uddf.md`.
      */
-    private fun percentOf(readings: Stored.Elements): Stored.Elements {
+    private fun percentOf(readings: Stored.Elements, ownExport: Boolean): Stored.Elements {
         fun valueOf(point: Stored): Double? =
             (((point as? Stored.Elements)?.elements?.getOrNull(1) as? Stored.Leaf)?.value as? String)?.toDoubleOrNull()
         val values = readings.elements.mapNotNull { valueOf(it) }
-        val fractions = values.isNotEmpty() && values.all { it <= MOST_FRACTION } && values.any { it != kotlin.math.floor(it) }
+        val fractions = ownExport ||
+            values.isNotEmpty() && values.all { it <= MOST_FRACTION } && values.any { it != kotlin.math.floor(it) }
         if (!fractions) return readings
         return Stored.Elements(
             readings.elements.map { point ->
