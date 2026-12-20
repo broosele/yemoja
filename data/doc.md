@@ -2481,6 +2481,13 @@ Kept with their identifiers so earlier discussion still resolves.
   edit by hand all obey it, and the write is part of the change rather than beside it, so a journal
   records it with the rest.
 
+  **A dive holding only plans names its first recording**, whatever it named before, and this is
+  the one case that changes what a dive says about itself. Until then the dive was a plan, and the
+  planner names its plan primary when it saves one. The recording is what was done, and a dive
+  still worked from its plan after it was made gave a duration, a depth and cylinders, and figures
+  in every statistic, that nobody dived. Several recordings arriving together name the first
+  written. A plan the user names primary beside a recording stays named. Added 2026-12-20.
+
   Briefly the other way round: a dive naming none was worked from its first, for a day. The user
   reversed it for the reason above.
 

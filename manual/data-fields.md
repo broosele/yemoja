@@ -234,7 +234,9 @@ All three can be corrected where the calculation is wrong.
   profile — the times, the depths, the temperatures — is reported as something it cannot
   calculate rather than guessed at. That happens only to a file edited by hand: when Yemoja
   adds a second profile to a dive, a plan or another computer's recording, it names the one
-  the dive already had as primary, so the dive goes on saying what it said.
+  the dive already had as primary, so the dive goes on saying what it said. The one
+  exception is a dive you planned: when its first recording arrives, the recording becomes
+  primary, since the dive's figures are now what you did rather than what you meant to do.
 - `remarks` (multiline text) — how the dive went. The seal that flooded, the shoal
   that came past, why you turned round early.
 

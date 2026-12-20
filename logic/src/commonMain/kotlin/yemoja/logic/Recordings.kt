@@ -64,24 +64,43 @@ internal fun primaryProfile(dive: Item): Result<Item> {
 }
 
 /**
- * The write naming a dive's one profile as its primary, where [write] gives the dive a second and
- * nothing names a primary yet, or null where it does not.
+ * The write naming a dive's primary profile that [write] makes necessary, or null where it makes
+ * none necessary.
  *
- * A dive with one profile needs no name, and one with several and none named is worked from none
- * of them, so the moment a dive gains its second profile is the moment its first must be named:
- * the recording it was already worked from, whatever came after. [written] is every dive and field
- * the same change writes, so a change that names a primary itself is left to do so. `DATA-120`.
+ * Two moments need one. **A dive holding only plans that is given its first recording** names
+ * that recording, whatever it named before: the dive has now been made, and its figures are what
+ * was measured rather than what was planned. Where several recordings arrive together the first
+ * written is named.
+ *
+ * **A dive given its second profile otherwise names its first**, where it names none yet. A dive
+ * with one profile needs no name, and one with several and none named is worked from none of them,
+ * so the recording it was already worked from is named, whatever came after.
+ *
+ * [written] is every dive and field the same change writes, so a change that names a primary
+ * itself is left to do so. `DATA-120`.
  */
 internal fun primaryKeptBy(write: Change.Write, made: Result<Any>, written: Set<Pair<Item, String>>): Change.Write? {
     if (write.field != PROFILES || write.item.description != Types.DIVE) return null
     if (write.item to PRIMARY in written) return null
+    val had = (write.item.keyed<OwnedItem>(PROFILES) as? Result.Usable)?.value ?: return null
+    val given = (made as? Result.Usable)?.value as? Map<*, *> ?: return null
+    if (had.isNotEmpty() && had.values.all(::isPlanEntry)) {
+        val first = given.entries.firstOrNull { (key, entry) -> key !in had && isRecordingEntry(entry) }
+        if (first != null) return Change.Write(write.item, PRIMARY, Stored.Leaf("*${first.key}"))
+    }
     if (write.item.single<KeyReference>(PRIMARY) !is Result.Absent) return null
-    val had = (write.item.keyed<OwnedItem>(PROFILES) as? Result.Usable)?.value?.keys ?: return null
-    val only = had.singleOrNull() ?: return null
-    val given = ((made as? Result.Usable)?.value as? Map<*, *>)?.keys ?: return null
+    val only = had.keys.singleOrNull() ?: return null
     if (given.size < 2 || only !in given) return null
     return Change.Write(write.item, PRIMARY, Stored.Leaf("*$only"))
 }
+
+/** Whether [entry], one member of a dive's profiles, reads as a recording. */
+private fun isRecordingEntry(entry: Any?): Boolean =
+    ((entry as? Element.Usable<*>)?.value as? Item)?.let { isRecording(it, emptyList()) } == true
+
+/** Whether [entry], one member of a dive's profiles, reads as a plan. */
+private fun isPlanEntry(entry: Any?): Boolean =
+    ((entry as? Element.Usable<*>)?.value as? Item)?.let { !isRecording(it, emptyList()) } == true
 
 /**
  * The cylinders of [dive]'s primary profile, which are the dive's until the user writes its own.
