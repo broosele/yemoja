@@ -433,7 +433,8 @@ that is the only record of it.
 - `otu` (series) — oxygen tolerance units accumulated, which is a count and not a
   percentage. A different measure of a different risk, on its own scale.
 - `alarms` (series) — what the computer warned about, and when. Each is one of `ascent`,
-  `breath`, `deco`, `error`, `link`, `microbubbles`, `rbt`, `skincooling` or `surface`.
+  `breath`, `deco`, `error`, `link`, `microbubbles`, `rbt`, `skincooling` or `surface`, or
+  several of them raised at the same moment, joined by a comma: `[[300, "ascent, link"]]`.
 - `gas_switches` (series) — which gas you were on and when, each naming the `gas_sources`
   entry: `[[0, "*g1"], [1260, "*g2"]]`. **An entry at the start says the gas you went in on**,
   and the rest are the changes. Before the first entry nothing says what you were breathing.

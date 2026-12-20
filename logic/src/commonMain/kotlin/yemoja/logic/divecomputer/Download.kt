@@ -9,6 +9,7 @@ import yemoja.data.OwnedItem
 import yemoja.data.Reference
 import yemoja.data.Result
 import yemoja.data.Stored
+import yemoja.data.TextDescription
 import yemoja.data.Units
 import yemoja.logic.DIVE
 import yemoja.logic.Types
@@ -446,9 +447,18 @@ object Download {
         )
     }
 
-    /** The alarms that began, one word apiece and no severity. `LOGIC-16`. */
+    /**
+     * The alarms that began, a word apiece and no severity. `LOGIC-16`.
+     *
+     * Those a sample raised together are one point, `ascent, link`, a series holding one value a
+     * second. `DATA-131`.
+     */
     private fun alarmsOf(held: Recording): Stored.Elements? {
-        val points = held.samples.flatMap { sample -> sample.alarms.map { sample.at to it } }
+        val raised = LinkedHashMap<Int, LinkedHashSet<String>>()
+        for (sample in held.samples) {
+            if (sample.alarms.isNotEmpty()) raised.getOrPut(sample.at) { LinkedHashSet() } += sample.alarms
+        }
+        val points = raised.map { (at, words) -> at to words.joinToString(TextDescription.JOINED) }
         if (points.isEmpty()) return null
         return Stored.Elements(
             points.map { Stored.Elements(listOf(Stored.Leaf(it.first), Stored.Leaf(it.second))) },

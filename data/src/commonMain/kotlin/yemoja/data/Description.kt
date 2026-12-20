@@ -415,6 +415,10 @@ private fun Char.isHidden(): Boolean =
 /**
  * TextDescription is a field holding one line of text: no line breaks, no tabs, and no
  * leading `@` or `*`.
+ *
+ * With [several], a value may name more than one word of its [fixedSet], each once, joined by
+ * [JOINED]. Two alarms raised at one instant are one point of a series, which holds one value a
+ * second. `DATA-131`.
  */
 class TextDescription(
     name: String,
@@ -425,6 +429,7 @@ class TextDescription(
     suggestedSet: Set<String>? = null,
     housekeeping: Boolean = false,
     source: Boolean = false,
+    val several: Boolean = false,
 ) : ValueDescription(name, label, role, cardinality, housekeeping, source) {
 
     override val valueType: KClass<*> get() = String::class
@@ -459,10 +464,23 @@ class TextDescription(
                 "$name should not begin with @ or *, which are references to other items"
             )
 
-        fixedSet != null && value !in fixedSet ->
-            Validity.Invalid("$name should be one of ${fixedSet.joinToString(", ")}")
+        fixedSet != null && !inFixedSet(value) ->
+            Validity.Invalid(
+                "$name should be ${if (several) "some" else "one"} of ${fixedSet.joinToString(", ")}, but was $value",
+            )
 
         else -> Validity.Valid
+    }
+
+    private fun inFixedSet(value: String): Boolean {
+        val words = if (several) value.split(JOINED) else listOf(value)
+        return fixedSet != null && words.all { it in fixedSet } && words.distinct().size == words.size
+    }
+
+    companion object {
+
+        /** What separates the words of a value naming [several]. */
+        const val JOINED: String = ", "
     }
 }
 

@@ -12,6 +12,7 @@ import yemoja.data.Reference
 import yemoja.data.ReferenceableItem
 import yemoja.data.Result
 import yemoja.data.Series
+import yemoja.data.TextDescription
 import yemoja.data.Units
 import yemoja.data.ownedOrWorked
 import yemoja.logic.Types
@@ -481,7 +482,9 @@ internal class Writer(private val set: ItemSet) {
                         }
                     }
                     stops?.let { stopAt(it, second, depthDimension) }
-                    (alarms?.let { valueAtSecond(it, second) } as? String)?.let { say("alarm", it) }
+                    // One element a word, UDDF having no way to join them. `DATA-131`.
+                    (alarms?.let { valueAtSecond(it, second) } as? String)
+                        ?.split(TextDescription.JOINED)?.forEach { say("alarm", it) }
                 }
             }
         }

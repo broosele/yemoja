@@ -44,6 +44,21 @@ class WrittenTest {
     }
 
     @Test
+    fun `alarms raised together go out as an element each and come back joined`() {
+        val text = exported(
+            "dive/2025-05-30#0.json" to """{"primary_profile": "*p1", "profiles": {"p1": {
+                "start_date": "2025-05-30", "start_time": "10:00:00",
+                "depth": [[0, 0], [300, 20.0], [600, 0]], "alarms": [[300, "ascent, link"]]}}}""",
+        )
+        assertTrue("<alarm>ascent</alarm>" in text && "<alarm>link</alarm>" in text, text)
+        val dive = Uddf.read(text).allOf(Types.DIVE).single()
+        val profiles = (dive.keyed<yemoja.data.OwnedItem>("profiles") as Result.Usable).value
+        val profile = (profiles.values.first() as yemoja.data.Element.Usable).value
+        val alarms = (profile.series<String>("alarms") as Result.Usable).value
+        assertEquals("ascent, link", (alarms.valueAt(0) as yemoja.data.Element.Usable).value)
+    }
+
+    @Test
     fun `CNS goes out as a fraction and comes back as the percentage it was`() {
         val text = exported(
             "dive/2025-05-30#0.json" to """{"primary_profile": "*p1", "profiles": {"p1": {

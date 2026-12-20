@@ -5,6 +5,7 @@ import yemoja.data.ItemDescription
 import yemoja.data.ItemReader
 import yemoja.data.ItemSet
 import yemoja.data.Stored
+import yemoja.data.TextDescription
 import yemoja.data.Units
 import yemoja.logic.Types
 import yemoja.logic.freeName
@@ -418,13 +419,14 @@ object Uddf {
         })
     }
 
-    /** The alarms a computer raised, the first a waypoint carries. */
+    /** The alarms a computer raised, every one a waypoint carries joined into one point. `DATA-131`. */
     private fun alarmsOf(waypoints: List<Tag>): Stored.Elements? {
         val points = ArrayList<Stored>()
         for (waypoint in waypoints) {
             val at = secondOf(waypoint.text("divetime")) as? Int ?: continue
-            val alarm = waypoint.text("alarm") ?: continue
-            points += Stored.Elements(listOf(Stored.Leaf(at), Stored.Leaf(alarm)))
+            val words = waypoint.all("alarm").mapNotNull { it.said?.trim()?.ifEmpty { null } }.distinct()
+            if (words.isEmpty()) continue
+            points += Stored.Elements(listOf(Stored.Leaf(at), Stored.Leaf(words.joinToString(TextDescription.JOINED))))
         }
         return if (points.isEmpty()) null else Stored.Elements(points)
     }

@@ -357,7 +357,8 @@ internal val PROFILE = ItemDescription(
             label = "OTU",
             cardinality = Cardinality.SERIES,
         ),
-        TextDescription("alarms", fixedSet = ALARMS, cardinality = Cardinality.SERIES),
+        // Several at one instant are one point, `ascent, link`. `DATA-131`.
+        TextDescription("alarms", fixedSet = ALARMS, cardinality = Cardinality.SERIES, several = true),
         // Each naming the gas source moved to.
         KeyReferenceDescription(
             "gas_switches",

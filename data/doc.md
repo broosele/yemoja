@@ -929,6 +929,18 @@ To settle when we discuss architecture:
 
 ## Settled and relocated
 
+- **DATA-131 — What a fixed-set field holds when two of its words are true at once.**
+  *Settled:* **both, joined by a comma and a space, where the field says it may.** Decided on
+  2026-12-20, at the author's word.
+
+  A dive computer can raise two alarms in one sample, `ascent` and `link` at 300 s. `alarms` is
+  a series, and a series holds one value a second, so two points at one second made the whole
+  field unusable and every alarm of the dive was lost. Keeping only the first would drop what
+  the computer said, and moving the second a second later would state a time it did not
+  report. So a `TextDescription` may be declared `several`: a value names one or more words of
+  its fixed set, each once, joined by `, `. `alarms` is the one field that does. UDDF carries
+  each as an `alarm` element of its own, and several in one waypoint are read back joined.
+
 - **DATA-130 — How a SQLite file is read.** *Settled:* **by a reader of our own, which reads
   tables and nothing else.** Decided on 2026-10-02, at the author's word.
 

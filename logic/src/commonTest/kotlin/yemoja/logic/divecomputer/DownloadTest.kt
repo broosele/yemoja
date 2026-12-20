@@ -326,6 +326,23 @@ class DownloadedAlarmTest {
     }
 
     @Test
+    fun `alarms raised together are one point naming each`() {
+        val dive = recorded {
+            it.copy(
+                samples = listOf(
+                    Recording.Sample(0, depth = 0.0),
+                    Recording.Sample(300, alarms = listOf("ascent", "link")),
+                    Recording.Sample(360, alarms = listOf("deco")),
+                ),
+            )
+        }
+        val alarms = (profile(dive).series<String>("alarms") as Result.Usable).value
+        assertEquals(listOf(300, 360), (0..<alarms.size).map { alarms.secondAt(it) })
+        assertEquals("ascent, link", (alarms.valueAt(0) as Element.Usable).value)
+        assertEquals("deco", (alarms.valueAt(1) as Element.Usable).value)
+    }
+
+    @Test
     fun `a recording with no alarms holds none`() {
         assertNull((profile(recorded {
             it.copy(samples = listOf(Recording.Sample(0, depth = 0.0)))

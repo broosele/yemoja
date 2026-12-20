@@ -83,6 +83,18 @@ class ValueDescriptionTest {
     }
 
     @Test
+    fun `a field taking several words of its set takes each once, joined by a comma`() {
+        val alarms = TextDescription("alarms", fixedSet = setOf("ascent", "link"), several = true)
+        assertIs<Validity.Valid>(alarms.validate("ascent"))
+        assertIs<Validity.Valid>(alarms.validate("ascent, link"))
+        assertIs<Validity.Invalid>(alarms.validate("ascent, ascent"))
+        assertIs<Validity.Invalid>(alarms.validate("ascent,link"))
+        assertIs<Validity.Invalid>(alarms.validate("ascent, deco"))
+        val one = TextDescription("kind", fixedSet = setOf("ascent", "link"))
+        assertIs<Validity.Invalid>(one.validate("ascent, link"))
+    }
+
+    @Test
     fun `a number that is not finite is invalid however it was made`() {
         val depth = NumberDescription("max_depth", Dimension.LENGTH)
         assertIs<Validity.Invalid>(depth.validate(Double.NaN))
@@ -121,7 +133,7 @@ class ValueDescriptionTest {
     fun `a closed vocabulary refuses what is outside it and says what is inside`() {
         val surface = TextDescription("surface", fixedSet = setOf("brick", "stone"))
         assertEquals("brick", usable(surface, "brick"))
-        assertEquals("surface should be one of brick, stone", unusable(surface, "wattle").reason)
+        assertEquals("surface should be one of brick, stone, but was wattle", unusable(surface, "wattle").reason)
     }
 
     @Test
