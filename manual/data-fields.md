@@ -720,7 +720,7 @@ number, a service history, the dives it has been on.
 One per gear item. What the item does to your
 buoyancy, so that weighting can be calculated from the kit you took.
 
-- `mass` (number) — how much the item weighs.
+- `mass` (number) — how much the item weighs. A cylinder's is its mass empty.
 - `displaced_volume` (number) — the volume of water it pushes aside: the item itself,
   and any gas sealed inside it. Not the same as a cylinder's `capacity`, which is what
   fits inside it: a twelve-litre cylinder holds 12 and displaces rather more, because its

@@ -376,8 +376,8 @@ you and its provider.
 
 ## Calculations
 
-Eight things can be calculated: a dive plan, SAC, NDL, MOD, EAD, END, a gas mix and tides. The dive plan is
-shown first. None but the tides needs a logbook open to calculate, though saving or opening a plan
+Nine things can be calculated: a dive plan, SAC, NDL, MOD, EAD, END, a gas mix, buoyancy and tides. The dive plan is
+shown first. None but buoyancy and the tides needs a logbook open to calculate, though saving or opening a plan
 does, and what you type stays while you look at another tab.
 
 **A line at the top of the tab says what these figures are not**, and it is worth reading once:
@@ -527,6 +527,19 @@ more. Trimix 18/45 in an empty cylinder takes helium to 101 bar after the oxygen
 pressures says 106. The pressures are for a cylinder at 20 °C, so let it cool between gases and
 before the last reading: a cylinder read warm holds less than it shows. Pressures up to 340 bar
 are worked out. **Always analyse a mix before you breathe it**, whatever the form said.
+
+**Buoyancy** says how much lead you still need to be neutral at the end of a dive. Tick one or
+more of your gear sets, choose the water, and type your weight and how many kilograms you float in
+fresh water without any gear: in a pool or a lake, breathing normally, with nothing on but a
+swimsuit. Someone who sinks types a number below nought. The end pressure is what every cylinder
+reads when you surface, 50 bar until you change it, and the gas in them is taken to be air.
+
+The answer is the lead to add beyond what the sets already carry, or how much of it is too much.
+Below it, the body, the gear and the gas each say how much they float or sink by. It is worked out
+at the surface, where a suit floats most, which is near enough for a safety stop. Gear needs a
+`mass` and a `displaced_volume` to be counted, and a cylinder a `capacity` for its gas; anything
+missing one is named under the answer. A lead block with only a mass is counted as lead. Check the
+answer in the water before you rely on it.
 
 **Tides** gives the high and low waters of a day near one of your dive sites, and in the
 Oosterschelde the current. Choose the site, and

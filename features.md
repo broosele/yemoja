@@ -204,9 +204,15 @@ them.
   helps. A dive's `weight` stays what was carried. A typed required weight on a set was considered
   and dropped: beside a calculated one it is a second answer, and it ages as the user does.
 
-  The user's own buoyancy is typed into the calculator rather than stored on their person. Open:
-  the depth at which to be neutral, since a suit's compressible part depends on it, and whether
-  that is an input with a default or fixed at a stop.
+  The user's own buoyancy is typed into the calculator rather than stored on their person, as their
+  weight and how much they float in fresh water without gear. **Neutral is reckoned at the
+  surface**, at the author's word on 2026-12-22: the stop is where it matters and is near enough
+  the surface that a suit's compressible part and a wing's lift volume are left out. Every
+  cylinder holds air at one end pressure, 50 bar until typed over.
+
+  *Built:* a Buoyancy calculation in the window, on the desktop and on a phone. `GUI-69`. Not
+  built: a depth to be neutral at, a gas other than air, and the same question from the command
+  line or an agent.
 - **FEAT-17 — Maintenance measured in dives** rather than elapsed time, so that a regulator due
   every hundred dives says so instead of needing a date worked out by hand. *Built:* a
   maintenance's `valid_for_dives` and its derived `dives_left`, counted over the item's dives since

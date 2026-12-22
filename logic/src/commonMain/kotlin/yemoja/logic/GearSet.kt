@@ -31,7 +31,7 @@ import yemoja.data.TextDescription
  * *travel* set naming *regulators, travel* and *camera* needs neither listed twice. What it comes to
  * is [gearIn]. `FEAT-27`.
  *
- * Absent so far: the lead still needed, which is the buoyancy calculator's and is never stored.
+ * The lead still needed is not a field: [weightingOf] works it out and it is never stored.
  * `FEAT-10`.
  */
 internal val GEAR_SET: ItemDescription = ItemDescription(

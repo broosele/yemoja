@@ -27,6 +27,7 @@ layer for anything it *does* is a bug in the design.
 - **Tides** at a dive site on a day, from whichever calculator covers the site. `LOGIC-44`.
 - **Gas mixing:** what a cylinder holds after a gas is added, and which gases make a mix.
   `LOGIC-45`.
+- **Weighting:** the lead a user still needs with a set of gear. `FEAT-10`.
 - Unit handling for *display and entry*: what a user is shown and what they type. A file
   declares what its own numbers are written in and the data layer converts on the way in,
   so a value held here is in the model's own unit — see [../data/doc.md](../data/doc.md).

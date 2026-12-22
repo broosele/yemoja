@@ -385,6 +385,24 @@ Kept with their identifiers so earlier discussion still resolves. `GUI-1` and `G
 are not among them: they were never questions, only the priority list above, mislabelled
 once and corrected. The numbers stay unused rather than being given to something else.
 
+- **GUI-69 — Buoyancy, as a calculation.** *Settled:* **a ninth entry in the Calculations list,
+  after the gas mix: the logbook's gear sets to tick, the water, the user's weight, how much they
+  float in fresh water, and one end pressure for every cylinder**, at the author's word on
+  2026-12-22. `FEAT-10`.
+
+  **The answer is the lead to add, or how much is too much**, then a line each for what the body,
+  the gear and the gas left in the cylinders float or sink by, so a surprising answer can be
+  traced to its part. Gear lacking a mass or a displaced volume, and a cylinder lacking a capacity,
+  is named on an *Excluding* line, as a set's mass names what it could not weigh, `GUI-67`. Lead
+  with only a mass is given the volume lead has, since a block's volume is rarely written down.
+
+  **Sets are ticked rather than chosen one at a time**, and combined as a dive combines them, so a
+  set ticked beside one that holds it counts once. None ticked weighs the body alone. Without a
+  logbook open there are no sets, and the form says so.
+
+  **The water is three bullets** named as the water types are, fresh, salt and EN 13319, at the
+  densities a dive's water type gives.
+
 - **GUI-68 — How a piece of gear says how much it has been used.** *Settled:* **its card ends in
   the box of its dives' statistics, as a trip's does**, at the author's word on 2026-12-22.
 
@@ -775,7 +793,7 @@ once and corrected. The numbers stay unused rather than being given to something
 
 - **GUI-43 — Calculations, as a tab.** *Settled:* **a list of what can be worked out on the left,
   the form for the one chosen on the right: a dive plan, SAC, NDL, MOD, EAD and END.** Tides
-  joined them later, `GUI-55`, and the gas mix, `GUI-56`.
+  joined them later, `GUI-55`, the gas mix, `GUI-56`, and buoyancy, `GUI-69`.
 
   A calculation reads no dive: a diver on a boat wants a number from figures they have in their
   head, and the logbook is neither here nor there. So it is a tab of its own rather than a box

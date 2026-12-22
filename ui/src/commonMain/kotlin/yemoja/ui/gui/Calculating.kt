@@ -90,6 +90,9 @@ internal enum class Calculation(val label: String) {
     /** What a cylinder holds after a top-up, and which gases make a mix. `GUI-56`. */
     MIX("Gas mix"),
 
+    /** The lead still needed with one or more gear sets. `GUI-69`. */
+    BUOYANCY("Buoyancy"),
+
     /** High and low water at a dive site on a day. `GUI-55`. */
     TIDES("Tides"),
 }
@@ -161,6 +164,9 @@ internal class Working {
 
     /** The Gas mix form's boxes and which of its two questions is asked. `GUI-56`. */
     val mixing: Mixing = Mixing()
+
+    /** The Buoyancy form's sets and boxes. `GUI-69`. */
+    val weighing: Weighing = Weighing()
 
     /** The Tides form's choices and what was answered. `GUI-55`. */
     val tiding: Tiding = Tiding()
@@ -525,6 +531,7 @@ private fun Calculators(
                             SaveRow(working.saving, working.shaping, universe)
                         }
                         Calculation.MIX -> MixForm(working.mixing)
+                        Calculation.BUOYANCY -> WeighForm(working.weighing, universe)
                         Calculation.TIDES -> TidesForm(working.tiding, universe, tides, today())
                     }
                 }
