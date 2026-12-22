@@ -3829,6 +3829,25 @@ private fun Said(shown: Shown, onFollow: (String) -> Unit, modifier: Modifier = 
                         }
                     }
                 }
+                shown.total?.let {
+                    HorizontalDivider(modifier = Modifier.padding(vertical = HALF))
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Spacer(modifier = Modifier.weight(1f))
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.End,
+                        )
+                    }
+                }
+            }
+            if (shown.note.isNotEmpty()) {
+                Text(
+                    text = annotatedOf(shown.note, onFollow),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = HALF),
+                )
             }
         }
         return

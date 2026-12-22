@@ -385,6 +385,11 @@ internal fun shownAllOf(fields: List<FieldDescription>, item: Item): List<Shown>
     val out = ArrayList<Shown>()
     for (field in fields) {
         if (field.name in ends) continue
+        // A gear set's card reads its items, its sets and its mass as one sum. `GUI-67`.
+        if (item.description == Types.GEAR_SET && field.name in SUMMED) {
+            if (field.name == ITEMS) contentsOf(item)?.let { out += it }
+            continue
+        }
         val end = rangedWith(field, named)
         val ranged = end?.let { rangeOf(field, it, item) }
         if (ranged != null && end != null) {
@@ -453,7 +458,7 @@ internal fun shownOf(field: FieldDescription, read: Result<Any>, item: Item): Sh
             val groups = categorisedOf(field, read.value, item)
             Shown(
                 labelOf(field, read),
-                said(field, read.value, item) + unweighedOf(field, item),
+                said(field, read.value, item),
                 worked = read.origin == Result.Origin.DERIVED,
                 overridden = read.origin == Result.Origin.OVERRIDDEN,
                 rating = ratingOf(field, read.value),
@@ -463,17 +468,56 @@ internal fun shownOf(field: FieldDescription, read: Result<Any>, item: Item): Sh
         }
     }
 
+/** The gear set fields its card reads as one sum, in [contentsOf]. */
+private val SUMMED = setOf("items", "sets", "mass")
+
+/** A gear set's own gear. */
+private const val ITEMS = "items"
+
 /**
- * After a gear set's `mass`, the gear it holds that has no mass of its own, or nothing for any
- * other field.
+ * A gear set's items under their categories, then the sets it holds, each with its mass in one
+ * column, and the set's mass beneath as their sum. Absent where it holds neither.
  *
- * The sum leaves such gear out, so a total that looks complete may not be. `GUI-67`.
+ * The mass is the set's own `mass`, which counts a piece of the user's own once however many of
+ * the lines hold it, so the column adds up to it only where nothing is held twice. Gear with no
+ * mass is named under the sum, since the sum leaves it out. `GUI-67`.
  */
-private fun unweighedOf(field: FieldDescription, within: Item): List<Part> {
-    if (within.description != Types.GEAR_SET || field.name != "mass") return emptyList()
-    val missing = unweighedIn(within).ifEmpty { return emptyList() }
-    return listOf(Part(", excluding: ")) +
-        joined(missing.map { id -> Part(within.set[id]?.let { titleOf(it) } ?: id, leadsTo = id) })
+@Suppress("UNCHECKED_CAST")
+private fun contentsOf(gearSet: Item): Shown? {
+    val itemsField = gearSet.description[ITEMS]!!
+    val setsField = gearSet.description["sets"]!!
+    val items = (gearSet.read(ITEMS) as? Result.Usable)?.value as? List<Element<Any>> ?: emptyList()
+    val sets = (gearSet.read("sets") as? Result.Usable)?.value as? List<Element<Any>> ?: emptyList()
+    if (items.isEmpty() && sets.isEmpty()) return null
+    val groups = categorisedOf(itemsField, items, gearSet).toMutableList()
+    if (sets.isNotEmpty()) {
+        val repeated = duplicatesOf(setsField, sets, gearSet)
+        groups += Grouped(
+            setsField.label,
+            sets.mapIndexed { index, element ->
+                val held = ((element as? Element.Usable)?.value as? Reference.Identified)?.let { gearSet.set[it.id] }
+                val parts = listed(listOf(element), gearSet) +
+                    (if (index in repeated) listOf(Part(" ($DUPLICATE_ITEM)")) else emptyList())
+                GroupedLine(parts, held?.takeIf { it.description == Types.GEAR_SET }?.let { massOfSet(it) })
+            },
+        )
+    }
+    val missing = unweighedIn(gearSet)
+    return Shown(
+        label = itemsField.label,
+        parts = emptyList(),
+        wide = true,
+        groups = groups,
+        total = massOfSet(gearSet),
+        note = if (missing.isEmpty()) emptyList() else listOf(Part("excluding: ")) +
+            joined(missing.map { id -> Part(gearSet.set[id]?.let { titleOf(it) } ?: id, leadsTo = id) }),
+    )
+}
+
+/** A gear set's `mass` as a card says it, or a dash where it has none. */
+private fun massOfSet(gearSet: Item): String {
+    val mass = gearSet.read("mass") as? Result.Usable ?: return NO_VALUE
+    return displayOf(gearSet.description["mass"]!!, mass.value)
 }
 
 /**
@@ -569,6 +613,10 @@ internal class Shown(
     val wide: Boolean = false,
     /** The entries under headings, one to a line, where a list is shown that way. `GUI-66`. */
     val groups: List<Grouped> = emptyList(),
+    /** What the column beside [groups] adds up to, under a rule. `GUI-67`. */
+    val total: String? = null,
+    /** What follows the lines, below them. */
+    val note: List<Part> = emptyList(),
 ) {
     /** What it says, read straight through. */
     val text: String get() = parts.joinToString("") { it.text }

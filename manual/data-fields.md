@@ -824,7 +824,7 @@ whole of what you dive with or only a part of it, and parts are combined where t
   time and says **duplicate item**.
 - `mass` (number, derived) — what everything in it weighs, the gear of its `sets` included: the
   buoyancy `mass` of each item, added up. An item with no mass written on it adds nothing, and
-  the set's card names it after the total: `6.25 kg, excluding: Fins, Hood`.
+  the set's card names it under the total: `excluding: Fins, Hood`.
 - `weight` (number, derived) — how much lead it holds, counted the way a dive's gear counts its
   `weight`.
 - `remarks` (multiline text) — anything about the set: what it is for, what to check before

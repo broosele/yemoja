@@ -106,11 +106,49 @@ class GearSetViewTest {
             ),
         )
         val set = LogbookReader.read(store, Types.ALL)
-        val mass = shownOf(Types.GEAR_SET["mass"]!!, set["kit"]!!)!!
-        assertEquals("1.25 kg, excluding: Fins, Mask", mass.text, "each named once")
-        assertEquals(listOf("fins", "mask"), mass.parts.mapNotNull { it.leadsTo })
-        assertEquals("1.25 kg", shownOf(Types.GEAR_SET["mass"]!!, set["weighed"]!!)!!.text)
-        assertEquals("0 kg", shownOf(Types.GEAR_SET["weight"]!!, set["kit"]!!)!!.text, "the lead says nothing of it")
+        val kit = card(set["kit"]!!).getValue("Items")
+        assertEquals("1.25 kg", kit.total)
+        assertEquals("excluding: Fins, Mask", kit.note.joinToString("") { it.text }, "each named once")
+        assertEquals(listOf("fins", "mask"), kit.note.mapNotNull { it.leadsTo })
+        assertEquals(emptyList(), card(set["weighed"]!!).getValue("Items").note)
+        assertEquals("0 kg", card(set["kit"]!!).getValue("Weight").text, "the lead says nothing of it")
+    }
+
+    private fun card(gearSet: Item): Map<String, Shown> =
+        shownAllOf(arrangedOf(Types.GEAR_SET).plain, gearSet).associateBy { it.label }
+
+    @Test
+    fun `a set's sets stand in the same column, and the mass is their sum beneath`() {
+        val store = MemoryFileStore(
+            mapOf(
+                "gear.json" to """{"reg": {"name": "Regulator", "category": "regulator", "buoyancy": {"mass": 1.25}},
+                    "fins": {"name": "Fins", "buoyancy": {"mass": 2.5}}}""",
+                "gear_set.json" to """{"travel": {"name": "Travel", "items": ["@fins"], "sets": ["@regs"]},
+                    "regs": {"name": "Regs", "items": ["@reg"]}}""",
+            ),
+        )
+        val set = LogbookReader.read(store, Types.ALL)
+        val shown = card(set["travel"]!!)
+        assertEquals(setOf("Items", "Weight"), shown.keys, "the sets and the mass are not said again")
+        val items = shown.getValue("Items")
+        assertEquals(
+            listOf(null to listOf("Fins" to "2.5 kg"), "Sets" to listOf("Regs" to "1.25 kg")),
+            items.groups.map { group -> group.heading to group.lines.map { it.parts.joinToString("") { part -> part.text } to it.aside } },
+        )
+        assertEquals("3.75 kg", items.total)
+    }
+
+    @Test
+    fun `a set holding only sets still lists them`() {
+        val store = MemoryFileStore(
+            mapOf(
+                "gear.json" to """{"fins": {"name": "Fins", "buoyancy": {"mass": 2.5}}}""",
+                "gear_set.json" to """{"all": {"name": "All", "sets": ["@feet"]}, "feet": {"name": "Feet", "items": ["@fins"]}}""",
+            ),
+        )
+        val items = card(LogbookReader.read(store, Types.ALL)["all"]!!).getValue("Items")
+        assertEquals(listOf("Sets"), items.groups.map { it.heading })
+        assertEquals("2.5 kg", items.total)
     }
 
     @Test
