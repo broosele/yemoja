@@ -51,7 +51,7 @@ yellow one what falls due within a month:
 - your own insurance, from its end date.
 
 Nobody else's medical or insurance is warned about, and generic gear owes nothing. When nothing
-is due, nothing is shown.
+is due, nothing is shown. Click a warning to open the gear, or yourself among the people.
 
 **Download from dive computer** is under the greeting too, so a download after a dive is one
 press; it opens System, where the download shows how far it has got and its dives are reviewed.

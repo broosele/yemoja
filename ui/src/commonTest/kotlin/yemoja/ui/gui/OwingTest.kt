@@ -52,6 +52,11 @@ class OwedGearTest {
     }
 
     @Test
+    fun `a warning knows what it is about`() {
+        assertEquals("wing", owedIn(owing("2026-10-01"), null, TODAY).single().about)
+    }
+
+    @Test
     fun `what falls due is what the work sets the clock for, where it says`() {
         val held = set(
             "gear.json" to """{"tank": {"name": "Twelve", "category": "cylinder",

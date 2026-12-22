@@ -658,6 +658,7 @@ internal fun Application(universe: Universe?, platform: Platform) {
                                         download(open, platform, reading, downloads)
                                     }
                                 },
+                                onFollow = follow,
                             ) { tab = it }
 
                             tab.shape == Shape.SYSTEM -> System(
@@ -963,6 +964,8 @@ private fun Home(
     onDownload: (() -> Unit)?,
     /** Something about the files themselves to say under the greeting, or absent. `JSON-30`. */
     notice: String? = null,
+    /** Opens an item on its own tab, which a warning about it leads to. */
+    onFollow: (String) -> Unit = {},
     onChoose: (Tab) -> Unit,
 ) {
     val set = universe?.logbook
@@ -988,7 +991,7 @@ private fun Home(
             val owed = remember(set, edition, universe?.user) {
                 set?.let { owedIn(it, universe?.user, platform.today()) }.orEmpty()
             }
-            Owing(owed)
+            Owing(owed, onFollow)
             notice?.let { Aside(it) }
             if (universe != null) LeftOut(universe)
             if (universe == null) Starting(platform.deeds)
@@ -1280,18 +1283,20 @@ private fun System(
  * the ordinary case and should stay silent. `GUI-34`.
  */
 @Composable
-private fun Owing(owed: List<Owed>) {
+private fun Owing(owed: List<Owed>, onFollow: (String) -> Unit) {
     if (owed.isEmpty()) return
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     Warned(
         owed.filter { it.lapsed },
         MaterialTheme.colorScheme.errorContainer,
         MaterialTheme.colorScheme.onErrorContainer,
+        onFollow,
     )
     Warned(
         owed.filterNot { it.lapsed },
         if (dark) CAUTION_DARK else CAUTION_LIGHT,
         if (dark) ON_CAUTION_DARK else ON_CAUTION_LIGHT,
+        onFollow,
     )
 }
 
@@ -1345,7 +1350,7 @@ private fun LeftOut(universe: Universe) {
 
 /** One box of warnings, a line apiece, or nothing at all where there are none. */
 @Composable
-private fun Warned(owed: List<Owed>, behind: Color, infront: Color) {
+private fun Warned(owed: List<Owed>, behind: Color, infront: Color, onFollow: (String) -> Unit) {
     if (owed.isEmpty()) return
     Surface(
         modifier = Modifier.fillMaxWidth().padding(top = GAP),
@@ -1354,10 +1359,14 @@ private fun Warned(owed: List<Owed>, behind: Color, infront: Color) {
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(GAP)) {
             for (one in owed) {
+                // A warning leads to what it is about, underlined as a link is. `GUI-34`.
+                val about = one.about
                 Text(
                     text = one.said,
                     style = MaterialTheme.typography.bodyMedium,
                     color = infront,
+                    textDecoration = if (about == null) null else TextDecoration.Underline,
+                    modifier = if (about == null) Modifier else Modifier.clickable { onFollow(about) },
                 )
             }
         }

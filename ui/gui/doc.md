@@ -1531,8 +1531,9 @@ once and corrected. The numbers stay unused rather than being given to something
 
    Nothing at all is shown where nothing is due, which is the ordinary case and stays silent.
 
-   Open: a warning leads nowhere. Clicking one should open the gear item or the person it is
-   about, which is the same thing `GUI-30` owes for a dot on the plot.
+   **A warning leads to what it is about.** Each line is underlined as a link is, and a click
+   opens the gear item, or the user for a medical or insurance, on its own tab, as a reference
+   followed does, `GUI-28`.
 - **GUI-33 — How a logbook is imported from the window.** *Settled:* **one path, the dives
    reviewed a line apiece, and everything else counted and taken in with them.**
 

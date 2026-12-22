@@ -4,6 +4,7 @@ import yemoja.data.Date
 import yemoja.data.Item
 import yemoja.data.ItemSet
 import yemoja.data.OwnedItem
+import yemoja.data.ReferenceableItem
 import yemoja.data.Result
 import yemoja.logic.Types
 import yemoja.logic.owedBy
@@ -26,9 +27,10 @@ internal const val MEDICAL_MONTHS = 12
  * Owed is one thing that has fallen due or is about to, and how pressing it is.
  *
  * [days] is how many are left, negative once the day has passed, so that one number both sorts
- * the list and says which of the two things happened.
+ * the list and says which of the two things happened. [about] is the id of the gear or the person
+ * it is about, which a click on it opens.
  */
-internal class Owed(val said: String, val days: Int) {
+internal class Owed(val said: String, val days: Int, val about: String? = null) {
 
     /** Whether the day has passed rather than merely being near. */
     val lapsed: Boolean get() = days < 0
@@ -56,20 +58,21 @@ internal fun owedIn(set: ItemSet, user: Item?, today: Date, notice: Int = NOTICE
             val ends = dateOf(work, "valid_until") ?: continue
             val left = today.daysUntil(ends).toInt()
             if (left > notice) continue
-            out += Owed(workSaid(gear, work, left), left)
+            out += Owed(workSaid(gear, work, left), left, idOf(set, gear))
         }
     }
     if (user != null) {
+        val you = idOf(set, user)
         ownedIn(user, "medical")?.let { medical ->
             dateOf(medical, "last_medical_check")?.let { checked ->
                 val left = today.daysUntil(yearAfter(checked)).toInt()
-                if (left <= notice) out += Owed(medicalSaid(left), left)
+                if (left <= notice) out += Owed(medicalSaid(left), left, you)
             }
         }
         ownedIn(user, "insurance")?.let { cover ->
             dateOf(cover, "end_date")?.let { ends ->
                 val left = today.daysUntil(ends).toInt()
-                if (left <= notice) out += Owed(insuranceSaid(cover, left), left)
+                if (left <= notice) out += Owed(insuranceSaid(cover, left), left, you)
             }
         }
     }
@@ -147,6 +150,9 @@ internal fun yearAfter(checked: Date): Date {
 
 internal fun genericOf(item: Item): Boolean =
     (item.single<Boolean>("generic") as? Result.Usable)?.value == true
+
+/** [item]'s id in [set], or absent where it has none there. */
+private fun idOf(set: ItemSet, item: Item): String? = (item as? ReferenceableItem)?.let { set.idOf(it) }
 
 private fun ownedIn(item: Item, name: String): OwnedItem? =
     (item.read(name) as? Result.Usable)?.value as? OwnedItem
