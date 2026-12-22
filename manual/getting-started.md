@@ -69,7 +69,9 @@ Yemoja logbook** for an empty folder.
   on it, and clicking it chooses the trip.
 - **Gear** lists your equipment by category and then by kind. Anything with no category sits at
   the top. **Hide generic**, ticked to begin with, leaves out the catalogue of generic gear a new
-  logbook comes with and anything else marked generic; untick it to see them. A second small tab,
+  logbook comes with and anything else marked generic; untick it to see them. **Hide retired**
+  leaves out gear whose `retired` date has passed, which is how gear you no longer use is put
+  away, since gear a dive names cannot be deleted. A second small tab,
   **Gear sets**, lists the sets you have put your gear into. A set's card has **Export packing
   list**, which saves its gear as a list to print and tick off. On a computer, choose several sets
   with control or shift held, as with dives, to see their gear together, by category, with the

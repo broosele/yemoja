@@ -161,6 +161,7 @@ import yemoja.logic.Types
 import yemoja.logic.Universe
 import yemoja.logic.evaluate
 import yemoja.logic.titleOf
+import yemoja.logic.today
 
 /*
  * The application's screens, which are one definition for both form factors.
@@ -355,6 +356,9 @@ internal class Kept {
 
     /** Gear's box. On, so the tab opens on the user's own gear rather than the catalogue. `GUI-65`. */
     var hideGeneric: Boolean by mutableStateOf(true)
+
+    /** Gear's second box. On, so the tab opens on the gear in use. `FEAT-24`. */
+    var hideRetired: Boolean by mutableStateOf(true)
 
     /**
      * Home's plot: which variable runs along the bottom, and which up the side. `GUI-30`.
@@ -2587,7 +2591,10 @@ private fun Cell(
 @Composable
 private fun Gear(set: ItemSet, chosen: Chosen?, kept: Kept, onChoose: (Chosen) -> Unit) {
     val hideGeneric = kept.hideGeneric
-    val (branches, loose) = remember(set, hideGeneric, LocalChanger.current.edition) { gearTreeOf(set, hideGeneric) }
+    val hideRetired = kept.hideRetired
+    val (branches, loose) = remember(set, hideGeneric, hideRetired, LocalChanger.current.edition) {
+        gearTreeOf(set, hideGeneric, if (hideRetired) today() else null)
+    }
     val closed = kept.closed
     val toggle = { key: String -> kept.closed = if (key in closed) closed - key else closed + key }
     // A branch is chosen as a region is on Location: the arrow folds it, the line chooses it, and
@@ -2608,6 +2615,13 @@ private fun Gear(set: ItemSet, chosen: Chosen?, kept: Kept, onChoose: (Chosen) -
         ) {
             Checkbox(checked = hideGeneric, onCheckedChange = { kept.hideGeneric = it })
             Text("Hide generic", style = MaterialTheme.typography.bodyMedium)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable { kept.hideRetired = !hideRetired },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = hideRetired, onCheckedChange = { kept.hideRetired = it })
+            Text("Hide retired", style = MaterialTheme.typography.bodyMedium)
         }
         LazyColumn(state = kept.list, modifier = Modifier.fillMaxHeight()) {
             // Filed under nothing sits at the top rather than in a bucket called other. `GUI-21`.

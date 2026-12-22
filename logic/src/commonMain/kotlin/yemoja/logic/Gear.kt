@@ -177,6 +177,9 @@ internal val GEAR: ItemDescription = ItemDescription(
         NumberDescription("salt_density", Dimension.DENSITY),
         OwnedItemDescription("buoyancy", BUOYANCY),
         OwnedItemDescription("maintenances", MAINTENANCE, cardinality = Cardinality.KEYED),
+        // The day it went out of use. Gear a dive names cannot be deleted, so this is how a kit
+        // list is shortened. `FEAT-24`.
+        DateDescription("retired"),
         // Every dive that took this item, named on the dive's gear or, for a dive computer, by
         // a profile recorded on it. Never written: each dive says what it took. For a generic
         // item this is every dive that listed the kind.
@@ -191,6 +194,12 @@ internal val GEAR: ItemDescription = ItemDescription(
     orderedBy = listOf(Ordering("name")),
     proposedId = ::namedById,
 )
+
+/** Whether [gear] is out of use on [day]: its `retired` date is that day or earlier. `FEAT-24`. */
+fun retiredBy(gear: Item, day: Date): Boolean {
+    val retired = (gear.single<Date>("retired") as? Result.Usable)?.value ?: return false
+    return retired <= day
+}
 
 /**
  * The entries among the `items` of [holder], a dive's gear or a gear set, that are duplicates.

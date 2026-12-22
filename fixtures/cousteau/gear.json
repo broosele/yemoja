@@ -209,7 +209,9 @@
     "brand": "Lumenport",
     "model": "Pocket 400",
     "category": "lighting",
-    "kind": "torch"
+    "kind": "torch",
+    "retired": "2026-01-01",
+    "remarks": "Flooded on the night dive and never came back."
   },
   "club_weights": {
     "name": "Club weights",

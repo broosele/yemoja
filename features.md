@@ -207,6 +207,16 @@ them.
   The user's own buoyancy is typed into the calculator rather than stored on their person. Open:
   the depth at which to be neutral, since a suit's compressible part depends on it, and whether
   that is an input with a default or fixed at a stop.
+- **FEAT-24 — Retiring a piece of gear.** Putting away an item that is no longer used, by the day it
+  went out of use. *Built:* gear's `retired` date. From that day the item owes no maintenance, the
+  Gear tab hides it behind *Hide retired*, and a dive on or after it is not offered it.
+
+  **Gear cannot be deleted once a dive names it**, since a wetsuit named by forty dives would take
+  them with it, so a kit list only ever grew. This was first declined as a *state*, new, in use,
+  retired or sold, on the grounds that a logbook is not an inventory, and that still holds: there
+  is no state, and condition stays with `maintenances`. The author asked for the date on
+  2026-12-22. A date says when as well as whether, so a dive from before the item went keeps it on
+  offer.
 - **FEAT-27 — Gear sets.** A named set of gear, such as *summer kit*, *camera* or *stage*, given to
   a dive in one step rather than an item at a time. A logbook that dives two or three ways has the
   same eight items on most of its dives and fills them in by hand each time. A set also gives a
@@ -339,16 +349,6 @@ Entries here keep their reason, so that a decision already taken is not taken ag
   for a way of working the application does not set out to serve. What `JSON-8` settles stays
   true and costs nothing — any number of logbooks may exist on disk, one is open at a time, and
   *Open logbook* reaches any of them — but nothing is built around having several.
-
-- **FEAT-24 — A state on a piece of gear.** Whether an item is new, in use, retired or sold.
-  Considered against a real logbook that records one, and declined: a logbook is not an
-  inventory, and neither reading of the word earns a field. Condition overlaps what
-  `maintenances` already records, and standing answers a question nobody asked.
-
-  What raised it is worth keeping, because it does not go away with the field. **Gear cannot
-  be deleted once a dive names it** — a wetsuit named by forty dives would take them with it —
-  so a kit list only ever grows. Whoever wants to shorten one will meet this again, and
-  `remarks` is where it goes until then.
 
 - **FEAT-21 — Closed and semi-closed circuit diving.** Rebreather support, and the data
   that comes with it: set, measured and calculated oxygen partial pressures through a

@@ -89,6 +89,7 @@ import yemoja.logic.Outcome
 import yemoja.logic.Types
 import yemoja.logic.alsoHeldIn
 import yemoja.logic.titleOf
+import yemoja.logic.today
 
 /*
  * The edit form: the item view turned over, every field laid out to be filled in.
@@ -1216,7 +1217,7 @@ private fun ReferenceEditor(
 ) {
     val target = Types.ALL.firstOrNull { it.name == field.targetType }
     val named = remember(item, target) { target?.let { entriesOf(item.set, it) }.orEmpty() }
-    val offered = remember(item, field) { candidatesOf(item.set, item.description, field) }
+    val offered = remember(item, field) { candidatesOf(item.set, item.description, field, diveDayOf(item) ?: today()) }
     // What is shown is a title where the reference resolves, and the text otherwise.
     val display = if (shown.startsWith("@")) {
         named.firstOrNull { it.id == shown.drop(1) }?.title ?: shown

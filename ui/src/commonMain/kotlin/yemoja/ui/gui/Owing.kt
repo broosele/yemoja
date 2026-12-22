@@ -8,6 +8,7 @@ import yemoja.data.ReferenceableItem
 import yemoja.data.Result
 import yemoja.logic.Types
 import yemoja.logic.owedBy
+import yemoja.logic.retiredBy
 import yemoja.logic.standingMaintenances
 import yemoja.logic.titleOf
 
@@ -44,7 +45,7 @@ internal class Owed(val said: String, val days: Int, val about: String? = null) 
  *
  * **Only the user's own.** A logbook holds other people, and when their medicals run out is
  * their business rather than a banner on somebody else's home screen. Gear is not qualified
- * that way: a logbook's gear is the logbook's.
+ * that way: a logbook's gear is the logbook's. Gear retired by [today] owes nothing.
  *
  * Anything falling due more than [NOTICE] days from now is left out, and so is anything the
  * logbook says nothing about. What lapsed is never left out however long ago it was: a cylinder
@@ -53,7 +54,7 @@ internal class Owed(val said: String, val days: Int, val about: String? = null) 
 internal fun owedIn(set: ItemSet, user: Item?, today: Date, notice: Int = NOTICE): List<Owed> {
     val out = ArrayList<Owed>()
     for (gear in set.allOf(Types.GEAR)) {
-        if (genericOf(gear)) continue
+        if (genericOf(gear) || retiredBy(gear, today)) continue
         for (work in standingMaintenances(gear)) {
             val ends = dateOf(work, "valid_until") ?: continue
             val left = today.daysUntil(ends).toInt()
