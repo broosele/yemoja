@@ -77,6 +77,8 @@ Yemoja logbook** for an empty folder.
   list**, which saves its gear as a list to print and tick off. On a computer, choose several sets
   with control or shift held, as with dives, to see their gear together, by category, with the
   total mass and the lead and any gear with no mass named under them, and export that. A piece of your own two sets both hold is listed once.
+  A set marked `assembled`, such as a regulator setup, is listed under **Assemblies** as one thing
+  to tick, with its parts beneath it, unless it is the only set you export.
   Letters outside Western European alphabets print as `?` in the PDF.
 - **Community** holds people, operators and certifications, each on a small tab of its own. You
   are marked among the people, and on a computer the tab opens on you.

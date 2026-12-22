@@ -385,6 +385,23 @@ Kept with their identifiers so earlier discussion still resolves. `GUI-1` and `G
 are not among them: they were never questions, only the priority list above, mislabelled
 once and corrected. The numbers stay unused rather than being given to something else.
 
+- **GUI-70 — How a set that is one object is packed.** *Settled:* **a gear set's `assembled`, yes or
+  no; a packing list gives an assembled set one line to tick under *Assemblies*, at the top, with
+  its parts beneath it**, at the author's word on 2026-12-23.
+
+  A regulator setup's hoses and stages were spread over *hose* and *regulator* on a packing list,
+  and nobody packs an inflator hose apart from the regulator it is screwed to. Some sets are a
+  list of what to take and some are a thing, and only the user knows which, so it is a field. A
+  set's `category` was considered instead, placing the line under it, and dropped: a category
+  that also changed how a set is packed would surprise whoever set one to tidy up.
+
+  **Its parts are packed nowhere else.** A piece of the user's own that the assembly and another
+  set both hold is in the assembly, where it is physically. A generic item listed outside it as
+  well is listed there too. An assembly within an assembly is among the outer one's parts. **An
+  assembled set exported alone is unpacked** by category, since that is the list of what to put
+  together, and an assembly it holds is still one line. The totals count the same gear either
+  way. Nothing but packing treats an assembled set differently: a dive is still given its items.
+
 - **GUI-69 — Buoyancy, as a calculation.** *Settled:* **a ninth entry in the Calculations list,
   after the gas mix: the logbook's gear sets to tick, the water, the user's weight, how much they
   float in fresh water, and one end pressure for every cylinder**, at the author's word on

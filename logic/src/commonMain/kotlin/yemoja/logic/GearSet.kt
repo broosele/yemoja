@@ -1,5 +1,6 @@
 package yemoja.logic
 
+import yemoja.data.BooleanDescription
 import yemoja.data.Cardinality
 import yemoja.data.Dimension
 import yemoja.data.Element
@@ -31,6 +32,10 @@ import yemoja.data.TextDescription
  * *travel* set naming *regulators, travel* and *camera* needs neither listed twice. What it comes to
  * is [gearIn]. `FEAT-27`.
  *
+ * **An assembled set is one object**, its parts put together and carried as one: a regulator
+ * setup, a camera rig. A packing list gives it a line of its own rather than spreading its parts
+ * over the categories. Nothing else treats it differently. `GUI-70`.
+ *
  * The lead still needed is not a field: [weightingOf] works it out and it is never stored.
  * `FEAT-10`.
  */
@@ -40,6 +45,7 @@ internal val GEAR_SET: ItemDescription = ItemDescription(
         TextDescription("name"),
         ReferenceDescription("items", targetType = "gear", cardinality = Cardinality.LIST),
         ReferenceDescription("sets", targetType = "gear_set", cardinality = Cardinality.LIST),
+        BooleanDescription("assembled"),
         NumberDescription("mass", Dimension.MASS, role = Role.Derived(::setsMass)),
         // The lead among the items, by the rule a dive's gear uses.
         NumberDescription("weight", Dimension.MASS, role = Role.Derived(::setsLead)),
@@ -90,13 +96,24 @@ fun gearIn(gearSet: Item): List<Element<*>> = gearInAll(listOf(gearSet))
  * Ticking *travel* and the *regulators* it holds packs the regulators' lead once, not twice, in
  * whichever order the two were ticked.
  */
-fun gearInAll(sets: List<Item>): List<Element<*>> {
-    val logbook = sets.firstOrNull()?.set ?: return emptyList()
+fun gearInAll(sets: List<Item>): List<Element<*>> = walked(sets) { false }.first
+
+/**
+ * [gearInAll] for [sets], each set [stops] at kept apart: its gear is not taken, and it is
+ * listed instead, in the order met.
+ */
+internal fun walked(sets: List<Item>, stops: (Item) -> Boolean): Pair<List<Element<*>>, List<Item>> {
+    val logbook = sets.firstOrNull()?.set ?: return emptyList<Element<*>>() to emptyList()
     val gear = ArrayList<Element<*>>()
+    val stopped = ArrayList<Item>()
     val owned = HashSet<String>()
     val seen = HashSet<Item>()
     fun take(one: Item) {
         if (!seen.add(one)) return
+        if (stops(one)) {
+            stopped += one
+            return
+        }
         for (item in listIn(one, "items")) {
             val id = idIn(item) ?: continue
             if (ownGearIn(logbook, id) && !owned.add(id)) continue
@@ -107,8 +124,12 @@ fun gearInAll(sets: List<Item>): List<Element<*>> {
         }
     }
     sets.forEach(::take)
-    return gear
+    return gear to stopped
 }
+
+/** Whether [gearSet] is put together and carried as one. */
+internal fun isAssembled(gearSet: Item): Boolean =
+    (gearSet.single<Boolean>("assembled") as? Result.Usable)?.value == true
 
 /**
  * Which of [entries], the `sets` of [holder], name a set already named, [holder] itself, or one
@@ -153,7 +174,7 @@ fun alsoHeldIn(holder: Item, entries: List<Element<*>>): Map<Int, Item> {
 }
 
 /** Whether [outer] holds [inner] among its sets, at any depth. */
-private fun holds(outer: Item, inner: Item, seen: MutableSet<Item> = HashSet()): Boolean {
+internal fun holds(outer: Item, inner: Item, seen: MutableSet<Item> = HashSet()): Boolean {
     if (!seen.add(outer)) return false
     return listIn(outer, "sets").any { element ->
         val held = idIn(element)?.let { outer.set[it] } ?: return@any false

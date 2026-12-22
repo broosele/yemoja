@@ -34,8 +34,17 @@ object TextPdf {
         NOTE(9.0, false),
     }
 
-    /** Line is one line of the document, with a box to tick before it where [ticked] is set. Immutable. */
-    class Line(val text: String, val style: Style = Style.BODY, val ticked: Boolean = false)
+    /**
+     * Line is one line of the document, with a box to tick before it where [ticked] is set.
+     *
+     * An [indented] line starts where a ticked line's text does, with no box. Immutable.
+     */
+    class Line(
+        val text: String,
+        val style: Style = Style.BODY,
+        val ticked: Boolean = false,
+        val indented: Boolean = false,
+    )
 
     /** [lines] as a PDF, on as many A4 pages as they need. */
     fun write(lines: List<Line>): String {
@@ -79,7 +88,7 @@ object TextPdf {
             val style = line.style
             val leading = style.size * LEADING
             val before = if (first) 0.0 else spaceBefore(style)
-            val indent = if (line.ticked) TICK_INDENT else 0.0
+            val indent = if (line.ticked || line.indented) TICK_INDENT else 0.0
             for ((part, text) in wrapped(line.text, style, WIDTH - 2 * MARGIN - indent).withIndex()) {
                 val needed = (if (part == 0) before else 0.0) + leading
                 if (y - needed < MARGIN) {

@@ -832,6 +832,10 @@ whole of what you dive with or only a part of it, and parts are combined where t
   Each set counts once however many others hold it, and one of your own items in two of them is
   still one item. A set that holds itself, directly or through another, adds nothing the second
   time and says **duplicate item**.
+- `assembled` (yes or no) — whether the set is one thing you carry, its parts put together: a
+  regulator setup, a camera rig. A packing list gives it one line to tick, with its parts beneath,
+  instead of spreading them over their categories. Leave it off for a set that is a list of what
+  to take, such as *travel*. Nothing else treats an assembled set differently.
 - `mass` (number, derived) — what everything in it weighs, the gear of its `sets` included: the
   buoyancy `mass` of each item, added up. An item with no mass written on it adds nothing, and
   the set's card names it under the total: `excluding: Fins, Hood`.

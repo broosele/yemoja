@@ -28,6 +28,7 @@
   },
   "camera": {
     "name": "Camera",
+    "assembled": true,
     "items": [
       "@camera_housing",
       "@backup_light"

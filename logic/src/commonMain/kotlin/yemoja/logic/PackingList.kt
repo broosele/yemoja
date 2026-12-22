@@ -2,6 +2,7 @@ package yemoja.logic
 
 import yemoja.data.Element
 import yemoja.data.Item
+import yemoja.data.ItemSet
 import yemoja.data.Result
 import yemoja.logic.pdf.TextPdf
 import kotlin.math.roundToLong
@@ -30,6 +31,8 @@ class PackingList(
     val lead: Double,
     /** The names of the gear with no mass, which [mass] leaves out, each once. */
     val unweighed: List<String> = emptyList(),
+    /** The assembled sets packed as one, by name, each with its parts. Their parts are in no group. */
+    val assemblies: List<PackedAssembly> = emptyList(),
 ) {
 
     /** The list as a PDF, with a box to tick before each line. */
@@ -37,6 +40,11 @@ class PackingList(
         val lines = ArrayList<TextPdf.Line>()
         lines += TextPdf.Line(TITLE, TextPdf.Style.TITLE)
         lines += TextPdf.Line(sets.joinToString(", "), TextPdf.Style.NOTE)
+        if (assemblies.isNotEmpty()) lines += TextPdf.Line(ASSEMBLIES, TextPdf.Style.HEADING)
+        for (assembly in assemblies) {
+            lines += TextPdf.Line(assembly.name, ticked = true)
+            for (part in assembly.parts) lines += TextPdf.Line(part.said, TextPdf.Style.NOTE, indented = true)
+        }
         for (group in groups) {
             group.category?.let { lines += TextPdf.Line(it, TextPdf.Style.HEADING) }
             for (line in group.lines) lines += TextPdf.Line(line.said, ticked = true)
@@ -55,8 +63,22 @@ class PackingList(
     companion object {
         /** What the document is headed. */
         const val TITLE: String = "Packing list"
+
+        /** What the assemblies are headed. */
+        const val ASSEMBLIES: String = "Assemblies"
     }
 }
+
+/**
+ * PackedAssembly is an assembled set on a packing list: one thing to pack, and what it is made of.
+ *
+ * Immutable.
+ */
+class PackedAssembly(
+    val name: String,
+    /** Gear with no category first, then by category and by name, as the groups are ordered. */
+    val parts: List<PackedLine>,
+)
 
 /** PackedGroup is the gear of one category on a packing list. Immutable. */
 class PackedGroup(
@@ -72,16 +94,53 @@ class PackedLine(val name: String, val count: Int) {
     val said: String get() = if (count == 1) name else "$count × $name"
 }
 
-/** What [sets] come to packed together, in the order given. */
+/**
+ * What [sets] come to packed together, in the order given.
+ *
+ * **An assembled set is packed as one**, under its name with its parts beneath it, and none of
+ * its parts is packed elsewhere: a piece of the user's own that the assembly and another set both
+ * hold is packed in the assembly, where it is. An assembly within an assembly is among the outer
+ * one's parts. An assembled set that is the only one given is unpacked like any other, since
+ * that is the list of what to put together. `GUI-70`.
+ *
+ * The totals count the same gear either way.
+ */
 fun packingListOf(sets: List<Item>): PackingList {
     val logbook = sets.firstOrNull()?.set
     val packed = gearInAll(sets)
+    val whole = sets.singleOrNull()
+    val (loose, reached) = walked(sets) { isAssembled(it) && it !== whole }
+    val units = reached.filter { unit -> reached.none { it !== unit && holds(it, unit) } }
+    val inUnits = HashSet<String>()
+    val assemblies = units.map { unit ->
+        val parts = gearIn(unit).filter { element ->
+            val id = idIn(element)
+            id == null || logbook == null || !ownGearIn(logbook, id) || inUnits.add(id)
+        }
+        PackedAssembly(titleOf(unit), groupsOf(parts, logbook).flatMap { it.lines })
+    }
+    val outside = loose.filter { element ->
+        val id = idIn(element)
+        id == null || logbook == null || !ownGearIn(logbook, id) || id !in inUnits
+    }
+    return PackingList(
+        sets = sets.map { titleOf(it) },
+        groups = groupsOf(outside, logbook),
+        assemblies = assemblies,
+        mass = logbook?.let { massAmong(packed, it) } ?: 0.0,
+        lead = logbook?.let { massAmong(packed, it, ::isLead) } ?: 0.0,
+        unweighed = logbook?.let { book -> unweighedAmong(packed, book).map { nameOf(book[it], it) } }.orEmpty(),
+    )
+}
+
+/** [gear] counted and grouped by category: none first, then alphabetically, each by name. */
+private fun groupsOf(gear: List<Element<*>>, logbook: ItemSet?): List<PackedGroup> {
     val counts = LinkedHashMap<String, Int>()
-    for (element in packed) idIn(element)?.let { counts[it] = (counts[it] ?: 0) + 1 }
+    for (element in gear) idIn(element)?.let { counts[it] = (counts[it] ?: 0) + 1 }
     val categories = counts.keys.associateWith { logbook?.get(it)?.let(::categoryOf) }
     // `Weights` and `weights` are one group, headed as the first of them was written.
     val byCategory = counts.entries.groupBy { (id, _) -> categories[id]?.lowercase() }
-    val groups = byCategory.entries
+    return byCategory.entries
         .sortedWith(compareBy({ it.key != null }, { it.key }))
         .map { (_, entries) ->
             PackedGroup(
@@ -90,13 +149,6 @@ fun packingListOf(sets: List<Item>): PackingList {
                     .sortedBy { it.name.lowercase() },
             )
         }
-    return PackingList(
-        sets = sets.map { titleOf(it) },
-        groups = groups,
-        mass = logbook?.let { massAmong(packed, it) } ?: 0.0,
-        lead = logbook?.let { massAmong(packed, it, ::isLead) } ?: 0.0,
-        unweighed = logbook?.let { book -> unweighedAmong(packed, book).map { nameOf(book[it], it) } }.orEmpty(),
-    )
 }
 
 // Only gear has a category, and a gear set may name any item.

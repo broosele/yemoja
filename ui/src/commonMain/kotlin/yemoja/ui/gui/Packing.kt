@@ -114,6 +114,28 @@ internal fun PackingView(
             Text(PACKING_LIST, style = MaterialTheme.typography.headlineSmall)
             HorizontalDivider()
             Text(list.sets.joinToString(", "), style = MaterialTheme.typography.bodySmall)
+            if (list.assemblies.isNotEmpty()) {
+                Text(
+                    PackingList.ASSEMBLIES,
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = HALF),
+                )
+            }
+            for (assembly in list.assemblies) {
+                Text(
+                    text = assembly.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(start = GAP * 2),
+                )
+                for (part in assembly.parts) {
+                    Text(
+                        text = part.said,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.padding(start = GAP * 4),
+                    )
+                }
+            }
             for (group in list.groups) {
                 group.category?.let {
                     Text(it, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = HALF))
