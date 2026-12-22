@@ -36,4 +36,28 @@ class MaintenanceLabelTest {
             labels("""{"a": {"date": "2026-01-02"}, "b": {"type": "repair"}, "maintenance": {}}"""),
         )
     }
+
+    private fun shown(maintenances: String): List<String> {
+        val store = MemoryFileStore(mapOf("gear.json" to """{"reg": {"name": "Reg", "maintenances": $maintenances}}"""))
+        val gear = Universe(LogbookReader.read(store, Types.ALL), null, store).logbook["reg"]!!
+        return shownEntriesOf(gear, "maintenances").map { it.first }
+    }
+
+    @Test
+    fun `maintenance is shown from the most recent to the oldest`() {
+        assertEquals(
+            listOf("new", "mid", "old"),
+            shown("""{"old": {"date": "2024-03-01"}, "new": {"date": "2026-08-16"},
+                "mid": {"date": "2025-08-20"}}"""),
+        )
+    }
+
+    @Test
+    fun `an undated maintenance comes first, and a later written one before an earlier`() {
+        assertEquals(
+            listOf("blank", "second", "first", "old"),
+            shown("""{"old": {"date": "2024-03-01"}, "first": {"date": "2026-08-16"},
+                "second": {"date": "2026-08-16"}, "blank": {}}"""),
+        )
+    }
 }

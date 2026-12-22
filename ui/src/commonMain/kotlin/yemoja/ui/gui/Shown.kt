@@ -254,12 +254,15 @@ private val SERIES = setOf(Cardinality.SERIES, Cardinality.KEYED_SERIES)
  * The entries of the keyed collection [name] of [item], the one it points at by key first.
  *
  * A dive's primary recording is the one every figure on it comes from, so it is the tab a
- * reader meets first; the rest keep the order they are held in. **The collection itself is not
- * reordered.** What is stored is the order the source held them in, and this is a reading of
- * it: putting one first on a screen must not rewrite a file. `GUI-16`.
+ * reader meets first; the rest keep the order they are held in. Maintenance runs from the most
+ * recent to the oldest instead, since the last work done is the one a reader comes for.
+ * **The collection itself is not reordered.** What is stored is the order the source held them
+ * in, and this is a reading of it: putting one first on a screen must not rewrite a file.
+ * `GUI-16`.
  */
 internal fun shownEntriesOf(item: Item, name: String): List<Pair<String, OwnedItem>> {
     val entries = keyedEntriesOf(item, name)
+    if (entries.firstOrNull()?.second?.description?.name == MAINTENANCE) return newestFirst(entries)
     val key = pointedKeyOf(item, name) ?: return entries
     val first = entries.firstOrNull { it.first == key } ?: return entries
     return listOf(first) + entries.filterNot { it.first == key }
@@ -322,6 +325,20 @@ private fun maintenanceLabelOf(work: Item): String? {
 
 /** What a gear item's work history is made of. */
 private const val MAINTENANCE = "maintenance"
+
+/**
+ * [entries] by `date`, the most recent first.
+ *
+ * An entry without a date comes before them all, being most likely the one just added and not
+ * yet filled in. Entries on the same day, and undated ones among themselves, take the later
+ * written first.
+ */
+private fun newestFirst(entries: List<Pair<String, OwnedItem>>): List<Pair<String, OwnedItem>> =
+    entries.withIndex().sortedWith(
+        compareByDescending<IndexedValue<Pair<String, OwnedItem>>, Date?>(nullsLast()) {
+            (it.value.second.read("date") as? Result.Usable)?.value as? Date
+        }.thenByDescending { it.index },
+    ).map { it.value }
 
 /**
  * What an item is called where there is room for a word and not a name.

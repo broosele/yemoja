@@ -338,10 +338,11 @@ private fun KeyedEditor(label: String, name: String, item: Item, draft: Draft) {
                 draft.tabs[tab] = maxOf(index - 1, 0)
             },
             onAdd = {
-                val (_, written) = withEntry(item, name)
+                val (added, written) = withEntry(item, name)
                 changer.change(listOf(Change.Write(item, name, written)))
                 draft.carryOver(entries, keyedEntriesOf(item, name))
-                draft.tabs[tab] = entries.size
+                // Not always last: a new maintenance has no date yet and is shown first.
+                draft.tabs[tab] = shownEntriesOf(item, name).indexOfFirst { it.first == added }.coerceAtLeast(0)
             },
         )
         when (collectionOriginOf(item, name)) {

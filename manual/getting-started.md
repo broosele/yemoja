@@ -258,7 +258,8 @@ you need them.
 
 **Adding a tab** to something an item holds several of, or taking one away with its cross,
 happens at once rather than waiting for Save. What you have typed into the other tabs stays in
-the form until you save it.
+the form until you save it. A gear item's maintenance tabs run from the most recent to the oldest,
+with a new one first until it has a date.
 
 **The +** makes another item and opens it as a form. On Locations it offers **Add a region**
 and **Add a dive site**; the pencil and the bin there act on the site you have chosen, and on
