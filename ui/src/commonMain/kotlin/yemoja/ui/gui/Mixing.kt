@@ -65,8 +65,8 @@ internal class Mixing {
     var gases: String by mutableStateOf("O2, He, air")
 }
 
-/** MixRow is one line of what the form answers: what it is, and the figure beside it. */
-internal data class MixRow(val label: String, val text: String)
+/** AnswerLine is one line of what a form of the tab answers: what it is, and the figure beside it. */
+internal data class AnswerLine(val label: String, val text: String)
 
 /** MixAnswer is what the form came to: lines to show, or why there are none. */
 internal sealed class MixAnswer {
@@ -75,7 +75,7 @@ internal sealed class MixAnswer {
 
     data class Wrong(val reason: String) : MixAnswer()
 
-    data class Rows(val rows: List<MixRow>) : MixAnswer()
+    data class Rows(val rows: List<AnswerLine>) : MixAnswer()
 }
 
 /**
@@ -105,10 +105,10 @@ internal fun toppedUpAsked(
         val litres = sizeRead(size)
         val added = gasRead(with)
         val held = toppedUp(start, added, endBar)
-        val rows = arrayListOf(MixRow("Mix", mixSaid(held)))
+        val rows = arrayListOf(AnswerLine("Mix", mixSaid(held)))
         if (litres != null) {
             val more = (held.litresIn(litres) - start.litresIn(litres)).roundToLong()
-            rows += MixRow("Added", "$more L of ${nameOf(added)}")
+            rows += AnswerLine("Added", "$more L of ${nameOf(added)}")
         }
         MixAnswer.Rows(rows)
     }
@@ -149,17 +149,17 @@ internal fun blendAsked(
     }
 }
 
-private fun rowsOf(recipe: Blend.Recipe, litres: Double?): List<MixRow> {
-    val rows = ArrayList<MixRow>()
+private fun rowsOf(recipe: Blend.Recipe, litres: Double?): List<AnswerLine> {
+    val rows = ArrayList<AnswerLine>()
     recipe.drained?.let { bar ->
-        rows += MixRow("Drain", if (tenths(bar) == "0") "until empty" else "to ${tenths(bar)} bar")
+        rows += AnswerLine("Drain", if (tenths(bar) == "0") "until empty" else "to ${tenths(bar)} bar")
     }
     for (added in recipe.added) {
         val volume = litres?.let { " (${added.contents.litresIn(it).roundToLong()} L)" }.orEmpty()
-        rows += MixRow("Add ${nameOf(added.gas)}", "to ${tenths(added.bar)} bar$volume")
+        rows += AnswerLine("Add ${nameOf(added.gas)}", "to ${tenths(added.bar)} bar$volume")
     }
     if (recipe.added.isEmpty()) {
-        rows += MixRow("Add", if (recipe.drained == null) "nothing, the cylinder holds this already" else "nothing")
+        rows += AnswerLine("Add", if (recipe.drained == null) "nothing, the cylinder holds this already" else "nothing")
     }
     return rows
 }
@@ -247,9 +247,9 @@ internal fun MixForm(mixing: Mixing) {
     )
 }
 
-/** One of the form's two questions, chosen by its button or its name. */
+/** One of a form's questions, chosen by its button or its name. */
 @Composable
-private fun Question(text: String, chosen: Boolean, onChoose: () -> Unit) {
+internal fun Question(text: String, chosen: Boolean, onChoose: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HALF)) {
         RadioButton(selected = chosen, onClick = onChoose)
         Text(
@@ -260,9 +260,9 @@ private fun Question(text: String, chosen: Boolean, onChoose: () -> Unit) {
     }
 }
 
-/** One labelled box of the form. */
+/** One labelled box of a form. */
 @Composable
-private fun Typed(
+internal fun Typed(
     label: String,
     value: String,
     after: String = "",
@@ -291,7 +291,7 @@ private fun Typed(
 
 /** One line of the answer, its name where a box's would be. */
 @Composable
-private fun Said(row: MixRow) {
+internal fun Said(row: AnswerLine) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = HALF),
         verticalAlignment = Alignment.CenterVertically,

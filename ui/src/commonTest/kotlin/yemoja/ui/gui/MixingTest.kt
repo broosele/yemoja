@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
  * checked here is what the form reads from its boxes and how it says the answer.
  */
 
-private fun rows(answer: MixAnswer): List<MixRow> = assertIs<MixAnswer.Rows>(answer).rows
+private fun rows(answer: MixAnswer): List<AnswerLine> = assertIs<MixAnswer.Rows>(answer).rows
 
 private fun reason(answer: MixAnswer): String = assertIs<MixAnswer.Wrong>(answer).reason
 
@@ -24,7 +24,7 @@ class ToppedUpAskedTest {
     @Test
     fun `a half-used nitrox topped up with air says its mix to a tenth`() {
         val answer = rows(toppedUpAsked("EAN32", "100", "", "air", "200"))
-        assertEquals(listOf(MixRow("Mix", "EAN27 (26.7 % O₂)")), answer)
+        assertEquals(listOf(AnswerLine("Mix", "EAN27 (26.7 % O₂)")), answer)
     }
 
     @Test
@@ -119,15 +119,15 @@ class BlendAskedTest {
         assertEquals(listOf("Drain", "Add AIR"), answer.map { it.label })
         assertTrue(answer[0].text.startsWith("to ") && answer[0].text.endsWith(" bar"), answer[0].text)
         val emptied = rows(blendAsked("TMX18/45", "60", "", "EAN32", "200", "O2, air"))
-        assertEquals(MixRow("Drain", "until empty"), emptied.first())
+        assertEquals(AnswerLine("Drain", "until empty"), emptied.first())
     }
 
     @Test
     fun `a cylinder already holding the mix is added nothing`() {
         val answer = rows(blendAsked("EAN32", "200", "", "EAN32", "200", "O2, air"))
-        assertEquals(listOf(MixRow("Add", "nothing, the cylinder holds this already")), answer)
+        assertEquals(listOf(AnswerLine("Add", "nothing, the cylinder holds this already")), answer)
         val over = rows(blendAsked("air", "230", "", "air", "200", "air"))
-        assertEquals(listOf(MixRow("Drain", "to 200 bar"), MixRow("Add", "nothing")), over)
+        assertEquals(listOf(AnswerLine("Drain", "to 200 bar"), AnswerLine("Add", "nothing")), over)
     }
 
     @Test
