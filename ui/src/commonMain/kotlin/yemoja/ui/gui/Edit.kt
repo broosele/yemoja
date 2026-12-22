@@ -30,6 +30,7 @@ import yemoja.data.Units
 import yemoja.data.WholeNumberDescription
 import yemoja.logic.Change
 import yemoja.logic.freeName
+import kotlin.math.abs
 import kotlin.math.roundToLong
 
 /*
@@ -392,8 +393,8 @@ internal fun textOf(field: FieldDescription, value: Any?): String = when (value)
     is Number -> {
         when (kindOf(field)) {
             Kind.CLOCK -> clockOf(value.toDouble())
-            Kind.OFFSET -> offsetOf(value.toDouble())
-            Kind.HOURS -> hoursOf(value.toDouble())
+            Kind.OFFSET -> hoursTypedOf(value.toDouble(), signed = true)
+            Kind.HOURS -> hoursTypedOf(value.toDouble(), signed = false)
             // As the file holds it rather than as a screen rounds it: a box that showed a 0.14 kg
             // mask as 0.1 wrote 0.1 back the moment it was touched.
             else -> field.format(value, Units.DEFAULT)
@@ -415,25 +416,43 @@ internal fun givenOf(kind: Kind, text: String): Any? {
 }
 
 /**
- * Seconds from an offset as typed: `+2:00`, `-3:30`, `5:45`, or a bare number of hours, `2` or
- * `-1.5`; absent where it is none of those.
+ * Seconds as a box holds a time typed in hours: hours and minutes, and the seconds after them
+ * where there are any.
+ *
+ * A box holds what the file holds, and the file holds seconds: a computer's clock thirteen seconds
+ * out, shown as `+2:00`, was saved as two hours flat once its box was touched. A time in whole
+ * minutes is shown without them, as it is typed. [signed] puts a sign in front of every value,
+ * as an offset between clocks is written, rather than only a negative one.
+ *
+ * Examples: `+2:00:13`, `18:00:20`, `1:45`.
+ */
+internal fun hoursTypedOf(seconds: Double, signed: Boolean): String {
+    val whole = seconds.roundToLong()
+    val sign = if (whole < 0) "-" else if (signed) "+" else ""
+    val total = abs(whole)
+    val minutes = (total % 3600 / 60).toString().padStart(2, '0')
+    val rest = total % 60
+    val after = if (rest == 0L) "" else ":" + rest.toString().padStart(2, '0')
+    return sign + (total / 3600) + ":" + minutes + after
+}
+
+/**
+ * Seconds from an offset as typed: `+2:00`, `-3:30`, `5:45`, `+2:00:13`, or a bare number of
+ * hours, `2` or `-1.5`; absent where it is none of those.
  */
 internal fun offsetSecondsOf(typed: String): Long? {
     val sign = if (typed.startsWith("-")) -1 else 1
     val parts = typed.removePrefix("-").removePrefix("+").split(':')
-    return when (parts.size) {
-        1 -> parts[0].toDoubleOrNull()?.let { (it * 3600).roundToLong() * sign }
-        2 -> {
-            val hours = parts[0].toLongOrNull() ?: return null
-            val minutes = parts[1].toLongOrNull() ?: return null
-            if (minutes !in 0..59) return null
-            (hours * 3600 + minutes * 60) * sign
-        }
-        else -> null
-    }
+    if (parts.size == 1) return parts[0].toDoubleOrNull()?.let { (it * 3600).roundToLong() * sign }
+    if (parts.size > 3) return null
+    val hours = parts[0].toLongOrNull() ?: return null
+    val minutes = parts[1].toLongOrNull() ?: return null
+    val seconds = if (parts.size == 3) parts[2].toLongOrNull() ?: return null else 0
+    if (minutes !in 0..<60 || seconds !in 0..<60) return null
+    return (hours * 3600 + minutes * 60 + seconds) * sign
 }
 
-/** Seconds from `h:mm`, or from a bare number of hours; absent where it is neither. */
+/** Seconds from `h:mm` or `h:mm:ss`, or from a bare number of hours; absent where it is none of those. */
 internal fun hoursSecondsOf(typed: String): Long? =
     if (typed.startsWith("+")) null else offsetSecondsOf(typed)
 

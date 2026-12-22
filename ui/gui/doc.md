@@ -393,7 +393,9 @@ once and corrected. The numbers stay unused rather than being given to something
   planned dive eight weeks after the last one `80456:00`. So an interval reads `1:45 h` up to two
   days and `56 days` past them, when it no longer bears on the gas a body carries and the minutes
   are noise. It is typed as hours and minutes, or as hours alone, whatever its length, so a box
-  opened to correct it holds the exact figure.
+  opened to correct it holds the exact figure. A box holding one with seconds shows them,
+  `18:00:20`, and so does a clock offset's, `+2:00:13`, since the file holds seconds and a box
+  showing whole minutes wrote whole minutes back once touched.
 
   A recording's `no_flight_time` and `desaturation_time` run to hours too, and are read and typed
   the same way, `18:00 h`, but never in days: neither runs to weeks, and the hours are what is
