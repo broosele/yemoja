@@ -636,7 +636,7 @@ internal fun Calculated(field: FieldDescription, held: Result<Any>, item: Item, 
 }
 
 /** What a field with nothing in it shows, calculated or written. */
-private const val NO_VALUE = "—"
+internal const val NO_VALUE = "—"
 
 /** How many lines a box for a paragraph is tall for at least. */
 private const val LONG = 3

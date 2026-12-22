@@ -401,7 +401,9 @@ once and corrected. The numbers stay unused rather than being given to something
   the category of each. Categories come in the order the set first names one and items in the
   set's own order, so the order the user gives is the order they read. Items with no category come
   first and unheaded, as on the packing list, and a category is matched without regard to case.
-  Only `items` is grouped: a set's `sets` are sets, which have no category.
+  Only `items` is grouped: a set's `sets` are sets, which have no category. Each item's mass stands
+  beside it in one column, as wide as the longest name needs rather than the card, and a dash
+  marks one with none.
 
   The order is the file's, so the form gives each entry of a gear set's lists an arrow up and an
   arrow down. Other lists are left as they were: no other list has been asked to be put in order.

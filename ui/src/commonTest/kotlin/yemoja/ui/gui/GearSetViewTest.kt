@@ -34,7 +34,7 @@ class GearSetViewTest {
 
     private fun groups(kit: Item): List<Pair<String?, List<String>>> =
         shownOf(Types.GEAR_SET["items"]!!, kit)!!.groups.map { group ->
-            group.heading to group.lines.map { line -> line.joinToString("") { it.text } }
+            group.heading to group.lines.map { line -> line.parts.joinToString("") { it.text } }
         }
 
     @Test
@@ -60,7 +60,7 @@ class GearSetViewTest {
     @Test
     fun `each line leads to its item`() {
         val line = shownOf(Types.GEAR_SET["items"]!!, set("""["@reg"]"""))!!.groups.single().lines.single()
-        assertEquals("reg", line.single().leadsTo)
+        assertEquals("reg", line.parts.single().leadsTo)
     }
 
     @Test
@@ -75,6 +75,19 @@ class GearSetViewTest {
     fun `a set's other sets are not grouped`() {
         val kit = set("""["@reg"]""", """, "sets": ["@kit"]""")
         assertEquals(emptyList(), shownOf(Types.GEAR_SET["sets"]!!, kit)!!.groups)
+    }
+
+    @Test
+    fun `each piece of gear has its mass beside it, or a dash`() {
+        val store = MemoryFileStore(
+            mapOf(
+                "gear.json" to """{"reg": {"name": "Regulator", "buoyancy": {"mass": 1.25}}, "fins": {"name": "Fins"}}""",
+                "gear_set.json" to """{"kit": {"name": "Kit", "items": ["@reg", "@fins", ""]}}""",
+            ),
+        )
+        val kit = LogbookReader.read(store, Types.ALL)["kit"]!!
+        val lines = shownOf(Types.GEAR_SET["items"]!!, kit)!!.groups.single().lines
+        assertEquals(listOf("1.25 kg", NO_VALUE, null), lines.map { it.aside }, "and nothing beside what is not gear")
     }
 
     @Test

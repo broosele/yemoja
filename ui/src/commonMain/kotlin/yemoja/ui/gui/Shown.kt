@@ -480,7 +480,8 @@ private fun unweighedOf(field: FieldDescription, within: Item): List<Part> {
  * A gear set's `items` under the category of each, one to a line, or nothing for any other field.
  *
  * Categories come in the order the set first names one, and items in the set's own order, so
- * moving an entry in the form moves it here. Items with no category come first, without a
+ * moving an entry in the form moves it here. Each piece of gear has its mass beside it, and a
+ * dash where it has none. Items with no category come first, without a
  * heading, as on the packing list. A category is matched without regard to case and headed as
  * first written. `GUI-66`.
  */
@@ -490,17 +491,17 @@ internal fun categorisedOf(field: FieldDescription, value: Any, within: Item): L
     val entries = value as? List<Element<Any>> ?: return emptyList()
     val duplicates = duplicatesOf(field, entries, within)
     val headings = LinkedHashMap<String?, String?>()
-    val lines = LinkedHashMap<String?, MutableList<List<Part>>>()
+    val lines = LinkedHashMap<String?, MutableList<GroupedLine>>()
     for ((index, element) in entries.withIndex()) {
-        val category = ((element as? Element.Usable)?.value as? Reference.Identified)
+        val gear = ((element as? Element.Usable)?.value as? Reference.Identified)
             ?.let { within.set[it.id] }
             ?.takeIf { it.description == Types.GEAR }
-            ?.let { (it.single<String>("category") as? Result.Usable)?.value?.trim()?.ifEmpty { null } }
+        val category = gear?.let { (it.single<String>("category") as? Result.Usable)?.value?.trim()?.ifEmpty { null } }
         val grouping = category?.lowercase()
         headings.getOrPut(grouping) { category }
         val parts = listed(listOf(element), within) +
             (if (index in duplicates) listOf(Part(" ($DUPLICATE_ITEM)")) else emptyList())
-        lines.getOrPut(grouping) { ArrayList() } += parts
+        lines.getOrPut(grouping) { ArrayList() } += GroupedLine(parts, gear?.let(::massSaid))
     }
     return lines.keys.sortedBy { it != null }.map { Grouped(headings[it], lines.getValue(it)) }
 }
@@ -573,8 +574,18 @@ internal class Shown(
     val text: String get() = parts.joinToString("") { it.text }
 }
 
-/** Grouped is a heading on a card and the lines under it, each a run of parts. */
-internal class Grouped(val heading: String?, val lines: List<List<Part>>)
+/** [gear]'s mass as a card says it, or a dash where it has none. */
+private fun massSaid(gear: Item): String {
+    val buoyancy = (gear.single<OwnedItem>("buoyancy") as? Result.Usable)?.value ?: return NO_VALUE
+    val mass = buoyancy.single<Double>("mass") as? Result.Usable ?: return NO_VALUE
+    return displayOf(buoyancy.description["mass"]!!, mass.value)
+}
+
+/** Grouped is a heading on a card and the lines under it. */
+internal class Grouped(val heading: String?, val lines: List<GroupedLine>)
+
+/** GroupedLine is one line under a heading, and what is said beside it in a column of its own. */
+internal class GroupedLine(val parts: List<Part>, val aside: String? = null)
 
 /**
  * Part is a run of what a field says, and where it leads.

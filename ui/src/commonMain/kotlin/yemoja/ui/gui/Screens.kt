@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.FlowRow
@@ -3807,17 +3808,26 @@ private fun Said(shown: Shown, onFollow: (String) -> Unit, modifier: Modifier = 
         return
     }
     if (shown.groups.isNotEmpty()) {
+        // As wide as the widest line, so what is beside each line stands in one column close to it.
         Column(modifier = modifier) {
-            for (group in shown.groups) {
-                group.heading?.let {
-                    Text(it, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = HALF))
-                }
-                for (line in group.lines) {
-                    Text(
-                        text = annotatedOf(line, onFollow),
-                        style = styleOf(shown, MaterialTheme.typography.bodyMedium),
-                        modifier = Modifier.padding(start = if (group.heading == null) 0.dp else GAP * 2),
-                    )
+            Column(modifier = Modifier.width(IntrinsicSize.Max)) {
+                for (group in shown.groups) {
+                    group.heading?.let {
+                        Text(it, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = HALF))
+                    }
+                    for (line in group.lines) {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = annotatedOf(line.parts, onFollow),
+                                style = styleOf(shown, MaterialTheme.typography.bodyMedium),
+                                modifier = Modifier.weight(1f)
+                                    .padding(start = if (group.heading == null) 0.dp else GAP * 2, end = GAP * 2),
+                            )
+                            line.aside?.let {
+                                Text(it, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
+                            }
+                        }
+                    }
                 }
             }
         }
