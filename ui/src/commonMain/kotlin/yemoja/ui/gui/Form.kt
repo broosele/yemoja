@@ -942,7 +942,7 @@ private fun ListEditor(field: FieldDescription, item: Item, draft: Draft, kind: 
     // Judged on the entries as typed, so a duplicate is said before Save. Text that is not a
     // reference names nothing and is passed over.
     val typed = entries.map { Element.Usable(referenceIn(it) ?: it) }
-    val duplicates = duplicatesOf(field, typed, item.set)
+    val duplicates = duplicatesOf(field, typed, item)
     fun put(shownNow: List<String>) {
         val given = shownNow.indices.map { givens[it] ?: givenOf(kind, shownNow[it]) }
         draft.put(item, field.name, shownNow, given)

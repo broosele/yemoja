@@ -23,8 +23,11 @@ import yemoja.data.TextDescription
  * GearSet is a named list of gear, given to a dive in one step.
  *
  * **A dive never names a set.** Applying one copies its items onto the dive, so a set can change
- * with the kit and no dive already made follows it. Sets do not hold sets either: a partial set is
- * an ordinary one, combined with others where it is used. `FEAT-27`.
+ * with the kit and no dive already made follows it. `FEAT-27`.
+ *
+ * **A set may hold other sets**, its `sets`, and holds their gear as well as its own: a
+ * *travel* set naming *regulators, travel* and *camera* needs neither listed twice. What it comes to
+ * is [gearIn]. `FEAT-27`.
  *
  * Absent so far: the lead still needed, which is the buoyancy calculator's and is never stored.
  * `FEAT-10`.
@@ -34,9 +37,10 @@ internal val GEAR_SET: ItemDescription = ItemDescription(
     listOf(
         TextDescription("name"),
         ReferenceDescription("items", targetType = "gear", cardinality = Cardinality.LIST),
-        NumberDescription("mass", Dimension.MASS, role = Role.Derived(::massCarried)),
+        ReferenceDescription("sets", targetType = "gear_set", cardinality = Cardinality.LIST),
+        NumberDescription("mass", Dimension.MASS, role = Role.Derived(::setsMass)),
         // The lead among the items, by the rule a dive's gear uses.
-        NumberDescription("weight", Dimension.MASS, role = Role.Derived(::leadCarried)),
+        NumberDescription("weight", Dimension.MASS, role = Role.Derived(::setsLead)),
         REMARKS,
     ),
     orderedBy = listOf(Ordering("name")),
@@ -55,7 +59,7 @@ internal val GEAR_SET: ItemDescription = ItemDescription(
  * Applying the same set twice adds its generic items twice, as combining two sets would.
  */
 fun addedBy(gearSet: Item, present: List<Element<*>>): List<Reference> {
-    val items = (gearSet.list<Reference>("items") as? Result.Usable)?.value.orEmpty()
+    val items = gearIn(gearSet)
     val named = present.mapNotNullTo(HashSet()) { idIn(it) }
     val added = ArrayList<Reference>()
     for (element in items) {
@@ -65,3 +69,84 @@ fun addedBy(gearSet: Item, present: List<Element<*>>): List<Reference> {
     }
     return added
 }
+
+/**
+ * The gear [gearSet] holds, its own `items` first and then those of each set it holds, at any
+ * depth.
+ *
+ * The sets are combined as [addedBy] combines them on a dive: every generic item each holds, and
+ * each of the user's own once. **Each set counts once**, however many of the others name it, so a
+ * set reached twice does not double its lead. A set that holds itself, directly or through
+ * others, adds nothing the second time, so a loop written into a file ends rather than running on.
+ * [repeatedSetsIn] marks those entries. `FEAT-27`.
+ */
+fun gearIn(gearSet: Item): List<Element<*>> = gearInAll(listOf(gearSet))
+
+/**
+ * [gearIn] for [sets] taken together, each set counting once whichever of them reaches it.
+ *
+ * Ticking *travel* and the *regulators* it holds packs the regulators' lead once, not twice, in
+ * whichever order the two were ticked.
+ */
+fun gearInAll(sets: List<Item>): List<Element<*>> {
+    val logbook = sets.firstOrNull()?.set ?: return emptyList()
+    val gear = ArrayList<Element<*>>()
+    val owned = HashSet<String>()
+    val seen = HashSet<Item>()
+    fun take(one: Item) {
+        if (!seen.add(one)) return
+        for (item in listIn(one, "items")) {
+            val id = idIn(item) ?: continue
+            if (ownGearIn(logbook, id) && !owned.add(id)) continue
+            gear += item
+        }
+        for (element in listIn(one, "sets")) {
+            idIn(element)?.let { one.set[it] }?.takeIf { it.description == GEAR_SET }?.let(::take)
+        }
+    }
+    sets.forEach(::take)
+    return gear
+}
+
+/**
+ * Which of [entries], the `sets` of [holder], name a set already named, [holder] itself, or one
+ * that holds [holder].
+ *
+ * Each of these adds nothing to [gearIn], and a reader is told so beside it, as a piece of their
+ * own named twice is. Nothing is refused: the file keeps what it says.
+ */
+fun repeatedSetsIn(holder: Item, entries: List<Element<*>>): Set<Int> {
+    val seen = HashSet<String>()
+    val repeated = HashSet<Int>()
+    for ((index, element) in entries.withIndex()) {
+        val id = idIn(element) ?: continue
+        val held = holder.set[id]
+        if (!seen.add(id) || held === holder || (held != null && holds(held, holder))) repeated += index
+    }
+    return repeated
+}
+
+/** Whether [outer] holds [inner] among its sets, at any depth. */
+private fun holds(outer: Item, inner: Item, seen: MutableSet<Item> = HashSet()): Boolean {
+    if (!seen.add(outer)) return false
+    return listIn(outer, "sets").any { element ->
+        val held = idIn(element)?.let { outer.set[it] } ?: return@any false
+        held === inner || holds(held, inner, seen)
+    }
+}
+
+/** What a set's gear weighs, its sets' included. Absent where it names neither gear nor sets. */
+private fun setsMass(gearSet: Item): Result<Any> = setsSum(gearSet) { true }
+
+/** How much of a set's gear is lead, by the rule a dive's gear uses. */
+private fun setsLead(gearSet: Item): Result<Any> = setsSum(gearSet, ::isLead)
+
+private fun setsSum(gearSet: Item, counted: (Item) -> Boolean): Result<Any> {
+    if (gearSet.list<Reference>("items") !is Result.Usable && gearSet.list<Reference>("sets") !is Result.Usable) {
+        return Result.Absent
+    }
+    return Result.Usable(massAmong(gearIn(gearSet), gearSet.set, counted), Result.Origin.DERIVED)
+}
+
+private fun listIn(item: Item, name: String): List<Element<*>> =
+    (item.list<Reference>(name) as? Result.Usable)?.value.orEmpty()

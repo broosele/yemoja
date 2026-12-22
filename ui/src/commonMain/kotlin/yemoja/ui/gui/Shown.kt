@@ -26,6 +26,7 @@ import yemoja.logic.DUPLICATE_ITEM
 import yemoja.logic.Types
 import yemoja.logic.UNNAMED
 import yemoja.logic.duplicatesAmong
+import yemoja.logic.repeatedSetsIn
 import yemoja.logic.titleOf
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -521,7 +522,7 @@ private fun said(field: FieldDescription, value: Any, within: Item): List<Part> 
 
     field.cardinality == Cardinality.LIST -> {
         @Suppress("UNCHECKED_CAST")
-        listed(value, within, duplicatesOf(field, value as List<Element<*>>, within.set))
+        listed(value, within, duplicatesOf(field, value as List<Element<*>>, within))
     }
     value is OwnedItem -> plain(counted(filledIn(value), "field"))
     value is KeyReference -> plain(prettyOf(value.key))
@@ -722,14 +723,21 @@ private fun listed(value: Any, within: Item, duplicates: Set<Int> = emptySet()):
     return parts
 }
 
-/** Which of [entries] name one of the user's own items again, where [field] lists gear. */
+/**
+ * Which of [entries], [field] of [holder], add nothing: one of the user's own items named again,
+ * or a gear set named again or holding [holder].
+ */
 internal fun duplicatesOf(
     field: FieldDescription,
     entries: List<Element<*>>,
-    set: ItemSet,
+    holder: Item,
 ): Set<Int> {
-    val gear = field is ReferenceDescription && field.targetType == Types.GEAR.name
-    return if (gear && field.name == "items") duplicatesAmong(entries, set) else emptySet()
+    if (field !is ReferenceDescription || field.cardinality != Cardinality.LIST) return emptySet()
+    return when {
+        field.targetType == Types.GEAR.name && field.name == "items" -> duplicatesAmong(entries, holder.set)
+        field.targetType == Types.GEAR_SET.name && holder.description == Types.GEAR_SET -> repeatedSetsIn(holder, entries)
+        else -> emptySet()
+    }
 }
 
 @Suppress("UNCHECKED_CAST")

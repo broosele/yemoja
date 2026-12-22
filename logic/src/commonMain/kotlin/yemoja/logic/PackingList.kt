@@ -15,8 +15,9 @@ import kotlin.math.roundToLong
 /**
  * PackingList is the gear of one or more sets taken together, by category, with its totals.
  *
- * The sets are combined as they are on a dive, by [addedBy], so a piece of the user's own that
- * two sets hold is packed once and generic items add up. `FEAT-27`. Immutable.
+ * The sets are combined by [gearInAll], so a piece of the user's own that two sets hold is packed
+ * once, generic items add up, and a set held by another that is also ticked is packed once.
+ * `FEAT-27`. Immutable.
  */
 class PackingList(
     /** The names of the sets, in the order they were given. */
@@ -68,8 +69,7 @@ class PackedLine(val name: String, val count: Int) {
 /** What [sets] come to packed together, in the order given. */
 fun packingListOf(sets: List<Item>): PackingList {
     val logbook = sets.firstOrNull()?.set
-    val packed = ArrayList<Element<*>>()
-    for (gearSet in sets) packed += addedBy(gearSet, packed).map { Element.Usable(it) }
+    val packed = gearInAll(sets)
     val counts = LinkedHashMap<String, Int>()
     for (element in packed) idIn(element)?.let { counts[it] = (counts[it] ?: 0) + 1 }
     val categories = counts.keys.associateWith { logbook?.get(it)?.let(::categoryOf) }

@@ -1,7 +1,7 @@
 # The cousteau fixture
 
 A complete logbook: 22 dives, two of them not yet made, 11 people, 10 dive sites, 12 gear
-items, 3 gear sets, 3 regions, 1 certification, 5 operators and 6 trips. All of it is invented except
+items, 4 gear sets, 3 regions, 1 certification, 5 operators and 6 trips. All of it is invented except
 two ships, said in the remarks of two sites, which are real — see *Real data, deliberately*
 below.
 
@@ -80,7 +80,9 @@ Each of these is here because it is awkward, not because it is typical.
   `backplate_and_wing` and `primary_regulator`, as two whole kits for one user would. `camera`
   is a partial set sharing nothing with either. `warm_water_kit` lists the supplied
   `generic_2_kg_lead_weight` twice, so its lead is 4 kg from a library item named twice.
-  No dive names a set, since none can.
+  No dive names a set, since none can. `photo_trip` holds `warm_water_kit` and `camera` and
+  names `backup_light` itself, which `camera` holds too, so the light counts once and the lead
+  is the warm water kit's 4 kg.
 - `jacques_cousteau`'s first course carries a card `number`, and `tom_janssen` who taught it
   carries an `instructor_number`. The two sit apart on purpose: a card number names one
   award and an instructor's number names the instructor, so the course holds the first and

@@ -817,15 +817,21 @@ whole of what you dive with or only a part of it, and parts are combined where t
 - `name` (text) — the set's id is derived from it.
 - `items` (list of references) — the gear in it. A generic item can be listed more than once,
   so three 2 kg blocks are three entries. One of your own is listed once, as on a dive.
-- `mass` (number, derived) — what everything in it weighs: the buoyancy `mass` of each item,
-  added up. An item with no mass written on it adds nothing.
+- `sets` (list of references) — other gear sets this one holds, whose gear is part of it: a
+  *travel* set can hold *regulators, travel* and *camera* rather than listing their gear again.
+  Each set counts once however many others hold it, and one of your own items in two of them is
+  still one item. A set that holds itself, directly or through another, adds nothing the second
+  time and says **duplicate item**.
+- `mass` (number, derived) — what everything in it weighs, the gear of its `sets` included: the
+  buoyancy `mass` of each item, added up. An item with no mass written on it adds nothing.
 - `weight` (number, derived) — how much lead it holds, counted the way a dive's gear counts its
   `weight`.
 - `remarks` (multiline text) — anything about the set: what it is for, what to check before
   packing it.
 
 **No dive refers to a set.** A set changes as your kit does, and a dive you have already made
-must not change with it, so a dive lists its gear itself. A set cannot hold another set either.
+must not change with it, so a dive lists its gear itself. Adding a set that holds others to a
+dive adds all of their gear.
 
 ### Region
 

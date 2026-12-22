@@ -221,11 +221,16 @@ them.
   **A packing list** is the Gear tab's third subtab: sets ticked, their gear combined by category
   with its mass and lead, and exported as a PDF Yemoja writes itself. `GUI-60`.
 
-  **Sets do not hold sets.** A partial set, *camera* or *stage*, is an ordinary set, and sets are
-  combined where they are used: on a dive, in the calculator, or in a list made to print.
-  Combining keeps every generic item each set holds, so two sets each carrying two 2 kg blocks
-  give four. An item of the user's own is one object, so it is taken once however many of the
-  sets hold it.
+  **A set may hold other sets**, in its `sets`, and holds their gear as well as its own: a
+  *travel* set naming *regulators, travel* and *camera* lists neither again. A partial set,
+  *camera* or *stage*, is an ordinary set, and sets are also combined where they are used: on a
+  dive, in the calculator, or in a list made to print. Combining keeps every generic item each set
+  holds, so two sets each carrying two 2 kg blocks give four. An item of the user's own is one
+  object, so it is taken once however many of the sets hold it. **Each set counts once**, however
+  many others reach it, so a set ticked beside one that holds it is not packed twice, and a set
+  that holds itself through others adds nothing the second time and is marked as a *duplicate
+  item*. Sets first did not hold sets; the author reversed that on 2026-12-22 for kit that is
+  regrouped, such as regulators split across two first stages at home and one when travelling.
 
   **An item of the user's own appears at most once**, in a set and on a dive alike. Named again,
   it is shown as a *duplicate item* and counted once; nothing is refused and the file keeps what

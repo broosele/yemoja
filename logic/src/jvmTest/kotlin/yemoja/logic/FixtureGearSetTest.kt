@@ -15,8 +15,16 @@ class FixtureGearSetTest {
     private val logbook = Universe.open("../fixtures/cousteau").logbook
 
     @Test
-    fun `the fixture holds its three sets`() {
-        assertEquals(3, logbook.allOf(Types.GEAR_SET).size)
+    fun `the fixture holds its four sets`() {
+        assertEquals(4, logbook.allOf(Types.GEAR_SET).size)
+    }
+
+    @Test
+    fun `a set holding sets takes their gear, and a light both name once`() {
+        val trip = assertNotNull(logbook["photo_trip"])
+        assertEquals(4.0, (trip.read("weight") as Result.Usable).value)
+        val lights = gearIn(trip).count { idIn(it) == "backup_light" }
+        assertEquals(1, lights)
     }
 
     @Test

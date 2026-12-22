@@ -32,5 +32,16 @@
       "@camera_housing",
       "@backup_light"
     ]
+  },
+  "photo_trip": {
+    "name": "Photo trip",
+    "items": [
+      "@backup_light"
+    ],
+    "sets": [
+      "@warm_water_kit",
+      "@camera"
+    ],
+    "remarks": "Two sets and a light already in one of them."
   }
 }
