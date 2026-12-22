@@ -84,20 +84,26 @@ private const val NAME = "name"
  * subdivided* — and a drysuit therefore has an access code and a salt density, both of which are
  * a dive computer's. Offering them is how the form reads as though nobody thought about it.
  *
- * **Folded, never hidden.** What decides is the item's own `category`, which is free text a
- * reader typed: a cylinder filed under the wrong word would lose its capacity for good if this
+ * **Folded, never hidden.** What decides is the item's own `category`, and for a computer's
+ * fields its `kind` too, both free text a reader typed: a cylinder filed under the wrong word would lose its capacity for good if this
  * took fields away rather than tucking them out of the way. So everything stays reachable and
  * the fold is the only thing that moves. The data layer's refusal was about validation, not
  * about what a screen offers, which is `GUI-16`'s to decide. `GUI-29`.
  *
- * [saying] is the category as a form says it, which is what an item being typed goes by: a new
- * cylinder holds nothing yet, and its capacity belongs in front of the reader the moment the word
- * is in the box rather than after it is saved.
+ * [saying] gives a deciding field's value as a form says it, which is what an item being typed
+ * goes by: a new cylinder holds nothing yet, and its capacity belongs in front of the reader the
+ * moment the word is in the box rather than after it is saved. Null falls back to what is stored.
  */
-internal fun forwardOf(field: FieldDescription, item: Item, saying: String? = null): Boolean {
+internal fun forwardOf(
+    field: FieldDescription,
+    item: Item,
+    saying: (String) -> String? = { null },
+): Boolean {
     val only = ONLY_FOR[item.description.name]?.get(field.name) ?: return true
-    val stored = (item.single<String>("category") as? Result.Usable)?.value
-    return (saying ?: stored)?.lowercase() in only
+    return only.all { (deciding, values) ->
+        val stored = (item.single<String>(deciding) as? Result.Usable)?.value
+        (saying(deciding) ?: stored)?.lowercase() in values
+    }
 }
 
 /**
@@ -129,18 +135,22 @@ private val CHOSEN_FROM: Map<String, Map<String, String>> = mapOf(
 )
 
 /**
- * By type, the fields that belong to one category of item and to no other.
+ * By type, the fields that belong to one kind of item and to no other.
+ *
+ * Each field names the fields that decide it and the values, in lower case, it is put forward
+ * for. Every deciding field must agree. A compass is an instrument with a serial number, but
+ * only a dive computer has an access code or a salt density, so those two ask the `kind` as well.
  *
  * Only gear needs this, being the one type covering things as unalike as a computer and a suit.
- * A category not named here keeps the field folded, which is the safe way round: a reader who
- * has not said what an item is has not said the field applies either.
+ * A value not named here keeps the field folded, which is the safe way round: a reader who has
+ * not said what an item is has not said the field applies either.
  */
-private val ONLY_FOR: Map<String, Map<String, Set<String>>> = mapOf(
+private val ONLY_FOR: Map<String, Map<String, Map<String, Set<String>>>> = mapOf(
     "gear" to mapOf(
-        "serial" to setOf("instruments"),
-        "access_code" to setOf("instruments"),
-        "salt_density" to setOf("instruments"),
-        "capacity" to setOf("cylinder"),
+        "serial" to mapOf("category" to setOf("instruments")),
+        "access_code" to mapOf("category" to setOf("instruments"), "kind" to setOf("dive computer")),
+        "salt_density" to mapOf("category" to setOf("instruments"), "kind" to setOf("dive computer")),
+        "capacity" to mapOf("category" to setOf("cylinder")),
     ),
 )
 

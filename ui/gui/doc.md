@@ -1896,11 +1896,14 @@ once and corrected. The numbers stay unused rather than being given to something
   whatever the item is — [../../data/doc.md](../../data/doc.md) settles that under *Types are
   not subdivided*, a variant simply omitting what does not apply — so a drysuit's form offered
   an access code and a salt density, both of which are a dive computer's. They now sit behind
-  a fold that opens, counted on its own line. Four fields need it, all on gear: `serial`,
-  `access_code` and `salt_density` belong to `instruments`, and `capacity` to `cylinder`.
+  a fold that opens, counted on its own line. Four fields need it, all on gear: `serial` belongs
+  to `instruments`, `capacity` to `cylinder`, and `access_code` and `salt_density` to an
+  instrument whose `kind` is `dive computer`, since a compass or a pressure transmitter is an
+  instrument too and has neither.
 
   **Folded, never hidden**, and the distinction is the whole of why this is allowed. What
-  decides is the item's own `category`, which is free text a reader typed; a cylinder filed
+  decides is the item's own `category`, and its `kind` for a computer's two, free text a reader
+  typed; a cylinder filed
   under the wrong word would lose its capacity for good if the form took the field away rather
   than tucking it out of the way. An item that says nothing about what it is keeps everything
   folded, a reader who has not said what it is not having said the field applies. And the data

@@ -116,7 +116,7 @@
     "salt_density": 1025,
     "serial": "TW-H2-77120",
     "category": "instruments",
-    "kind": "wrist",
+    "kind": "dive computer",
     "description": "Downloads over Bluetooth. Also the thing that records the profile.",
     "buoyancy": {
       "mass": 0.14,

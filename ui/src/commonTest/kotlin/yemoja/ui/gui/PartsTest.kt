@@ -453,8 +453,25 @@ class ForwardTest {
 
     @Test
     fun `a computer's fields are put forward on a computer`() {
-        val held = gear("""{"p": {"name": "Perdix 2", "category": "instruments"}}""")
+        val held = gear(
+            """{"p": {"name": "Perdix 2", "category": "instruments", "kind": "Dive computer"}}""",
+        )
         assertEquals(listOf("capacity"), folded(held), "and a cylinder's is not")
+    }
+
+    @Test
+    fun `an instrument that is not a computer keeps only its serial forward`() {
+        // A compass or a transmitter has a serial number, but no access code and no salt density.
+        for (kind in listOf("compass", "dongle", "pressure gauge")) {
+            val held = gear("""{"c": {"name": "It", "category": "instruments", "kind": "$kind"}}""")
+            assertEquals(listOf("access_code", "capacity", "salt_density"), folded(held), kind)
+        }
+    }
+
+    @Test
+    fun `an instrument saying nothing of its kind keeps a computer's fields folded`() {
+        val held = gear("""{"c": {"name": "It", "category": "instruments"}}""")
+        assertEquals(listOf("access_code", "capacity", "salt_density"), folded(held))
     }
 
     @Test
@@ -473,10 +490,20 @@ class ForwardTest {
         // moment the word is in the box. `GUI-29`.
         val held = gear("""{"x": {"name": "Something"}}""")
         val capacity = Types.GEAR["capacity"]!!
+        fun says(category: String): (String) -> String? = { if (it == "category") category else null }
         assertTrue(!forwardOf(capacity, held), "nothing said, and nothing is put forward")
-        assertTrue(forwardOf(capacity, held, "cylinder"))
-        assertTrue(forwardOf(capacity, held, "Cylinder"), "read without regard to case")
-        assertTrue(!forwardOf(capacity, held, "suit"))
+        assertTrue(forwardOf(capacity, held, says("cylinder")))
+        assertTrue(forwardOf(capacity, held, says("Cylinder")), "read without regard to case")
+        assertTrue(!forwardOf(capacity, held, says("suit")))
+    }
+
+    @Test
+    fun `a kind typed in the form decides alongside a stored category`() {
+        val held = gear("""{"x": {"name": "Something", "category": "instruments"}}""")
+        val salt = Types.GEAR["salt_density"]!!
+        assertTrue(!forwardOf(salt, held))
+        assertTrue(forwardOf(salt, held) { if (it == "kind") "dive computer" else null })
+        assertTrue(!forwardOf(salt, held) { if (it == "kind") "compass" else null })
     }
 
     @Test

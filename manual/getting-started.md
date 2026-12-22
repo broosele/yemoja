@@ -251,8 +251,9 @@ dive's own, with the rest copied along. **Revert** beside the tabs then throws t
 takes the recording's back. Like adding or taking away a tab, it happens at once.
 
 On gear, the fields that only mean something for one kind of item are folded away on the rest:
-a serial number, an access code and a salt density on anything that is not an instrument, a
-capacity on anything that is not a cylinder. They are there under the **more fields** button when
+a serial number on anything that is not an instrument, an access code and a salt density on
+anything that is not an instrument of the kind *dive computer*, and a capacity on anything that
+is not a cylinder. They are there under the **more fields** button when
 you need them.
 
 **Adding a tab** to something an item holds several of, or taking one away with its cross,

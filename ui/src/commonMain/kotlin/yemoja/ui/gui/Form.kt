@@ -147,7 +147,7 @@ internal fun EditFields(item: Item, draft: Draft) {
     val arranged = remember(item.description) { arrangedOf(item.description, editing = true) }
     // What the form says rather than what the item holds: a category typed a moment ago decides
     // where the fields that follow from it sit, without waiting for Save. `GUI-29`.
-    val saying = draft.shownOf(item, "category") as? String
+    val saying = { deciding: String -> draft.shownOf(item, deciding) as? String }
     fun offered(fields: List<FieldDescription>): List<FieldDescription> =
         fields.filter { forwardOf(it, item, saying) && !it.housekeeping }
     Rows(offered(arranged.plain), item, draft)
