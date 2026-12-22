@@ -448,15 +448,48 @@ internal fun shownOf(field: FieldDescription, read: Result<Any>, item: Item): Sh
     when (read) {
         Result.Absent -> null
         is Result.Unusable -> Shown(field.label, listOf(Part(read.reason)), wrong = true)
-        is Result.Usable -> if ((read.value as? List<*>)?.isEmpty() == true) null else Shown(
-            labelOf(field, read),
-            said(field, read.value, item),
-            worked = read.origin == Result.Origin.DERIVED,
-            overridden = read.origin == Result.Origin.OVERRIDDEN,
-            rating = ratingOf(field, read.value),
-            wide = field is MultilineTextDescription,
-        )
+        is Result.Usable -> if ((read.value as? List<*>)?.isEmpty() == true) null else {
+            val groups = categorisedOf(field, read.value, item)
+            Shown(
+                labelOf(field, read),
+                said(field, read.value, item),
+                worked = read.origin == Result.Origin.DERIVED,
+                overridden = read.origin == Result.Origin.OVERRIDDEN,
+                rating = ratingOf(field, read.value),
+                wide = field is MultilineTextDescription || groups.isNotEmpty(),
+                groups = groups,
+            )
+        }
     }
+
+/**
+ * A gear set's `items` under the category of each, one to a line, or nothing for any other field.
+ *
+ * Categories come in the order the set first names one, and items in the set's own order, so
+ * moving an entry in the form moves it here. Items with no category come first, without a
+ * heading, as on the packing list. A category is matched without regard to case and headed as
+ * first written. `GUI-66`.
+ */
+@Suppress("UNCHECKED_CAST")
+internal fun categorisedOf(field: FieldDescription, value: Any, within: Item): List<Grouped> {
+    if (within.description != Types.GEAR_SET || field.name != "items") return emptyList()
+    val entries = value as? List<Element<Any>> ?: return emptyList()
+    val duplicates = duplicatesOf(field, entries, within)
+    val headings = LinkedHashMap<String?, String?>()
+    val lines = LinkedHashMap<String?, MutableList<List<Part>>>()
+    for ((index, element) in entries.withIndex()) {
+        val category = ((element as? Element.Usable)?.value as? Reference.Identified)
+            ?.let { within.set[it.id] }
+            ?.takeIf { it.description == Types.GEAR }
+            ?.let { (it.single<String>("category") as? Result.Usable)?.value?.trim()?.ifEmpty { null } }
+        val grouping = category?.lowercase()
+        headings.getOrPut(grouping) { category }
+        val parts = listed(listOf(element), within) +
+            (if (index in duplicates) listOf(Part(" ($DUPLICATE_ITEM)")) else emptyList())
+        lines.getOrPut(grouping) { ArrayList() } += parts
+    }
+    return lines.keys.sortedBy { it != null }.map { Grouped(headings[it], lines.getValue(it)) }
+}
 
 /**
  * What [field] is called where [read] is what it holds: its own label, and for a list of dives
@@ -519,10 +552,15 @@ internal class Shown(
     val rating: Int? = null,
     /** Whether it takes a row to itself, a paragraph in half a card being a ribbon. `GUI-16`. */
     val wide: Boolean = false,
+    /** The entries under headings, one to a line, where a list is shown that way. `GUI-66`. */
+    val groups: List<Grouped> = emptyList(),
 ) {
     /** What it says, read straight through. */
     val text: String get() = parts.joinToString("") { it.text }
 }
+
+/** Grouped is a heading on a card and the lines under it, each a run of parts. */
+internal class Grouped(val heading: String?, val lines: List<List<Part>>)
 
 /**
  * Part is a run of what a field says, and where it leads.

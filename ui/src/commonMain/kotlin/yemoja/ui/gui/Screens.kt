@@ -3777,10 +3777,36 @@ private fun Said(shown: Shown, onFollow: (String) -> Unit, modifier: Modifier = 
         Stars(rating)
         return
     }
-    // A part that leads somewhere is a link, in the link colour; the rest reads as it is.
+    if (shown.groups.isNotEmpty()) {
+        Column(modifier = modifier) {
+            for (group in shown.groups) {
+                group.heading?.let {
+                    Text(it, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = HALF))
+                }
+                for (line in group.lines) {
+                    Text(
+                        text = annotatedOf(line, onFollow),
+                        style = styleOf(shown, MaterialTheme.typography.bodyMedium),
+                        modifier = Modifier.padding(start = if (group.heading == null) 0.dp else GAP * 2),
+                    )
+                }
+            }
+        }
+        return
+    }
+    Text(
+        text = annotatedOf(shown.parts, onFollow),
+        style = styleOf(shown, MaterialTheme.typography.bodyMedium),
+        modifier = modifier,
+    )
+}
+
+/** [parts] as text, a part that leads somewhere a link in the link colour and the rest as it reads. */
+@Composable
+private fun annotatedOf(parts: List<Part>, onFollow: (String) -> Unit): AnnotatedString {
     val link = TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary))
-    val said = buildAnnotatedString {
-        for (part in shown.parts) {
+    return buildAnnotatedString {
+        for (part in parts) {
             val to = part.leadsTo
             if (to == null) {
                 append(part.text)
@@ -3790,11 +3816,6 @@ private fun Said(shown: Shown, onFollow: (String) -> Unit, modifier: Modifier = 
             }
         }
     }
-    Text(
-        text = said,
-        style = styleOf(shown, MaterialTheme.typography.bodyMedium),
-        modifier = modifier,
-    )
 }
 
 /** A rating as five stars, filled, half filled or empty, and nothing else. */

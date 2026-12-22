@@ -33,6 +33,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Clear
 import yemoja.ui.icons.StarHalf
@@ -930,7 +932,12 @@ private fun Suggested(options: List<String>, shown: String, onChange: (String) -
     }
 }
 
-/** A list's entries, one editor each, with a way to take one out and to add one. */
+/**
+ * A list's entries, one editor each, with a way to take one out and to add one.
+ *
+ * A gear set's entries can be moved up and down as well, since its card lists them in that order.
+ * `GUI-66`.
+ */
 @Composable
 private fun ListEditor(field: FieldDescription, item: Item, draft: Draft, kind: Kind) {
     @Suppress("UNCHECKED_CAST")
@@ -948,6 +955,13 @@ private fun ListEditor(field: FieldDescription, item: Item, draft: Draft, kind: 
         val given = shownNow.indices.map { givens[it] ?: givenOf(kind, shownNow[it]) }
         draft.put(item, field.name, shownNow, given)
     }
+    fun move(from: Int, to: Int) {
+        val kept = swappedEntries(givens, from, to)
+        givens.clear()
+        givens.putAll(kept)
+        put(entries.toMutableList().also { it[from] = entries[to]; it[to] = entries[from] })
+    }
+    val ordered = item.description == Types.GEAR_SET
     Column(modifier = Modifier.fillMaxWidth()) {
         for ((index, entry) in entries.withIndex()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -955,6 +969,22 @@ private fun ListEditor(field: FieldDescription, item: Item, draft: Draft, kind: 
                     SingleEditor(field, kind, item, entry) { text, given ->
                         givens[index] = given
                         put(entries.toMutableList().also { it[index] = text })
+                    }
+                }
+                if (ordered) {
+                    IconButton(onClick = { move(index, index - 1) }, enabled = index > 0) {
+                        Icon(
+                            imageVector = Icons.Filled.KeyboardArrowUp,
+                            contentDescription = "move up",
+                            modifier = Modifier.size(GLYPH),
+                        )
+                    }
+                    IconButton(onClick = { move(index, index + 1) }, enabled = index < entries.size - 1) {
+                        Icon(
+                            imageVector = Icons.Filled.KeyboardArrowDown,
+                            contentDescription = "move down",
+                            modifier = Modifier.size(GLYPH),
+                        )
                     }
                 }
                 IconButton(
@@ -1043,6 +1073,16 @@ private fun referenceIn(text: String): Reference? =
  */
 internal fun withoutEntry(givens: Map<Int, Any?>, index: Int): Map<Int, Any?> =
     givens.filterKeys { it != index }.mapKeys { (at, _) -> if (at > index) at - 1 else at }
+
+/** What each entry of a list was given, by position, once the entries at [from] and [to] change places. */
+internal fun swappedEntries(givens: Map<Int, Any?>, from: Int, to: Int): Map<Int, Any?> =
+    givens.mapKeys { (at, _) ->
+        when (at) {
+            from -> to
+            to -> from
+            else -> at
+        }
+    }
 
 /** A closed set as a drop-down, with nothing as one of the choices. */
 @Composable

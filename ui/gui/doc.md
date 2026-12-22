@@ -385,6 +385,19 @@ Kept with their identifiers so earlier discussion still resolves. `GUI-1` and `G
 are not among them: they were never questions, only the priority list above, mislabelled
 once and corrected. The numbers stay unused rather than being given to something else.
 
+- **GUI-66 — How a gear set's items are read and ordered.** *Settled:* **under their categories on
+  the card, and moved up and down in the form**, at the author's word on 2026-12-22.
+
+  The card read a set's items as one line with commas, which said nothing of what each was for
+  and wrapped into a paragraph on a set of any size. They are now one to a line, indented under
+  the category of each. Categories come in the order the set first names one and items in the
+  set's own order, so the order the user gives is the order they read. Items with no category come
+  first and unheaded, as on the packing list, and a category is matched without regard to case.
+  Only `items` is grouped: a set's `sets` are sets, which have no category.
+
+  The order is the file's, so the form gives each entry of a gear set's lists an arrow up and an
+  arrow down. Other lists are left as they were: no other list has been asked to be put in order.
+
 - **GUI-65 — Whether the Gear tab shows generic gear.** *Settled:* **behind a box, *Hide generic*,
   ticked when the tab opens**, at the author's word on 2026-12-22.
 
