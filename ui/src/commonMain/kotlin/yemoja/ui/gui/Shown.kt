@@ -472,7 +472,7 @@ internal fun shownOf(field: FieldDescription, read: Result<Any>, item: Item): Sh
 private fun unweighedOf(field: FieldDescription, within: Item): List<Part> {
     if (within.description != Types.GEAR_SET || field.name != "mass") return emptyList()
     val missing = unweighedIn(within).ifEmpty { return emptyList() }
-    return listOf(Part(", without a mass: ")) +
+    return listOf(Part(", excluding: ")) +
         joined(missing.map { id -> Part(within.set[id]?.let { titleOf(it) } ?: id, leadsTo = id) })
 }
 

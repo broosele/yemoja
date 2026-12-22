@@ -94,7 +94,7 @@ class GearSetViewTest {
         )
         val set = LogbookReader.read(store, Types.ALL)
         val mass = shownOf(Types.GEAR_SET["mass"]!!, set["kit"]!!)!!
-        assertEquals("1.25 kg, without a mass: Fins, Mask", mass.text, "each named once")
+        assertEquals("1.25 kg, excluding: Fins, Mask", mass.text, "each named once")
         assertEquals(listOf("fins", "mask"), mass.parts.mapNotNull { it.leadsTo })
         assertEquals("1.25 kg", shownOf(Types.GEAR_SET["mass"]!!, set["weighed"]!!)!!.text)
         assertEquals("0 kg", shownOf(Types.GEAR_SET["weight"]!!, set["kit"]!!)!!.text, "the lead says nothing of it")
