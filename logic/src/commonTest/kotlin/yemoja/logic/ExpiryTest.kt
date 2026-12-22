@@ -134,4 +134,34 @@ class MaintenanceExpiryTest {
         assertEquals(false, (entries.getValue("k2").read("expired") as Result.Usable).value)
         assertEquals(true, (entries.getValue("k3").read("expired") as Result.Usable).value, "another thing owed")
     }
+
+    private fun entriesOf(maintenances: String): Map<String, Item> {
+        val set = LogbookReader.read(
+            MemoryFileStore(mapOf("gear.json" to """{"reg": {"name": "Reg", "maintenances": {$maintenances}}}""")),
+            Types.ALL,
+        )
+        return (set["reg"]!!.keyed<OwnedItem>("maintenances") as Result.Usable).value
+            .mapValues { (it.value as Element.Usable).value }
+    }
+
+    @Test
+    fun `a service owing an inspection owes nothing once the inspection is done`() {
+        val entries = entriesOf(
+            """"k1": {"type": "service", "date": "${away(-400)}", "valid_until": "${away(-35)}", "follow_up_type": "visual inspection"},
+            "k2": {"type": "visual inspection", "date": "${away(-39)}", "valid_until": "${away(326)}", "follow_up_type": "service"}""",
+        )
+        assertEquals(Result.Absent, entries.getValue("k1").read("days_left"), "a dash, not -35")
+        assertEquals(Result.Absent, entries.getValue("k1").read("expired"))
+        assertEquals(326, (entries.getValue("k2").read("days_left") as Result.Usable).value, "the inspection carries the clock")
+    }
+
+    @Test
+    fun `work done before the entry, or of another kind, pays nothing`() {
+        val entries = entriesOf(
+            """"k1": {"type": "service", "date": "${away(-400)}", "valid_until": "${away(-35)}", "follow_up_type": "visual inspection"},
+            "k2": {"type": "visual inspection", "date": "${away(-500)}"},
+            "k3": {"type": "cleaning", "date": "${away(-10)}"}""",
+        )
+        assertEquals(-35, (entries.getValue("k1").read("days_left") as Result.Usable).value)
+    }
 }

@@ -802,6 +802,10 @@ make the inspection look current.
 which owes nothing any more, so keeping the old entry as history is safe. Latest is by `date`;
 between entries with no date, by `valid_until`.
 
+**Doing what was owed settles it.** A service whose `follow_up_type` is `visual inspection` owes
+nothing once a later entry records a visual inspection, even though that inspection owes a
+service of its own. Its `days_left` and `expired` are then left empty, shown as a dash.
+
 Entries with no `valid_until` owe nothing and start no clock. A cleaning is worth
 recording and is not a due date.
 

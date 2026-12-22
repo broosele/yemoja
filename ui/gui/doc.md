@@ -1469,6 +1469,12 @@ once and corrected. The numbers stay unused rather than being given to something
    The rule is the model's, `standingMaintenances` in `Gear.kt`, so a replaced entry's own
    `days_left` and `expired` are absent too rather than saying it lapsed.
 
+   **Work done pays what was owed for it.** A service owing a visual inspection is settled by a
+   later entry whose `type` is that inspection, although the inspection owes a service in turn and
+   so is not *for the same thing*. Grouped by what each owed alone, the service stood on with its
+   days running negative after the inspection was done. Amended at the author's word on
+   2026-12-22.
+
    **What lapsed is never dropped, however long ago.** A cylinder two years out of test is more
    of a problem than one due next week, not less, so only the far future is left out.
 

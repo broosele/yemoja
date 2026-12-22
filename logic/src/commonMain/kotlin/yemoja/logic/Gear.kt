@@ -85,21 +85,37 @@ private fun superseded(work: Item): Boolean {
 }
 
 /**
- * The maintenance entries of [gear] that set a clock, the latest for each thing owed.
+ * The maintenance entries of [gear] that set a clock, the latest for each thing owed, less those
+ * whose owed work has since been done.
  *
  * **The latest work counts.** An inspection done again replaces the one before it, which no
  * longer owes anything: warning about both put an item on the home screen twice, once for work
  * already redone. What is owed is [owedBy], so a pressure test done does not make an inspection
  * look current. Latest is by `date`, and by `valid_until` between entries that give no date. An
  * entry with no `valid_until` starts no clock and is passed over. `GUI-34`.
+ *
+ * **Work done pays what was owed for it.** A service owing a visual inspection is settled by a
+ * later entry whose `type` is that inspection, though the inspection itself owes a service and so
+ * sets a clock of its own: grouped by what each owes, the service stood on and ran into negative
+ * days after the inspection was done. `GUI-34`.
  */
-fun standingMaintenances(gear: Item): List<Item> =
-    ((gear.keyed<OwnedItem>("maintenances") as? Result.Usable)?.value.orEmpty())
+fun standingMaintenances(gear: Item): List<Item> {
+    val entries = ((gear.keyed<OwnedItem>("maintenances") as? Result.Usable)?.value.orEmpty())
         .values.mapNotNull { (it as? Element.Usable)?.value }
+    return entries
         .filter { dateIn(it, "valid_until") != null }
         .groupBy { owedBy(it)?.lowercase() }
         .values
         .map { owing -> owing.maxWith(LATEST) }
+        .filterNot { standing -> entries.any { later -> paid(standing, later) } }
+}
+
+/** Whether [later] is work done after [owing] of the kind [owing] owed. */
+private fun paid(owing: Item, later: Item): Boolean {
+    val owed = owedBy(owing) ?: return false
+    val done = textIn(later, "type") ?: return false
+    return done.equals(owed, ignoreCase = true) && LATEST.compare(later, owing) > 0
+}
 
 /** What a piece of work sets the clock for: its `follow_up_type` where it names one, else its `type`. */
 fun owedBy(work: Item): String? = textIn(work, "follow_up_type") ?: textIn(work, "type")
