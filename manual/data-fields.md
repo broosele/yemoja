@@ -671,6 +671,8 @@ A piece of equipment. A dive computer is gear like anything else you own.
   a metric cylinder is named by: a twelve-litre has a capacity of 12. An American
   cylinder named for the gas it delivers — a forty, an eighty — is not named by this, so
   write the water capacity rather than the number in the name.
+- `working_pressure` (number) — for a cylinder, the pressure it may be filled to, as stamped on
+  its shoulder: `232` or `300` bar.
 
 - `salt_density` (number) — for a dive computer, how heavy it takes salt water to be, in
   kilograms per cubic metre unless the file says otherwise. Look it up in the computer's own

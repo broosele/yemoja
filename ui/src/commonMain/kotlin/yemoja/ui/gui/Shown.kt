@@ -167,6 +167,7 @@ private val ONLY_FOR: Map<String, Map<String, Map<String, Set<String>>>> = mapOf
         "access_code" to mapOf("category" to setOf("instruments"), "kind" to setOf("dive computer")),
         "salt_density" to mapOf("category" to setOf("instruments"), "kind" to setOf("dive computer")),
         "capacity" to mapOf("category" to setOf("cylinder")),
+        "working_pressure" to mapOf("category" to setOf("cylinder")),
     ),
 )
 

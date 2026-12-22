@@ -200,6 +200,8 @@ internal val GEAR: ItemDescription = ItemDescription(
         // For a cylinder, how much water it would hold. A twelve-litre has a capacity of 12.
         // An American cylinder named for the gas it delivers is not named by this.
         NumberDescription("capacity", Dimension.VOLUME),
+        // For a cylinder, the pressure it may be filled to: 232 or 300 bar.
+        NumberDescription("working_pressure", Dimension.PRESSURE),
         // For a dive computer, what it takes salt water to weigh. A computer measures
         // pressure and divides by this to show a depth, so the maker's figure is baked
         // into every depth it wrote.

@@ -458,7 +458,7 @@ class ForwardTest {
         val held = gear(
             """{"p": {"name": "Perdix 2", "category": "instruments", "kind": "Dive computer"}}""",
         )
-        assertEquals(listOf("capacity"), folded(held), "and a cylinder's is not")
+        assertEquals(listOf("capacity", "working_pressure"), folded(held), "and a cylinder's are not")
     }
 
     @Test
@@ -466,21 +466,21 @@ class ForwardTest {
         // A compass or a transmitter has a serial number, but no access code and no salt density.
         for (kind in listOf("compass", "dongle", "pressure gauge")) {
             val held = gear("""{"c": {"name": "It", "category": "instruments", "kind": "$kind"}}""")
-            assertEquals(listOf("access_code", "capacity", "salt_density"), folded(held), kind)
+            assertEquals(listOf("access_code", "capacity", "working_pressure", "salt_density"), folded(held), kind)
         }
     }
 
     @Test
     fun `an instrument saying nothing of its kind keeps a computer's fields folded`() {
         val held = gear("""{"c": {"name": "It", "category": "instruments"}}""")
-        assertEquals(listOf("access_code", "capacity", "salt_density"), folded(held))
+        assertEquals(listOf("access_code", "capacity", "working_pressure", "salt_density"), folded(held))
     }
 
     @Test
     fun `a computer's fields are folded away on a suit`() {
         val held = gear("""{"s": {"name": "Drysuit", "category": "suit"}}""")
         assertEquals(
-            listOf("serial", "access_code", "capacity", "salt_density"),
+            listOf("serial", "access_code", "capacity", "working_pressure", "salt_density"),
             folded(held),
             "an access code on a drysuit is how a form reads as though nobody thought",
         )

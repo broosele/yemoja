@@ -151,6 +151,7 @@
     "category": "cylinder",
     "kind": "steel",
     "capacity": 12,
+    "working_pressure": 232,
     "buoyancy": {
       "mass": 14.5,
       "displaced_volume": 13.2
