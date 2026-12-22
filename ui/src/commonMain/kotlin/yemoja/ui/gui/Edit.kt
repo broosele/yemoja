@@ -138,6 +138,25 @@ internal class Draft {
     }
 
     /**
+     * Moves the changes held on each entry of [before] to the entry under the same key in
+     * [after], and forgets those of an entry no longer there.
+     *
+     * A keyed collection is rewritten whole when a tab is added or taken out, so every entry in it
+     * is a new object afterwards. Forgetting what was typed into the others lost it: a maintenance
+     * typed in and not yet saved was gone the moment a second one was added.
+     */
+    fun carryOver(before: List<Pair<String, Item>>, after: List<Pair<String, Item>>) {
+        val now = after.toMap()
+        for ((key, was) in before) {
+            val entry = now[key]
+            if (entry === was) continue
+            val moving = held.filterKeys { it.item === was }
+            moving.keys.forEach { held.remove(it) }
+            if (entry != null) for ((slot, drafted) in moving) held[Slot(entry, slot.field)] = drafted
+        }
+    }
+
+    /**
      * Forgets every change and every block begun, which is what closing the form does.
      *
      * Cancel and a Save that went through both close it. Without this the form reopened on the

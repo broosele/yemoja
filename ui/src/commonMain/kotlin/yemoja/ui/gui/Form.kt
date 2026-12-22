@@ -316,7 +316,7 @@ private fun Folded(fields: List<FieldDescription>, item: Item, draft: Draft) {
  *
  * Taking out and adding land at once rather than waiting for Save: either is the collection
  * rewritten whole, which makes every entry a new object, and a draft on one of them would be a
- * draft on nothing. The drafts on the collection's entries are dropped for the same reason.
+ * draft on nothing. What was typed into the other entries is carried over to the new objects.
  * Neither asks: an entry is put back by typing it, as the terminal front end has it.
  */
 @Composable
@@ -332,15 +332,15 @@ private fun KeyedEditor(label: String, name: String, item: Item, draft: Draft) {
             marked = pointedEntryOf(item, name),
             onChoose = { draft.tabs[tab] = it },
             onRemove = { index ->
-                entries.forEach { (_, entry) -> draft.dropAll(entry) }
                 val without = withoutEntry(item, name, entries[index].first)
                 changer.change(listOf(Change.Write(item, name, without)))
+                draft.carryOver(entries, keyedEntriesOf(item, name))
                 draft.tabs[tab] = maxOf(index - 1, 0)
             },
             onAdd = {
-                entries.forEach { (_, entry) -> draft.dropAll(entry) }
                 val (_, written) = withEntry(item, name)
                 changer.change(listOf(Change.Write(item, name, written)))
+                draft.carryOver(entries, keyedEntriesOf(item, name))
                 draft.tabs[tab] = entries.size
             },
         )
