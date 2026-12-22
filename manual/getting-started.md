@@ -229,9 +229,10 @@ you type.
   plain name, so there the only offer is to make the item. The new item
   is made straight away, so cancelling the form leaves it behind. Every type but a dive can be
   made this way, a dive being named for the day it was made on.
-- A list has **+ Add** and a cross beside each entry. On a gear set, each entry also has an arrow
-  up and an arrow down to move it. The set's card lists its items in that order, under the
-  category of each, with anything that has no category first.
+- A list has **+ Add** and a cross beside each entry, and an entry left empty is dropped when
+  you save. On a gear set, each entry also has an arrow up and an arrow down to move it. The
+  set's card lists its items in that order, under the category of each, with anything that has
+  no category first.
 - A dive's gear list also has **+ Add set**, which offers your gear sets. Choosing one adds what
   the set holds to the list, as entries you can change or take out before you save. Choose
   another to add that set too. A piece of your own gear already on the list is not added again,

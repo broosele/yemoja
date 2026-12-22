@@ -210,6 +210,15 @@ class EditTest {
     }
 
     @Test
+    fun `an entry left blank is not written`() {
+        val draft = Draft()
+        val shown = listOf("@anna", "", "  ")
+        draft.put(dive, "buddies", shown, shown.map { givenOf(Kind.REFERENCE, it) })
+        val write = draft.writes().single() as Change.Write
+        assertEquals(Stored.Elements(listOf(Stored.Leaf("@anna"))), write.given)
+    }
+
+    @Test
     fun `the model's refusal is known before anything is saved`() {
         val draft = Draft()
         draft.put(dive, "max_depth", "deep")

@@ -256,11 +256,16 @@ internal class Draft {
     }
 }
 
-/** A drafted value as the model takes it: nothing for a clearing, a list as its entries. */
+/**
+ * A drafted value as the model takes it: nothing for a clearing, a list as its entries.
+ *
+ * An entry left blank is dropped. **Add** puts an empty box in a list, and saving it untouched wrote
+ * an empty text into the file.
+ */
 internal fun storedOf(value: Any?): Stored? = when (value) {
     null -> null
     is Stored -> value
-    is List<*> -> Stored.Elements(value.map { Stored.Leaf(it ?: "") })
+    is List<*> -> Stored.Elements(value.filterNotNull().map { Stored.Leaf(it) })
     else -> Stored.Leaf(value)
 }
 
