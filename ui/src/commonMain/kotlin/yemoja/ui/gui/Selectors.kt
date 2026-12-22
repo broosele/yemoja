@@ -235,9 +235,12 @@ internal fun lineOf(tree: List<Branch>, open: Set<String>, path: String): Int? {
  * Both words are the logbook's rather than this file's, so the branches come from what is there.
  * Gear filed under no category sits at the top rather than in a bucket called *other*: it is not
  * filed yet, which is a different thing from being filed as miscellaneous.
+ *
+ * [hideGeneric] leaves out what describes a kind of gear rather than a piece the user owns, the
+ * catalogue a new logbook is made with among it. `GUI-65`.
  */
-internal fun gearTreeOf(set: ItemSet): Pair<List<Branch>, List<Chosen>> {
-    val all = entriesOf(set, Types.GEAR)
+internal fun gearTreeOf(set: ItemSet, hideGeneric: Boolean = false): Pair<List<Branch>, List<Chosen>> {
+    val all = entriesOf(set, Types.GEAR).filterNot { hideGeneric && genericOf(it.item) }
     val categories = LinkedHashMap<String, MutableList<Chosen>>()
     val loose = ArrayList<Chosen>()
     for (item in all) {

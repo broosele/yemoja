@@ -145,7 +145,7 @@ internal fun yearAfter(checked: Date): Date {
     return Date(year, checked.month, day)
 }
 
-private fun genericOf(item: Item): Boolean =
+internal fun genericOf(item: Item): Boolean =
     (item.single<Boolean>("generic") as? Result.Usable)?.value == true
 
 private fun ownedIn(item: Item, name: String): OwnedItem? =

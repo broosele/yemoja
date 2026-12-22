@@ -187,6 +187,16 @@ class GearTreeTest {
     }
 
     @Test
+    fun `generic gear is left out when asked, and only then`() {
+        val mixed = logbook(
+            """gear.json""" to """{"mine": {"name": "Mine", "category": "BCD"},
+            "block": {"name": "2 kg block", "category": "weights", "generic": true}}""",
+        )
+        assertEquals(listOf("BCD", "weights"), gearTreeOf(mixed).first.map { it.label })
+        assertEquals(listOf("BCD"), gearTreeOf(mixed, hideGeneric = true).first.map { it.label })
+    }
+
+    @Test
     fun `the branches come from the logbook, not from a list of ten words`() {
         val odd = logbook("""gear.json""" to """{"x": {"name": "X", "category": "sledge"}}""")
         assertEquals(listOf("sledge"), gearTreeOf(odd).first.map { it.label })

@@ -385,6 +385,15 @@ Kept with their identifiers so earlier discussion still resolves. `GUI-1` and `G
 are not among them: they were never questions, only the priority list above, mislabelled
 once and corrected. The numbers stay unused rather than being given to something else.
 
+- **GUI-65 — Whether the Gear tab shows generic gear.** *Settled:* **behind a box, *Hide generic*,
+  ticked when the tab opens**, at the author's word on 2026-12-22.
+
+  A new logbook comes with a catalogue of generic gear, `libraries/generic_gear.json`, and the
+  tree listed it beside the user's own, so what they owned was a few lines among many they did
+  not. The box is the one Locations has for regions no dive touches, `GUI-26`, and is on for the
+  same reason: the tab opens on what is the user's. Unticked, the catalogue is there to choose
+  from. A generic item chosen elsewhere still opens on its card.
+
 - **GUI-64 — How a surface interval is read and typed.** *Settled:* **as hours and minutes, and
   past two days as whole days**, at the author's word on 2026-12-20.
 

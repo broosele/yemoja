@@ -352,6 +352,9 @@ internal class Kept {
     /** Locations' box. On, so a logbook opens on where its dives were. `GUI-26`. */
     var hideUnused: Boolean by mutableStateOf(true)
 
+    /** Gear's box. On, so the tab opens on the user's own gear rather than the catalogue. `GUI-65`. */
+    var hideGeneric: Boolean by mutableStateOf(true)
+
     /**
      * Home's plot: which variable runs along the bottom, and which up the side. `GUI-30`.
      *
@@ -2583,7 +2586,8 @@ private fun Cell(
  */
 @Composable
 private fun Gear(set: ItemSet, chosen: Chosen?, kept: Kept, onChoose: (Chosen) -> Unit) {
-    val (branches, loose) = remember(set, LocalChanger.current.edition) { gearTreeOf(set) }
+    val hideGeneric = kept.hideGeneric
+    val (branches, loose) = remember(set, hideGeneric, LocalChanger.current.edition) { gearTreeOf(set, hideGeneric) }
     val closed = kept.closed
     val toggle = { key: String -> kept.closed = if (key in closed) closed - key else closed + key }
     // A branch is chosen as a region is on Location: the arrow folds it, the line chooses it, and
@@ -2597,38 +2601,47 @@ private fun Gear(set: ItemSet, chosen: Chosen?, kept: Kept, onChoose: (Chosen) -
         kept.branch = null
         onChoose(item)
     }
-    LazyColumn(state = kept.list, modifier = Modifier.fillMaxHeight().padding(GAP)) {
-        // Filed under nothing sits at the top rather than in a bucket called other. `GUI-21`.
-        items(loose, key = { "loose:" + it.id }) { Entry(it, chosen, 0, took) }
-        // A category is keyed apart from the gear in it, in case one is named like an id.
-        for (branch in branches) {
-            item(key = "branch:" + branch.key) {
-                BranchLine(
-                    label = branch.label,
-                    depth = 0,
-                    open = branch.key !in closed,
-                    chosen = kept.branch == branch.key,
-                    onToggle = { toggle(branch.key) },
-                    onClick = { choose(branch.key) },
-                )
-            }
-            if (branch.key in closed) continue
-            items(branch.held, key = { it.id }) { Entry(it, chosen, 1, took) }
-            for (kind in branch.children) {
-                // Keyed apart from a category too: a category typed as `a/b` beside a kind `b`
-                // under `a` would otherwise be one key twice, which a list refuses by throwing.
-                item(key = "kind:" + kind.key) {
+    Column(modifier = Modifier.fillMaxHeight().padding(GAP)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable { kept.hideGeneric = !hideGeneric },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = hideGeneric, onCheckedChange = { kept.hideGeneric = it })
+            Text("Hide generic", style = MaterialTheme.typography.bodyMedium)
+        }
+        LazyColumn(state = kept.list, modifier = Modifier.fillMaxHeight()) {
+            // Filed under nothing sits at the top rather than in a bucket called other. `GUI-21`.
+            items(loose, key = { "loose:" + it.id }) { Entry(it, chosen, 0, took) }
+            // A category is keyed apart from the gear in it, in case one is named like an id.
+            for (branch in branches) {
+                item(key = "branch:" + branch.key) {
                     BranchLine(
-                        label = kind.label,
-                        depth = 1,
-                        open = kind.key !in closed,
-                        chosen = kept.branch == kind.key,
-                        onToggle = { toggle(kind.key) },
-                        onClick = { choose(kind.key) },
+                        label = branch.label,
+                        depth = 0,
+                        open = branch.key !in closed,
+                        chosen = kept.branch == branch.key,
+                        onToggle = { toggle(branch.key) },
+                        onClick = { choose(branch.key) },
                     )
                 }
-                if (kind.key in closed) continue
-                items(kind.held, key = { it.id }) { Entry(it, chosen, 2, took) }
+                if (branch.key in closed) continue
+                items(branch.held, key = { it.id }) { Entry(it, chosen, 1, took) }
+                for (kind in branch.children) {
+                    // Keyed apart from a category too: a category typed as `a/b` beside a kind `b`
+                    // under `a` would otherwise be one key twice, which a list refuses by throwing.
+                    item(key = "kind:" + kind.key) {
+                        BranchLine(
+                            label = kind.label,
+                            depth = 1,
+                            open = kind.key !in closed,
+                            chosen = kept.branch == kind.key,
+                            onToggle = { toggle(kind.key) },
+                            onClick = { choose(kind.key) },
+                        )
+                    }
+                    if (kind.key in closed) continue
+                    items(kind.held, key = { it.id }) { Entry(it, chosen, 2, took) }
+                }
             }
         }
     }
