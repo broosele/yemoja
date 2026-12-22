@@ -234,7 +234,8 @@ you type.
   including one already in the file, which shows on the card as `!`. On a gear set, each entry also has an arrow up and an arrow down to move it. The
   set's card lists its items in that order, under the category of each, with anything that has
   no category first, and each item's mass beside it. The sets it holds follow, each with its mass,
-  and the total is beneath, with any gear that has no mass named under it.
+  and the total is beneath, with any gear that has no mass named under it. A piece of your own that
+  a set it holds has too says **also in** that set, since it is counted once.
 - A dive's gear list also has **+ Add set**, which offers your gear sets. Choosing one adds what
   the set holds to the list, as entries you can change or take out before you save. Choose
   another to add that set too. A piece of your own gear already on the list is not added again,

@@ -15,6 +15,7 @@ import yemoja.data.NumberDescription
 import yemoja.data.OwnedItem
 import yemoja.data.OwnedItemDescription
 import yemoja.data.Reference
+import yemoja.data.ReferenceableItem
 import yemoja.data.ReferenceDescription
 import yemoja.data.Result
 import yemoja.data.Role
@@ -26,6 +27,7 @@ import yemoja.logic.DUPLICATE_ITEM
 import yemoja.logic.Types
 import yemoja.logic.UNNAMED
 import yemoja.logic.duplicatesAmong
+import yemoja.logic.alsoHeldIn
 import yemoja.logic.repeatedSetsIn
 import yemoja.logic.titleOf
 import yemoja.logic.unweighedIn
@@ -534,6 +536,7 @@ internal fun categorisedOf(field: FieldDescription, value: Any, within: Item): L
     if (within.description != Types.GEAR_SET || field.name != "items") return emptyList()
     val entries = value as? List<Element<Any>> ?: return emptyList()
     val duplicates = duplicatesOf(field, entries, within)
+    val also = alsoHeldIn(within, entries)
     val headings = LinkedHashMap<String?, String?>()
     val lines = LinkedHashMap<String?, MutableList<GroupedLine>>()
     for ((index, element) in entries.withIndex()) {
@@ -544,7 +547,8 @@ internal fun categorisedOf(field: FieldDescription, value: Any, within: Item): L
         val grouping = category?.lowercase()
         headings.getOrPut(grouping) { category }
         val parts = listed(listOf(element), within) +
-            (if (index in duplicates) listOf(Part(" ($DUPLICATE_ITEM)")) else emptyList())
+            (if (index in duplicates) listOf(Part(" ($DUPLICATE_ITEM)")) else emptyList()) +
+            (also[index]?.let { alsoIn(it) } ?: emptyList())
         lines.getOrPut(grouping) { ArrayList() } += GroupedLine(parts, gear?.let(::massSaid))
     }
     return lines.keys.sortedBy { it != null }.map { Grouped(headings[it], lines.getValue(it)) }
@@ -620,6 +624,16 @@ internal class Shown(
 ) {
     /** What it says, read straight through. */
     val text: String get() = parts.joinToString("") { it.text }
+}
+
+/**
+ * What follows a gear set's entry that a set it holds has too: `(also in Regs)`, the set a link.
+ *
+ * The piece is counted once, so the column it stands in adds up to more than the total. `GUI-67`.
+ */
+internal fun alsoIn(set: Item): List<Part> {
+    val id = (set as? ReferenceableItem)?.let { set.set.idOf(it) }
+    return listOf(Part(" (also in "), Part(titleOf(set), leadsTo = id), Part(")"))
 }
 
 /** [gear]'s mass as a card says it, or a dash where it has none. */

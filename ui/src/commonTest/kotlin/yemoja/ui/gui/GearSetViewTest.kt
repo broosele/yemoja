@@ -139,6 +139,20 @@ class GearSetViewTest {
     }
 
     @Test
+    fun `a piece a held set has too says so, and leads to the set`() {
+        val store = MemoryFileStore(
+            mapOf(
+                "gear.json" to """{"reg": {"name": "Regulator", "buoyancy": {"mass": 1.25}}}""",
+                "gear_set.json" to """{"travel": {"name": "Travel", "items": ["@reg"], "sets": ["@regs"]},
+                    "regs": {"name": "Regs", "items": ["@reg"]}}""",
+            ),
+        )
+        val line = card(LogbookReader.read(store, Types.ALL)["travel"]!!).getValue("Items").groups.first().lines.single()
+        assertEquals("Regulator (also in Regs)", line.parts.joinToString("") { it.text })
+        assertEquals(listOf("reg", "regs"), line.parts.mapNotNull { it.leadsTo })
+    }
+
+    @Test
     fun `a set holding only sets still lists them`() {
         val store = MemoryFileStore(
             mapOf(

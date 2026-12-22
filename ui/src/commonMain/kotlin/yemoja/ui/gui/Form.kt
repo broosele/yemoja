@@ -87,6 +87,8 @@ import yemoja.logic.addedBy
 import yemoja.logic.DUPLICATE_ITEM
 import yemoja.logic.Outcome
 import yemoja.logic.Types
+import yemoja.logic.alsoHeldIn
+import yemoja.logic.titleOf
 
 /*
  * The edit form: the item view turned over, every field laid out to be filled in.
@@ -957,6 +959,7 @@ private fun ListEditor(field: FieldDescription, item: Item, draft: Draft, kind: 
     // reference names nothing and is passed over.
     val typed = entries.map { Element.Usable(referenceIn(it) ?: it) }
     val duplicates = duplicatesOf(field, typed, item)
+    val also = if (item.description == Types.GEAR_SET && field.name == "items") alsoHeldIn(item, typed) else emptyMap()
     fun put(shownNow: List<String>) {
         val given = shownNow.indices.map { givens[it] ?: givenOf(kind, shownNow[it]) }
         draft.put(item, field.name, shownNow, given)
@@ -1011,6 +1014,13 @@ private fun ListEditor(field: FieldDescription, item: Item, draft: Draft, kind: 
             if (index in duplicates) {
                 Text(
                     text = DUPLICATE_ITEM,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            also[index]?.let {
+                Text(
+                    text = "also in ${titleOf(it)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
                 )

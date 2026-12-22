@@ -128,6 +128,30 @@ fun repeatedSetsIn(holder: Item, entries: List<Element<*>>): Set<Int> {
     return repeated
 }
 
+/**
+ * Which of [entries], the `items` of [holder], are pieces of the user's own that a set [holder]
+ * holds has as well, each with the first such set.
+ *
+ * [gearIn] counts such a piece once, so a set's mass is less than its own items and its sets'
+ * masses added up, and a reader is told why beside the entry. A set [repeatedSetsIn] marks is
+ * passed over, since it adds nothing.
+ */
+fun alsoHeldIn(holder: Item, entries: List<Element<*>>): Map<Int, Item> {
+    val sets = listIn(holder, "sets")
+    val repeated = repeatedSetsIn(holder, sets)
+    val held = sets.filterIndexed { index, _ -> index !in repeated }
+        .mapNotNull { element -> idIn(element)?.let { holder.set[it] } }
+        .filter { it.description == GEAR_SET }
+    if (held.isEmpty()) return emptyMap()
+    val reached = held.associateWith { set -> gearIn(set).mapNotNullTo(HashSet()) { idIn(it) } }
+    val also = LinkedHashMap<Int, Item>()
+    for ((index, element) in entries.withIndex()) {
+        val id = idIn(element)?.takeIf { ownGearIn(holder.set, it) } ?: continue
+        held.firstOrNull { id in reached.getValue(it) }?.let { also[index] = it }
+    }
+    return also
+}
+
 /** Whether [outer] holds [inner] among its sets, at any depth. */
 private fun holds(outer: Item, inner: Item, seen: MutableSet<Item> = HashSet()): Boolean {
     if (!seen.add(outer)) return false

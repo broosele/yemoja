@@ -398,7 +398,8 @@ once and corrected. The numbers stay unused rather than being given to something
 
   The total is the set's own `mass`, which counts a piece of the user's own once however many
   lines hold it. Where a set and one it holds both name the same piece, the column adds up to more
-  than the total.
+  than the total, so the piece's line says `(also in Regs)`, the set a link, and its box in the
+  form says the same.
 
 - **GUI-66 — How a gear set's items are read and ordered.** *Settled:* **under their categories on
   the card, and moved up and down in the form**, at the author's word on 2026-12-22.

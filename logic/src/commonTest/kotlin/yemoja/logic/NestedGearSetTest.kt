@@ -35,6 +35,17 @@ class NestedGearSetTest {
     private fun listed(vararg ids: String): List<Element<*>> = ids.map { Element.Usable(Reference.Identified(it)) }
 
     @Test
+    fun `a piece of the user's own a held set has too is found, with the set`() {
+        val book = logbook(
+            """{"travel": {"name": "Travel", "items": ["@wing", "@first", "@two_kg"], "sets": ["@regs"]},
+            "regs": {"name": "Regs", "items": ["@first", "@second", "@two_kg"]}}""",
+        )
+        val travel = book["travel"]!!
+        val also = alsoHeldIn(travel, (travel.list<Reference>("items") as Result.Usable).value)
+        assertEquals(mapOf(1 to book["regs"]!!), also, "a generic block is not the same block twice")
+    }
+
+    @Test
     fun `gear without a mass is named, a held set's included, each once`() {
         val book = LogbookReader.read(
             MemoryFileStore(
