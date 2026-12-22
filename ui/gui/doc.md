@@ -385,6 +385,16 @@ Kept with their identifiers so earlier discussion still resolves. `GUI-1` and `G
 are not among them: they were never questions, only the priority list above, mislabelled
 once and corrected. The numbers stay unused rather than being given to something else.
 
+- **GUI-68 — How a piece of gear says how much it has been used.** *Settled:* **its card ends in
+  the box of its dives' statistics, as a trip's does**, at the author's word on 2026-12-22.
+
+  The card listed the dives a piece of gear was taken on and said nothing of them, so when it was
+  last used and how long it had been under were a count by hand. The box a trip and several chosen
+  dives already have, `GUI-23`, says both: the range of dates, and the durations totalled in hours
+  after their average, which every such box now does. Its dives are not listed again at the card's
+  foot, as a trip's are not. Nothing new is stored or derived; the box reads the dives the item
+  already has.
+
 - **GUI-67 — How a gear set's mass is read.** *Settled:* **as the sum of a column: each item's
   mass, then each set it holds with that set's mass, a rule, and the total beneath, with the gear
   that has no mass named under it**, at the author's word on 2026-12-22.

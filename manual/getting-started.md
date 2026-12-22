@@ -94,7 +94,9 @@ Yemoja logbook** for an empty folder.
 **Several dives can be chosen at once.** Hold Ctrl and click to add a dive or take one out, or
 hold Shift and click to take every dive between the last one chosen and this one. What they
 come to together is shown instead of a single dive: the range and average of each figure, how
-many there were of each value, and how many said yes.
+many there were of each value, and how many said yes. The duration is totalled too, in hours. A trip's card and a piece of gear's end in
+the same box for their own dives, which is where to read when a piece of gear was last used and
+how long it has been under.
 
 
 ## Statistics

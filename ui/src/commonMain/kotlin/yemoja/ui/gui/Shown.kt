@@ -159,11 +159,13 @@ private val ONLY_FOR: Map<String, Map<String, Map<String, Set<String>>>> = mapOf
 
 /**
  * By type name, the fields the screen around an item view shows already: a region's children
- * are the tree beside it, and a trip's dives are the box of their statistics under it.
+ * are the tree beside it, and a trip's or a piece of gear's dives are the box of their statistics
+ * under it.
  */
 private val ALREADY_SHOWN: Map<String, Set<String>> = mapOf(
     "region" to setOf("children"),
     "dive_trip" to setOf("dives"),
+    "gear" to setOf("dives"),
 )
 
 /**

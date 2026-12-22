@@ -93,8 +93,15 @@ private fun numbers(field: FieldDescription, values: List<Any>): List<Part> {
     val most = written(numbers.max())
     if (numbers.size == 1) return listOf(Part(least + unit))
     if (field.name in RANGE_ONLY) return listOf(Part("$least – $most$unit"))
-    return listOf(Part("$least – $most$unit, $AVERAGE ${written(numbers.average())}$unit"))
+    val total = if (field.name in TOTALLED) ", total ${hoursOf(numbers.sum())} h" else ""
+    return listOf(Part("$least – $most$unit, $AVERAGE ${written(numbers.average())}$unit$total"))
 }
+
+/**
+ * Times whose sum means something, and is said after the average in hours: the time a set of
+ * dives spent under, which is how long a piece of gear has been used. `GUI-68`.
+ */
+private val TOTALLED: Set<String> = setOf("duration")
 
 /** Earliest to latest. */
 @Suppress("UNCHECKED_CAST")

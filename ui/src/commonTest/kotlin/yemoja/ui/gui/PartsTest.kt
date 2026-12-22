@@ -57,6 +57,7 @@ class PartsTest {
         assertEquals(Types.REGION.fields.size - 2, names.size)
         assertEquals(false, "children" in names)
         assertEquals(false, "dives" in fieldsShownOf(Types.DIVE_TRIP).map { it.name })
+        assertEquals(false, "dives" in fieldsShownOf(Types.GEAR).map { it.name }, "nor gear's")
         val kept = Types.DIVE.fields.count { it.housekeeping }
         assertEquals(Types.DIVE.fields.size - kept - 1, fieldsShownOf(Types.DIVE).size)
     }
@@ -342,8 +343,9 @@ class ArrangedTest {
     }
 
     @Test
-    fun `the dives of gear, a person, a site and an operator sit at the foot, apart`() {
-        for (type in listOf(Types.GEAR, Types.PERSON, Types.DIVE_SITE, Types.OPERATOR)) {
+    fun `the dives of a person, a site and an operator sit at the foot, apart`() {
+        assertEquals(false, arrangedOf(Types.GEAR).foot.any { it.name == "dives" }, "gear's are a box of statistics")
+        for (type in listOf(Types.PERSON, Types.DIVE_SITE, Types.OPERATOR)) {
             val arranged = arrangedOf(type)
             assertEquals(listOf("dives"), arranged.foot.map { it.name }, type.name)
             assertEquals(false, arranged.plain.any { it.name == "dives" }, type.name)

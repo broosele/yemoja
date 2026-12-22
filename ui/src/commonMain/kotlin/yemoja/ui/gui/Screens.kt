@@ -3062,8 +3062,9 @@ private fun ItemView(
         onOwn = onOwn,
     ) {
         after()
-        // A trip is both an item and a set of dives, and shows as both. `GUI-23`.
-        if (chosen.item.description == Types.DIVE_TRIP) {
+        // A trip is both an item and a set of dives, and shows as both. `GUI-23`. So is a piece
+        // of gear, whose box says when it was last used and how long it has been under. `GUI-68`.
+        if (chosen.item.description == Types.DIVE_TRIP || chosen.item.description == Types.GEAR) {
             val dives = remember(chosen) { divesOf(chosen.item) }
             // The same box as for dives chosen in the table, however they were chosen.
             if (dives.isNotEmpty()) {

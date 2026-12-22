@@ -49,6 +49,11 @@ class StatsTest {
     }
 
     @Test
+    fun `a duration is totalled as well, in hours`() {
+        assertEquals("2:00 – 2:00, ⌀ 2:00, total 0:06 h", about("Duration").text)
+    }
+
+    @Test
     fun `a date is its range`() {
         assertEquals("2026-06-01 – 2026-06-03", about("Start date").text)
     }
