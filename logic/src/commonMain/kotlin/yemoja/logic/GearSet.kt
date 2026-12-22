@@ -5,6 +5,7 @@ import yemoja.data.Dimension
 import yemoja.data.Element
 import yemoja.data.Item
 import yemoja.data.ItemDescription
+import yemoja.data.ItemSet
 import yemoja.data.NumberDescription
 import yemoja.data.OwnedItem
 import yemoja.data.Ordering
@@ -146,9 +147,12 @@ private fun setsMass(gearSet: Item): Result<Any> = setsSum(gearSet) { true }
  * Each once, in the order [gearIn] meets them. Gear the logbook does not hold is left out, since
  * there is nothing there to give a mass to.
  */
-fun unweighedIn(gearSet: Item): List<String> =
-    gearIn(gearSet).mapNotNull { idIn(it) }.distinct().filter { id ->
-        val gear = gearSet.set[id]?.takeIf { it.description == GEAR } ?: return@filter false
+fun unweighedIn(gearSet: Item): List<String> = unweighedAmong(gearIn(gearSet), gearSet.set)
+
+/** As [unweighedIn], for gear in hand that [set] holds. */
+internal fun unweighedAmong(gear: List<Element<*>>, set: ItemSet): List<String> =
+    gear.mapNotNull { idIn(it) }.distinct().filter { id ->
+        val gear = set[id]?.takeIf { it.description == GEAR } ?: return@filter false
         val buoyancy = (gear.single<OwnedItem>("buoyancy") as? Result.Usable)?.value
         buoyancy?.single<Double>("mass") !is Result.Usable
     }

@@ -97,6 +97,8 @@ class PackingListTest {
         assertEquals(3.0 + 4.0 + 1.45, list.mass)
         assertEquals(4.0, list.lead)
         assertEquals("Mass 8.45 kg, of which lead 4 kg", list.totals)
+        assertEquals("excluding: Towel", list.excluding, "gear with no mass is named")
+        assertEquals(null, packed("camera").excluding)
     }
 
     @Test
@@ -117,5 +119,6 @@ class PackingListTest {
         assertTrue("(Packing list)" in pdf)
         assertTrue("(3 \\327 2 kg block)" in pdf, "the count should be in the document")
         assertTrue("(Mass 9 kg, of which lead 6 kg)" in pdf, pdf.substringAfter("Mass").take(40))
+        assertTrue("(excluding: Towel, Jacket)" in pdf, "and what it leaves out")
     }
 }

@@ -28,6 +28,8 @@ class PackingList(
     val mass: Double,
     /** How much of that is lead, as a gear set's `weight` counts it. */
     val lead: Double,
+    /** The names of the gear with no mass, which [mass] leaves out, each once. */
+    val unweighed: List<String> = emptyList(),
 ) {
 
     /** The list as a PDF, with a box to tick before each line. */
@@ -40,11 +42,15 @@ class PackingList(
             for (line in group.lines) lines += TextPdf.Line(line.said, ticked = true)
         }
         lines += TextPdf.Line(totals, TextPdf.Style.HEADING)
+        excluding?.let { lines += TextPdf.Line(it, TextPdf.Style.NOTE) }
         return TextPdf.write(lines)
     }
 
     /** The totals as one line: `Mass 9 kg, of which lead 6 kg`. */
     val totals: String get() = "Mass ${kilograms(mass)}, of which lead ${kilograms(lead)}"
+
+    /** What the totals leave out, as a gear set's card says it, or absent where nothing is. */
+    val excluding: String? get() = if (unweighed.isEmpty()) null else "excluding: ${unweighed.joinToString(", ")}"
 
     companion object {
         /** What the document is headed. */
@@ -89,6 +95,7 @@ fun packingListOf(sets: List<Item>): PackingList {
         groups = groups,
         mass = logbook?.let { massAmong(packed, it) } ?: 0.0,
         lead = logbook?.let { massAmong(packed, it, ::isLead) } ?: 0.0,
+        unweighed = logbook?.let { book -> unweighedAmong(packed, book).map { nameOf(book[it], it) } }.orEmpty(),
     )
 }
 

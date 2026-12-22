@@ -505,7 +505,8 @@ once and corrected. The numbers stay unused rather than being given to something
   reaches from the one chosen last. A phone has neither key, so it packs one set at a time.
 
   The sets are combined as a dive combines them, so a piece of the user's own two sets hold is
-  packed once and generic items add up. Choosing is a set rather than a sequence, so the list
+  packed once and generic items add up. Gear with no mass is named under the totals, on screen and
+  in the PDF, as on a set's card, `GUI-67`. Choosing is a set rather than a sequence, so the list
   follows the logbook's order of sets and not the order of the clicks.
 
   **The PDF is Yemoja's own writer**, in the logic layer beside the UDDF writer, rather than a

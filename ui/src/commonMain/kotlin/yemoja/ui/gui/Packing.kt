@@ -132,6 +132,7 @@ internal fun PackingView(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = HALF),
             )
+            list.excluding?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             PackingExport(universe, ids, save)
         }
     }
