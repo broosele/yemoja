@@ -122,6 +122,13 @@ class DisplayTest {
     }
 
     @Test
+    fun `a mass reads to a hundredth, a mask being a tenth of a kilogram`() {
+        val mass = Types.DIVE["gear"].let { it as yemoja.data.OwnedItemDescription }.description["mass"]!!
+        assertEquals("0.14 kg", displayOf(mass, 0.135))
+        assertEquals("6 kg", displayOf(mass, 6.0))
+    }
+
+    @Test
     fun `an angle keeps the file's own precision, a coordinate being nothing to round`() {
         val latitude = Types.DIVE_SITE["latitude"]!!
         assertEquals("51.643556 °", displayOf(latitude, 51.643556))

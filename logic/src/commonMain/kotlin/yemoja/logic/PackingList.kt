@@ -99,5 +99,5 @@ private fun categoryOf(item: Item): String? =
 /** An item's title, or the id it was named by where the logbook does not hold it. */
 private fun nameOf(item: Item?, id: String): String = item?.let { titleOf(it) } ?: id
 
-/** A mass as the list prints it: to a tenth, without a trailing zero, in kilograms. */
-private fun kilograms(value: Double): String = "${plain((value * 10).roundToLong() / 10.0)} kg"
+/** A mass as the list prints it: to a hundredth, as a card shows one, without a trailing zero, in kilograms. */
+private fun kilograms(value: Double): String = "${plain((value * 100).roundToLong() / 100.0)} kg"

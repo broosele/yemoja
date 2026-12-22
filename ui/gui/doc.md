@@ -2248,10 +2248,12 @@ once and corrected. The numbers stay unused rather than being given to something
   in the form a read-only one shows the dash an absent one does.
 
   **What a number reads as.** A file keeps three decimals of a metre so nothing measured is
-  lost; a reader wants one. A depth, a temperature, a mass and a volume read to one decimal,
-  a pressure and a density to none, and an angle as the file writes it, a coordinate being
+  lost; a reader wants one. A depth, a temperature and a volume read to one decimal, a mass to
+  two, since a mask or a computer weighs a tenth of a kilogram or so and a tenth is then the whole
+  of it, a pressure and a density to none, and an angle as the file writes it, a coordinate being
   nothing to round. A time is seconds in the model and reads as minutes and seconds, `61:16`,
   however long, since a dive is quoted in minutes. An offset between two clocks is seconds too
   and reads as hours and minutes with a sign, `+2:00`, which is how a zone is written everywhere;
   it is typed the same way, or as a bare number of hours. `LOGIC-32`. Every other number carries its unit after
-  it, once after a range and once after an average.
+  it, once after a range and once after an average. **A form's box holds a number as the file does**,
+  every digit, so a value rounded for reading is not written back rounded once its box is touched.

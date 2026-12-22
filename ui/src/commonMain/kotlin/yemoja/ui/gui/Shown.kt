@@ -640,7 +640,8 @@ private fun rounded(number: Double, decimals: Int): String = plain(number, decim
 private val DECIMALS: Map<Dimension, Int> = mapOf(
     Dimension.LENGTH to 1,
     Dimension.TEMPERATURE to 1,
-    Dimension.MASS to 1,
+    // A mask or a computer weighs a tenth of a kilogram or so, and a tenth is then the whole of it.
+    Dimension.MASS to 2,
     Dimension.VOLUME to 1,
     Dimension.PRESSURE to 0,
     Dimension.DENSITY to 0,

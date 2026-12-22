@@ -17,7 +17,7 @@ private val GEAR = """{
     "wing": {"name": "Wing", "category": "BCD", "buoyancy": {"mass": 3.0}},
     "jacket": {"name": "Jacket", "category": "BCD"},
     "block": {"name": "2 kg block", "category": "weights", "generic": true, "buoyancy": {"mass": 2.0}},
-    "housing": {"name": "Housing", "category": "photography", "buoyancy": {"mass": 1.5}},
+    "housing": {"name": "Housing", "category": "photography", "buoyancy": {"mass": 1.45}},
     "towel": {"name": "Towel"}
 }"""
 
@@ -94,8 +94,9 @@ class PackingListTest {
     @Test
     fun `the totals are the mass and the lead of what is packed`() {
         val list = packed("warm", "camera")
-        assertEquals(3.0 + 4.0 + 1.5, list.mass)
+        assertEquals(3.0 + 4.0 + 1.45, list.mass)
         assertEquals(4.0, list.lead)
+        assertEquals("Mass 8.45 kg, of which lead 4 kg", list.totals)
     }
 
     @Test
