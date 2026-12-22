@@ -385,6 +385,14 @@ Kept with their identifiers so earlier discussion still resolves. `GUI-1` and `G
 are not among them: they were never questions, only the priority list above, mislabelled
 once and corrected. The numbers stay unused rather than being given to something else.
 
+- **GUI-67 — Whether a gear set's mass says what it left out.** *Settled:* **it names the gear
+  with no mass after the total**, at the author's word on 2026-12-22.
+
+  An item with no mass adds nothing to the sum, so `6.25 kg` on a set read as complete when a pair
+  of fins had never been weighed. The card now reads `6.25 kg, without a mass: Fins, Hood`, each
+  name a link to the item, so the gap is found and filled from the same line. Only the set's
+  `mass` says it. Its `weight` counts lead, and lead with no mass is already plainly wrong.
+
 - **GUI-66 — How a gear set's items are read and ordered.** *Settled:* **under their categories on
   the card, and moved up and down in the form**, at the author's word on 2026-12-22.
 

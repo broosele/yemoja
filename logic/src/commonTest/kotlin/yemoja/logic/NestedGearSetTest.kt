@@ -35,6 +35,23 @@ class NestedGearSetTest {
     private fun listed(vararg ids: String): List<Element<*>> = ids.map { Element.Usable(Reference.Identified(it)) }
 
     @Test
+    fun `gear without a mass is named, a held set's included, each once`() {
+        val book = LogbookReader.read(
+            MemoryFileStore(
+                mapOf(
+                    "gear.json" to """{"wing": {"name": "Wing", "buoyancy": {"mass": 3.0}},
+                        "fins": {"name": "Fins"}, "hood": {"name": "Hood", "buoyancy": {}}}""",
+                    "gear_set.json" to """{"kit": {"name": "Kit", "items": ["@wing", "@hood"], "sets": ["@feet"]},
+                        "feet": {"name": "Feet", "items": ["@fins", "@hood", "@nowhere"]}}""",
+                ),
+            ),
+            Types.ALL,
+        )
+        assertEquals(listOf("hood", "fins"), unweighedIn(book["kit"]!!), "gear the logbook lacks is not named")
+        assertEquals(3.0, mass(book["kit"]!!))
+    }
+
+    @Test
     fun `a set holds its own gear and then its sets' gear, at any depth`() {
         val book = logbook(
             """{"travel": {"name": "Travel", "items": ["@wing"], "sets": ["@regs"]},

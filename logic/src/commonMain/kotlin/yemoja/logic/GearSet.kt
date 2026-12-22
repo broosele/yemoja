@@ -6,6 +6,7 @@ import yemoja.data.Element
 import yemoja.data.Item
 import yemoja.data.ItemDescription
 import yemoja.data.NumberDescription
+import yemoja.data.OwnedItem
 import yemoja.data.Ordering
 import yemoja.data.Reference
 import yemoja.data.ReferenceDescription
@@ -137,6 +138,20 @@ private fun holds(outer: Item, inner: Item, seen: MutableSet<Item> = HashSet()):
 
 /** What a set's gear weighs, its sets' included. Absent where it names neither gear nor sets. */
 private fun setsMass(gearSet: Item): Result<Any> = setsSum(gearSet) { true }
+
+/**
+ * The ids of the gear in [gearSet], its sets' included, that has no mass and so adds nothing to
+ * its `mass`.
+ *
+ * Each once, in the order [gearIn] meets them. Gear the logbook does not hold is left out, since
+ * there is nothing there to give a mass to.
+ */
+fun unweighedIn(gearSet: Item): List<String> =
+    gearIn(gearSet).mapNotNull { idIn(it) }.distinct().filter { id ->
+        val gear = gearSet.set[id]?.takeIf { it.description == GEAR } ?: return@filter false
+        val buoyancy = (gear.single<OwnedItem>("buoyancy") as? Result.Usable)?.value
+        buoyancy?.single<Double>("mass") !is Result.Usable
+    }
 
 /** How much of a set's gear is lead, by the rule a dive's gear uses. */
 private fun setsLead(gearSet: Item): Result<Any> = setsSum(gearSet, ::isLead)

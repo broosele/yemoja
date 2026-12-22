@@ -78,6 +78,29 @@ class GearSetViewTest {
     }
 
     @Test
+    fun `a set's mass names the gear it could not weigh`() {
+        val store = MemoryFileStore(
+            mapOf(
+                "gear.json" to """{
+                    "reg": {"name": "Regulator", "buoyancy": {"mass": 1.25}},
+                    "fins": {"name": "Fins"},
+                    "mask": {"name": "Mask", "buoyancy": {"displaced_volume": 0.1}}
+                }""",
+                "gear_set.json" to """{
+                    "kit": {"name": "Kit", "items": ["@reg", "@fins", "@mask", "@fins"]},
+                    "weighed": {"name": "Weighed", "items": ["@reg"]}
+                }""",
+            ),
+        )
+        val set = LogbookReader.read(store, Types.ALL)
+        val mass = shownOf(Types.GEAR_SET["mass"]!!, set["kit"]!!)!!
+        assertEquals("1.25 kg, without a mass: Fins, Mask", mass.text, "each named once")
+        assertEquals(listOf("fins", "mask"), mass.parts.mapNotNull { it.leadsTo })
+        assertEquals("1.25 kg", shownOf(Types.GEAR_SET["mass"]!!, set["weighed"]!!)!!.text)
+        assertEquals("0 kg", shownOf(Types.GEAR_SET["weight"]!!, set["kit"]!!)!!.text, "the lead says nothing of it")
+    }
+
+    @Test
     fun `swapping two entries swaps what each was given`() {
         assertEquals(mapOf(0 to "b", 1 to "a", 2 to "c"), swappedEntries(mapOf(0 to "a", 1 to "b", 2 to "c"), 0, 1))
         assertEquals(mapOf(2 to "a"), swappedEntries(mapOf(1 to "a"), 1, 2), "and one given nothing stays so")

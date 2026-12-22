@@ -28,6 +28,7 @@ import yemoja.logic.UNNAMED
 import yemoja.logic.duplicatesAmong
 import yemoja.logic.repeatedSetsIn
 import yemoja.logic.titleOf
+import yemoja.logic.unweighedIn
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
@@ -452,7 +453,7 @@ internal fun shownOf(field: FieldDescription, read: Result<Any>, item: Item): Sh
             val groups = categorisedOf(field, read.value, item)
             Shown(
                 labelOf(field, read),
-                said(field, read.value, item),
+                said(field, read.value, item) + unweighedOf(field, item),
                 worked = read.origin == Result.Origin.DERIVED,
                 overridden = read.origin == Result.Origin.OVERRIDDEN,
                 rating = ratingOf(field, read.value),
@@ -461,6 +462,19 @@ internal fun shownOf(field: FieldDescription, read: Result<Any>, item: Item): Sh
             )
         }
     }
+
+/**
+ * After a gear set's `mass`, the gear it holds that has no mass of its own, or nothing for any
+ * other field.
+ *
+ * The sum leaves such gear out, so a total that looks complete may not be. `GUI-67`.
+ */
+private fun unweighedOf(field: FieldDescription, within: Item): List<Part> {
+    if (within.description != Types.GEAR_SET || field.name != "mass") return emptyList()
+    val missing = unweighedIn(within).ifEmpty { return emptyList() }
+    return listOf(Part(", without a mass: ")) +
+        joined(missing.map { id -> Part(within.set[id]?.let { titleOf(it) } ?: id, leadsTo = id) })
+}
 
 /**
  * A gear set's `items` under the category of each, one to a line, or nothing for any other field.
