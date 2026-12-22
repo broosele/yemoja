@@ -219,6 +219,28 @@ class EditTest {
     }
 
     @Test
+    fun `an empty entry already in the file is found to be written away`() {
+        val store = MemoryFileStore(
+            mapOf(
+                "gear.json" to """{"fins": {"name": "Fins"}}""",
+                "gear_set.json" to """{"kit": {"name": "Kit", "items": ["@fins", ""]}, "tidy": {"name": "Tidy", "items": ["@fins"]}}""",
+            ),
+        )
+        val set = LogbookReader.read(store, Types.ALL)
+        val write = blankEntriesOf(set["kit"]!!).single()
+        assertEquals("items", write.field)
+        assertEquals(Stored.Elements(listOf(Stored.Leaf("@fins"))), write.given)
+        assertTrue(blankEntriesOf(set["tidy"]!!).isEmpty())
+    }
+
+    @Test
+    fun `an empty entry in a block is found too`() {
+        val store = MemoryFileStore(mapOf("dive/d#0.json" to """{"gear": {"items": ["", "@fins"]}}"""))
+        val dive = LogbookReader.read(store, Types.ALL)["d#0"]!!
+        assertEquals(listOf("items"), blankEntriesOf(dive).map { it.field })
+    }
+
+    @Test
     fun `the model's refusal is known before anything is saved`() {
         val draft = Draft()
         draft.put(dive, "max_depth", "deep")

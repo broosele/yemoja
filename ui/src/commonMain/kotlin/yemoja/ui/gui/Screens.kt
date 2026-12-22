@@ -3451,15 +3451,19 @@ private fun ItemCard(
                     modifier = Modifier.weight(1f),
                 )
                 if (editing) {
+                    // Empty list entries left in the file go with the next Save.
+                    val blanks = remember(chosen.id, edition) { blankEntriesOf(chosen.item) }
                     EditActions(
                         draft = draft,
+                        tidying = blanks.isNotEmpty(),
                         onCancel = {
                             kept.editing = null
                             refused = null
                             draft.clear()
                         },
                         onSave = {
-                            when (val outcome = changer.change(draft.writes())) {
+                            val writes = draft.writes() + blanks.filterNot { draft.changed(it.item, it.field) }
+                            when (val outcome = changer.change(writes)) {
                                 is Outcome.Done -> {
                                     kept.editing = null
                                     refused = null

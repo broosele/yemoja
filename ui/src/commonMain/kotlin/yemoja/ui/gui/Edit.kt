@@ -270,6 +270,32 @@ internal fun storedOf(value: Any?): Stored? = when (value) {
 }
 
 /**
+ * The lists of [item], and of each block it holds, that hold an empty entry, each written again
+ * without it.
+ *
+ * Saving a form adds these to what was typed, so an empty entry an earlier version wrote into the
+ * file goes the next time the item is saved, whether or not its list was touched.
+ */
+internal fun blankEntriesOf(item: Item): List<Change.Write> {
+    val out = ArrayList<Change.Write>()
+    val written = ItemWriter.write(item, Units.DEFAULT).members
+    for (field in item.description.fields) {
+        when {
+            field.cardinality == Cardinality.LIST -> {
+                val elements = (written[field.name] as? Stored.Elements)?.elements ?: continue
+                val kept = elements.filterNot { ((it as? Stored.Leaf)?.value as? String)?.isBlank() == true }
+                if (kept.size < elements.size) out += Change.Write(item, field.name, Stored.Elements(kept))
+            }
+            field is OwnedItemDescription && field.cardinality == Cardinality.SINGLE -> {
+                val owned = (item.read(field.name) as? Result.Usable)?.value as? OwnedItem ?: continue
+                out += blankEntriesOf(owned)
+            }
+        }
+    }
+    return out
+}
+
+/**
  * The keyed collection [name] of [item] as it would be written without the entry under [key]:
  * every other entry as its stored form, which is how a collection is changed at all.
  */

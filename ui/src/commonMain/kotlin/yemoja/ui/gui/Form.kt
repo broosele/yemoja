@@ -103,13 +103,19 @@ import yemoja.logic.Types
  * scroll under it. Save is offered only once something has been changed.
  */
 @Composable
-internal fun EditActions(draft: Draft, onCancel: () -> Unit, onSave: () -> Unit) {
+internal fun EditActions(
+    draft: Draft,
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+    /** Whether there is something to save besides what was typed. */
+    tidying: Boolean = false,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(GAP),
     ) {
         TextButton(onClick = onCancel) { Text("Cancel") }
-        Button(onClick = onSave, enabled = !draft.isEmpty) { Text("Save") }
+        Button(onClick = onSave, enabled = !draft.isEmpty || tidying) { Text("Save") }
     }
 }
 
