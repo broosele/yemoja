@@ -69,11 +69,12 @@ Yemoja logbook** for an empty folder.
   on it, and clicking it chooses the trip.
 - **Gear** lists your equipment by category and then by kind. Anything with no category sits at
   the top. **Hide generic**, ticked to begin with, leaves out the catalogue of generic gear a new
-  logbook comes with and anything else marked generic; untick it to see them. A second small tab, **Gear sets**, lists the sets you have put your gear into. A third,
-  **Packing**, has a box beside each set: tick the ones you are taking and it lists their gear
-  together, by category, with the total mass and the lead, and **Export to PDF** saves that as a
-  list to print and tick off. A piece of your own two sets both hold is listed once. Letters outside
-  Western European alphabets print as `?` in the PDF.
+  logbook comes with and anything else marked generic; untick it to see them. A second small tab,
+  **Gear sets**, lists the sets you have put your gear into. A set's card has **Export packing
+  list**, which saves its gear as a list to print and tick off. On a computer, choose several sets
+  with control or shift held, as with dives, to see their gear together, by category, with the
+  total mass and the lead, and export that. A piece of your own two sets both hold is listed once.
+  Letters outside Western European alphabets print as `?` in the PDF.
 - **Community** holds people, operators and certifications, each on a small tab of its own. You
   are marked among the people, and on a computer the tab opens on you.
 - **Locations** holds the regions of the world as a tree, the sites in the one chosen, and a

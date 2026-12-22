@@ -84,8 +84,8 @@ question had to be asked per tab.
   shift held it selects every dive between the one last chosen and it, and a click on a year's
   divider selects the year's dives together. The tab opens on the last dive.
 - **Gear** — a tree of categories and the kinds within them, and beside it the items in
-  whichever branch is chosen. A second subtab lists the gear sets, `GUI-59`, and a third packs
-  them, `GUI-60`.
+  whichever branch is chosen. A second subtab lists the gear sets, `GUI-59`, of which several
+  chosen together are packed, `GUI-60`.
 - **Community** — a subtab per type: people, operators, certifications. The user, whoever the
   logbook names as its own, is marked among the people and is what the tab opens on. A person
   who is not the user has a button on their card that makes them so, `GUI-51`.
@@ -485,14 +485,19 @@ once and corrected. The numbers stay unused rather than being given to something
 
   The card is unchanged and shows all of both.
 
-- **GUI-60 — How a packing list is made.** *Settled:* **a third subtab in the Gear tab, *Packing*,
-  after the two types: the gear sets with a box to tick each, and beside them what the ticked sets
-  come to, by category, with the mass and the lead, and *Export to PDF*.** `FEAT-27`.
+- **GUI-60 — How a packing list is made.** *Settled:* **from the gear sets' own list: a set's card
+  has *Export packing list*, and several sets chosen together show what they come to, by category,
+  with the mass and the lead, and the same button.** `FEAT-27`. Revised on 2026-12-22 at the
+  author's word.
+
+  It was a third subtab, *Packing*, with a box to tick each set. The set's card had come to show
+  its items by category and its mass, `GUI-66` and `GUI-67`, which left the subtab repeating it.
+  Several sets are chosen as several dives are, `GUI-23`: control adds or takes away one, and shift
+  reaches from the one chosen last. A phone has neither key, so it packs one set at a time.
 
   The sets are combined as a dive combines them, so a piece of the user's own two sets hold is
-  packed once and generic items add up. Ticking is a set rather than a sequence, so the list follows
-  the logbook's order of sets and not the order of the clicks. A phone shows the list beneath the
-  boxes, having no second pane.
+  packed once and generic items add up. Choosing is a set rather than a sequence, so the list
+  follows the logbook's order of sets and not the order of the clicks.
 
   **The PDF is Yemoja's own writer**, in the logic layer beside the UDDF writer, rather than a
   library: a packing list is lines of text, and Helvetica, which every reader of a PDF holds,
@@ -501,8 +506,6 @@ once and corrected. The numbers stay unused rather than being given to something
   dependency on the desktop and a second route on Android, and is what to reach for if that limit
   starts to matter.
 
-  This makes the Gear tab's subtabs more than a choice of type, which `GUI-59` said they were.
-  The first two still choose a type, and the third is a view of the second.
 
 - **GUI-59 — Where gear sets are kept.** *Settled:* **a second view in the Gear tab, beside the
   tree.** The tab gains a row of subtabs, *Gear* and *Gear sets*, the row Community uses, and the

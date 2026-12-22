@@ -218,8 +218,8 @@ them.
   changes as the kit does, and a dive already made must not follow it. Nothing records which sets
   a dive was given.
 
-  **A packing list** is the Gear tab's third subtab: sets ticked, their gear combined by category
-  with its mass and lead, and exported as a PDF Yemoja writes itself. `GUI-60`.
+  **A packing list** is exported from a set's card, or from several sets chosen together, their
+  gear combined by category with its mass and lead, as a PDF Yemoja writes itself. `GUI-60`.
 
   **A set may hold other sets**, in its `sets`, and holds their gear as well as its own: a
   *travel* set naming *regulators, travel* and *camera* lists neither again. A partial set,

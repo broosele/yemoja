@@ -398,8 +398,6 @@ internal class Kept {
     /** Which subtab Community or Gear shows: one of its types, or Gear's packing list after them. */
     var subtab: Int by mutableStateOf(0)
 
-    /** The gear sets ticked onto the packing list, by id. `GUI-60`. */
-    var packed: Set<String> by mutableStateOf(emptySet())
 
     /** The chapter Manuals shows, and the chapters unfolded in its tree. */
     var chapter: Chapter? by mutableStateOf(null)
@@ -2139,26 +2137,17 @@ private fun Subject(
                     Dives(set, kept)
                 }
 
-                // The tree of gear, or the sets it is gathered into. `GUI-59`.
-                // The packing list follows the types, `GUI-60`, and a phone shows what the ticked
-                // sets come to beneath them, having no second pane.
+                // The tree of gear, or the sets it is gathered into. `GUI-59`. Several sets are
+                // chosen together to pack them, `GUI-60`.
                 Shape.GEAR -> Selectable {
                     Column(modifier = Modifier.fillMaxHeight()) {
-                        TypeRow(tab, kept, listOf(PACKING))
+                        TypeRow(tab, kept)
                         val type = tab.types.getOrNull(kept.subtab)
                         val choose = { item: Chosen -> kept.chosen = item }
                         when (type) {
                             Types.GEAR -> Gear(set, chosen, kept, choose)
-                            // On a phone the sets and the list scroll as one page.
-                            null -> if (page == null) {
-                                PackingSets(set, kept, Modifier.verticalScroll(rememberScrollState()))
-                            } else {
-                                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                                    PackingSets(set, kept)
-                                    PackingView(universe, kept, save, scrolls = false)
-                                }
-                            }
-                            else -> TypeList(set, type, chosen, kept, choose)
+                            Types.GEAR_SET -> SetList(set, chosen, kept)
+                            else -> TypeList(set, type ?: Types.GEAR_SET, chosen, kept, choose)
                         }
                     }
                 }
@@ -2219,8 +2208,6 @@ private fun Subject(
                                 kept.deleting = emptySet()
                                 kept.chosen = null
                                 kept.chosenMany = emptySet()
-                                // A set made again under a deleted one's name starts unticked.
-                                kept.packed = kept.packed - going
                                 // A region deleted from its own card takes the card with it.
                                 if (kept.place?.id in going) kept.place = null
                             }
@@ -2272,8 +2259,8 @@ private fun Subject(
                         )
                     }
 
-                    tab.shape == Shape.GEAR && kept.subtab >= tab.types.size -> {
-                        PackingView(universe, kept, save)
+                    tab.shape == Shape.GEAR && kept.chosenMany.size > 1 -> {
+                        PackingView(universe, packedOf(set, kept.chosenMany), save)
                     }
                     kept.chosenMany.size > 1 -> ManyView(set, kept.chosenMany, onFollow)
                     chosen != null -> ItemView(
@@ -2281,6 +2268,9 @@ private fun Subject(
                         onFollow = onFollow,
                         kept = kept,
                         onOwn = if (owningOf(chosen.item, user, set)) ({ changer.own(chosen.id) }) else null,
+                        after = if (chosen.item.description != Types.GEAR_SET) ({}) else ({
+                            PackingExport(universe, listOf(chosen.id), save)
+                        }),
                     )
                     // Where nothing is chosen the middle still offers to make one, which is the
                     // only way a logbook with nothing in it grows a first item. `GUI-35`.
@@ -2678,18 +2668,16 @@ private fun Types(
  * Choosing a view lets go of the item chosen, which none of them shows.
  */
 @Composable
-private fun TypeRow(tab: Tab, kept: Kept, after: List<String> = emptyList()) {
-    val labels = tab.types.map(::pluralOf) + after
-    SecondaryTabRow(selectedTabIndex = kept.subtab) {
+private fun TypeRow(tab: Tab, kept: Kept) {
+    val labels = tab.types.map(::pluralOf)
+    SecondaryTabRow(selectedTabIndex = kept.subtab.coerceIn(labels.indices)) {
         for ((index, label) in labels.withIndex()) {
             androidx.compose.material3.Tab(
                 selected = index == kept.subtab,
                 onClick = {
                     kept.subtab = index
-                    if (index >= tab.types.size) {
-                        kept.chosen = null
-                        kept.chosenMany = emptySet()
-                    }
+                    // Several chosen belong to the list they were chosen in.
+                    kept.chosenMany = emptySet()
                 },
                 // Smaller than a tab's own type, since three names share a narrow column.
                 text = {
@@ -2719,6 +2707,40 @@ private fun TypeList(
     LazyColumn(state = kept.list, modifier = Modifier.fillMaxHeight().padding(GAP)) {
         items(entriesOf(set, type), key = { it.id }) {
             Entry(it, chosen, 0, onChoose, mark = markOf(it.id))
+        }
+    }
+}
+
+/**
+ * The logbook's gear sets, of which several may be chosen to be packed together. `GUI-60`.
+ *
+ * Chosen by the dive table's rules, `GUI-23`: control adds or takes away one, and shift reaches
+ * from the one chosen last.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun SetList(set: ItemSet, chosen: Chosen?, kept: Kept) {
+    val window = LocalWindowInfo.current
+    val entries = entriesOf(set, Types.GEAR_SET)
+    Shown(kept.list, chosen?.id)
+    LazyColumn(state = kept.list, modifier = Modifier.fillMaxHeight().padding(GAP)) {
+        items(entries, key = { it.id }) { entry ->
+            val many = kept.chosenMany.size > 1 && entry.id in kept.chosenMany
+            Line(entry.title, 0, chosen = many || entry.id == chosen?.id) {
+                val keys = window.keyboardModifiers
+                val order = entries.map { it.id }
+                val picked = selectionOf(
+                    order = order,
+                    // A piece of gear chosen on the other subtab is nothing to reach from.
+                    anchor = chosen?.id?.takeIf { it in order },
+                    many = kept.chosenMany,
+                    clicked = entry.id,
+                    shift = keys.isShiftPressed,
+                    control = keys.isCtrlPressed,
+                ) ?: return@Line
+                kept.chosenMany = picked.many
+                kept.chosen = entries.firstOrNull { it.id == picked.chosen }
+            }
         }
     }
 }
@@ -3017,6 +3039,8 @@ private fun ItemView(
     kept: Kept,
     /** Makes this person the user, offered on a person who is not. `GUI-51`. */
     onOwn: (() -> Outcome)? = null,
+    /** What follows the fields on the card, and scrolls with them. */
+    after: @Composable ColumnScope.() -> Unit = {},
 ) {
     // The card scrolls its own fields under a title line that stays put; what follows the
     // card scrolls with the fields.
@@ -3027,6 +3051,7 @@ private fun ItemView(
         kept = kept,
         onOwn = onOwn,
     ) {
+        after()
         // A trip is both an item and a set of dives, and shows as both. `GUI-23`.
         if (chosen.item.description == Types.DIVE_TRIP) {
             val dives = remember(chosen) { divesOf(chosen.item) }
