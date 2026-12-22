@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /*
- * The four fields counted against today rather than against the logbook.
+ * The fields counted against today rather than against the logbook alone.
  *
  * **Stated against `today()` rather than against a written date.** These are the only fields
  * whose answer depends on when they are asked, so a test naming a day would pass until that day
@@ -163,5 +163,41 @@ class MaintenanceExpiryTest {
             "k3": {"type": "cleaning", "date": "${away(-10)}"}""",
         )
         assertEquals(-35, (entries.getValue("k1").read("days_left") as Result.Usable).value)
+    }
+
+    /** A regulator serviced [daysAgo] days ago for [limit] dives, taken on a dive each of [diveDays] days from today. */
+    private fun counted(limit: Int, daysAgo: Int, vararg diveDays: Int, until: String = ""): Item {
+        val dives = diveDays.withIndex().associate { (index, day) ->
+            "dive/${away(day)}#$index.json" to """{"start_date": "${away(day)}", "gear": {"items": ["@reg"]}}"""
+        }
+        val set = LogbookReader.read(
+            MemoryFileStore(
+                dives + ("gear.json" to """{"reg": {"name": "Reg", "maintenances": {"k1": {"type": "service",
+                    "date": "${away(-daysAgo)}", "valid_for_dives": $limit$until}}}}"""),
+            ),
+            Types.ALL,
+        )
+        return ((set["reg"]!!.keyed<OwnedItem>("maintenances") as Result.Usable).value.getValue("k1") as Element.Usable).value
+    }
+
+    @Test
+    fun `dives left are the limit less the dives since the work, and not those still to come`() {
+        val work = counted(100, 30, -40, -30, -10, -1, 5)
+        assertEquals(98, (work.read("dives_left") as Result.Usable).value, "one before, one on the day, one still to come")
+        assertEquals(false, (work.read("expired") as Result.Usable).value)
+    }
+
+    @Test
+    fun `a dive limit passed is expired, whatever the date says`() {
+        val work = counted(1, 30, -10, -5, until = ""","valid_until": "${away(300)}"""")
+        assertEquals(-1, (work.read("dives_left") as Result.Usable).value)
+        assertEquals(true, (work.read("expired") as Result.Usable).value)
+    }
+
+    @Test
+    fun `a dive limit alone sets a clock`() {
+        val work = counted(50, 30)
+        assertEquals(listOf(work), standingMaintenances((work as OwnedItem).parent))
+        assertEquals(Result.Absent, work.read("days_left"))
     }
 }

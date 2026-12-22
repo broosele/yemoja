@@ -781,13 +781,17 @@ intact.
 - `type` (text) — what was done. Anything you like; the usual ones are `visual
   inspection`, `repair`, `service` and `cleaning`.
 - `date` (date) — when it was done.
-- `valid_until` (date) — when the next one falls due. A date, always: where a service
-  interval is counted in dives rather than months, calculate roughly when that will fall
-  and write it.
+- `valid_until` (date) — when the next one falls due.
+- `valid_for_dives` (whole number) — how many dives the work is good for, counted from `date`: a
+  regulator serviced every hundred dives says `100`. Give it, `valid_until`, or both, and the work
+  falls due on whichever comes first.
 - `days_left` (whole number, derived) — how long until `valid_until`. Nothing on an entry that
   later work has replaced, as described below.
-- `expired` (true or false, derived) — whether it has passed, and likewise nothing on a replaced
-  entry.
+- `dives_left` (whole number, derived) — `valid_for_dives` less the dives the item was taken on
+  after `date` and up to today. A dive on the day of the work counts as before it, and a dive not
+  yet made is not counted. Negative once the limit is passed, and nothing on a replaced entry.
+- `expired` (true or false, derived) — whether the date or the dive count has passed, and likewise
+  nothing on a replaced entry.
 - `follow_up_type` (text) — what falls due then, where it is not the same as `type`. A
   repair that resets the service clock says `service` here; a repair is something that
   happened, not something owed.
@@ -810,8 +814,8 @@ between entries with no date, by `valid_until`.
 nothing once a later entry records a visual inspection, even though that inspection owes a
 service of its own. Its `days_left` and `expired` are then left empty, shown as a dash.
 
-Entries with no `valid_until` owe nothing and start no clock. A cleaning is worth
-recording and is not a due date.
+Entries with neither `valid_until` nor `valid_for_dives` owe nothing and start no clock. A
+cleaning is worth recording and is not a due date.
 
 ### Gear set
 

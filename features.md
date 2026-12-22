@@ -207,6 +207,12 @@ them.
   The user's own buoyancy is typed into the calculator rather than stored on their person. Open:
   the depth at which to be neutral, since a suit's compressible part depends on it, and whether
   that is an input with a default or fixed at a stop.
+- **FEAT-17 — Maintenance measured in dives** rather than elapsed time, so that a regulator due
+  every hundred dives says so instead of needing a date worked out by hand. *Built:* a
+  maintenance's `valid_for_dives` and its derived `dives_left`, counted over the item's dives since
+  the work. Due on whichever of the date and the count comes first, and warned of on the home
+  screen ten dives ahead. Moved from *Low priority* on 2026-12-22 at the author's word; `DATA-35`
+  records what it costs.
 - **FEAT-24 — Retiring a piece of gear.** Putting away an item that is no longer used, by the day it
   went out of use. *Built:* gear's `retired` date. From that day the item owes no maintenance, the
   Gear tab hides it behind *Hide retired*, and a dive on or after it is not offered it.
@@ -317,12 +323,6 @@ them.
   sketched and set aside under `LIB-5`; this is the want that would bring it back, and it
   would have to answer the question that sank it — where an edit to an item in your own
   library goes.
-- **FEAT-17 — Maintenance measured in dives** rather than elapsed time, so that a
-  regulator due every hundred dives says so instead of needing a date worked out by hand.
-  `DATA-35` settles that validity is dates only for now, and that this remains additive:
-  a maintenance with no dive limit simply has none. What it would need is a count of dives
-  using a given item since a date, which is the first derived value on gear that reads the
-  whole logbook rather than the item.
 - **FEAT-22 — Argon and hydrogen in a gas mix.** UDDF's `mix` carries `ar` and `h2`
   alongside oxygen, helium and nitrogen; this model's gas notation names oxygen and
   helium only, so a mix containing either cannot be represented and is lost on import.

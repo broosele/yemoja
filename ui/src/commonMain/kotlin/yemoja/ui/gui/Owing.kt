@@ -31,11 +31,13 @@ internal const val MEDICAL_MONTHS = 12
  * the list and says which of the two things happened. [about] is the id of the gear or the person
  * it is about, which a click on it opens.
  */
-internal class Owed(val said: String, val days: Int, val about: String? = null) {
-
-    /** Whether the day has passed rather than merely being near. */
-    val lapsed: Boolean get() = days < 0
-}
+internal class Owed(
+    val said: String,
+    val days: Int,
+    val about: String? = null,
+    /** Whether the day, or the dives it was good for, have passed rather than merely being near. */
+    val lapsed: Boolean = days < 0,
+)
 
 /**
  * Everything the logbook owes on [today], the most pressing first.
@@ -56,10 +58,12 @@ internal fun owedIn(set: ItemSet, user: Item?, today: Date, notice: Int = NOTICE
     for (gear in set.allOf(Types.GEAR)) {
         if (genericOf(gear) || retiredBy(gear, today)) continue
         for (work in standingMaintenances(gear)) {
-            val ends = dateOf(work, "valid_until") ?: continue
-            val left = today.daysUntil(ends).toInt()
-            if (left > notice) continue
-            out += Owed(workSaid(gear, work, left), left, idOf(set, gear))
+            val days = dateOf(work, "valid_until")?.let { today.daysUntil(it).toInt() }?.takeIf { it <= notice }
+            val dives = (work.single<Int>("dives_left") as? Result.Usable)?.value?.takeIf { it <= DIVES_NOTICE }
+            if (days == null && dives == null) continue
+            val lapsed = (days != null && days < 0) || (dives != null && dives < 0)
+            // Sorted with the rest by days; a count of dives stands in where there is no day.
+            out += Owed(workSaid(gear, work, days, dives), days ?: dives!!, idOf(set, gear), lapsed)
         }
     }
     if (user != null) {
@@ -88,10 +92,26 @@ internal fun owedIn(set: ItemSet, user: Item?, today: Date, notice: Int = NOTICE
  * reader typed — a service, a visual inspection, a cleaning — and no sentence takes all of those
  * without an article that is wrong for one of them.
  */
-private fun workSaid(gear: Item, work: Item, left: Int): String {
+private fun workSaid(gear: Item, work: Item, days: Int?, dives: Int?): String {
     val what = owedBy(work) ?: "work"
-    return "${titleOf(gear)}: $what ${dueSaid(left)}."
+    val byDate = days?.let(::dueSaid)
+    // Both near reads as one: due in 3 days or in 1 dive.
+    val byDives = dives?.let(::divesSaid)?.let { if (byDate != null && byDate.startsWith(DUE) && it.startsWith(DUE)) it.removePrefix(DUE) else it }
+    val due = listOfNotNull(byDate, byDives).joinToString(" or ")
+    return "${titleOf(gear)}: $what $due."
 }
+
+/** When work counted in dives falls due, or how far past it the dives have gone. `FEAT-17`. */
+private fun divesSaid(left: Int): String = when {
+    left < 0 -> "${counted(-left, "dive")} overdue"
+    left == 0 -> "due now"
+    else -> "due in ${counted(left, "dive")}"
+}
+
+private const val DUE = "due "
+
+/** How many dives ahead work counted in dives is warned of. `FEAT-17`. */
+internal const val DIVES_NOTICE = 10
 
 private fun medicalSaid(left: Int): String = "Your medical check is ${dueSaid(left)}."
 

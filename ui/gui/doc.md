@@ -1494,6 +1494,9 @@ once and corrected. The numbers stay unused rather than being given to something
    inside one owner and is meaningless the moment it leaves — so there is nothing to dangle.
 - **GUI-34 — What the home screen says about what has fallen due.** *Settled:* **two boxes
    under the greeting, red for what has lapsed and amber for what falls due within a month.**
+   Work counted in dives, `FEAT-17`, is amber from ten dives left, at the author's word on
+   2026-12-22, and says so: *Regulator: service due in 7 dives*. Near on both counts, it says
+   both: *due in 3 days or in 1 dive*.
 
    A logbook knows when a cylinder is out of test and when a medical has run out, and a reader
    who has to go looking for that will find out when the shop turns them away. So it is said
