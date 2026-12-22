@@ -173,7 +173,8 @@ class EditTest {
         assertEquals("@blue", textOf(field("dive_site"), yemoja.data.Reference.Identified("blue")))
         assertEquals("Jo", textOf(field("buddies"), yemoja.data.Reference.OneOff("Jo")))
         assertEquals("61:16", textOf(field("duration"), 3676.0))
-        assertEquals("12.3", textOf(field("max_depth"), 12.345))
+        assertEquals("12.345", textOf(field("max_depth"), 12.345), "every digit the file holds")
+        assertEquals("1.234", textOf(Types.GEAR["buoyancy"].let { it as yemoja.data.OwnedItemDescription }.description["mass"]!!, 1.234))
         assertEquals("", textOf(field("max_depth"), null))
     }
 

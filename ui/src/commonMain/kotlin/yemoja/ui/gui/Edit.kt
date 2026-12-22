@@ -394,7 +394,9 @@ internal fun textOf(field: FieldDescription, value: Any?): String = when (value)
             Kind.CLOCK -> clockOf(value.toDouble())
             Kind.OFFSET -> offsetOf(value.toDouble())
             Kind.HOURS -> hoursOf(value.toDouble())
-            else -> numberOf(field, value)
+            // As the file holds it rather than as a screen rounds it: a box that showed a 0.14 kg
+            // mask as 0.1 wrote 0.1 back the moment it was touched.
+            else -> field.format(value, Units.DEFAULT)
         }
     }
     else -> field.format(value, Units.DEFAULT)
