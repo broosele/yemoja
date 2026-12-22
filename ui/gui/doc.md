@@ -2236,6 +2236,10 @@ once and corrected. The numbers stay unused rather than being given to something
   left alone, a label beginning with a capital and the rest of an abbreviation being none of a
   label's business: a specialty written *nitrox* reads *Nitrox*, and `OW` stays `OW`.
 
+  **A maintenance is called by when and what**, `2026 (visual inspection)`, rather than by what
+  it points at. That is who did the work, the same shop on every entry of one item, so two tabs
+  read alike. Either half stands alone where the other is not written.
+
   **A word from a vocabulary is a word rather than a name.** A file writes one in lower case
   with an underscore where a reader puts a space, and a screen reads back what it says, so
   `back_mounted` is *Back mounted*. Only a field with a set of words to draw on has words in

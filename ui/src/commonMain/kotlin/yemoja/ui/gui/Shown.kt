@@ -1,6 +1,7 @@
 package yemoja.ui.gui
 
 import yemoja.data.Cardinality
+import yemoja.data.Date
 import yemoja.data.Dimension
 import yemoja.data.Element
 import yemoja.data.FieldDescription
@@ -274,14 +275,17 @@ private fun pointedKeyOf(item: Item, name: String): String? {
 }
 
 /**
- * What a tab in a keyed inset is called: the entry's name where it has one, else what the first
- * reference on it points at, else its key.
+ * What a tab in a keyed inset is called: the entry's name where it has one, a maintenance's year
+ * and what was done, else what the first reference on it points at, else its key.
  *
  * A recording has no name and its key is a spelling, but it names the computer that made it,
- * which is what a reader calls it; a course likewise names its certification. The key is what
- * is left when nothing on the entry says anything, which is the recorded gap for key references.
+ * which is what a reader calls it; a course likewise names its certification. A maintenance
+ * names who did the work, which is the same on every entry of one item, so it is called by when
+ * and what instead. The key is what is left when nothing on the entry says anything, which is
+ * the recorded gap for key references.
  */
 internal fun entryLabelOf(key: String, entry: Item): String {
+    if (entry.description.name == MAINTENANCE) maintenanceLabelOf(entry)?.let { return it }
     if (entry.description["name"] != null) {
         val title = titleOf(entry)
         if (title != UNNAMED) return title
@@ -294,6 +298,19 @@ internal fun entryLabelOf(key: String, entry: Item): String {
     }
     return prettyOf(key)
 }
+
+/** What a maintenance's tab says, or absent where it holds neither a date nor what was done. */
+private fun maintenanceLabelOf(work: Item): String? {
+    val year = ((work.read("date") as? Result.Usable)?.value as? Date)?.year
+    val done = ((work.read("type") as? Result.Usable)?.value as? String)?.trim()?.ifEmpty { null }
+    return when {
+        year != null && done != null -> "$year ($done)"
+        else -> year?.toString() ?: done
+    }
+}
+
+/** What a gear item's work history is made of. */
+private const val MAINTENANCE = "maintenance"
 
 /**
  * What an item is called where there is room for a word and not a name.
