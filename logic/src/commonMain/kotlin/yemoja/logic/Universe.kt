@@ -819,10 +819,13 @@ class Universe(
      * **The presets keep the order they were declared in.** `none, light, moderate, strong` is a
      * scale somebody chose, and sorting it says `light, moderate, none, strong`. What the logbook
      * has added follows, alphabetically, there being no order of its own to keep.
+     *
+     * A field in [SHARED_WORDS] is offered what any field it shares with has used.
      */
     fun suggested(field: FieldDescription): List<String> {
         val presets = (field as? TextDescription)?.suggestedSet ?: return emptyList()
-        return presets.toList() + (used()[field].orEmpty() - presets).sorted()
+        val used = (SHARED_WORDS[field] ?: listOf(field)).flatMapTo(HashSet()) { used()[it].orEmpty() }
+        return presets.toList() + (used - presets).sorted()
     }
 
     // Every value in use, by the field holding it, and the revision it was gathered at.
@@ -837,9 +840,7 @@ class Universe(
      * an owned item — a profile's model, a maintenance's type — so answering for one of them
      * costs the same walk as answering for all of them.
      *
-     * Values pool by field rather than by vocabulary. `type` and `follow_up_type` on a
-     * maintenance ship with the same words and are still two fields, so a word typed into one is
-     * not offered for the other.
+     * Values are gathered by field. [suggested] joins the fields [SHARED_WORDS] declares.
      */
     private fun used(): Map<FieldDescription, Set<String>> {
         if (gathered != revision) {

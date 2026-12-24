@@ -269,10 +269,12 @@ than one per question. That is not an optimisation of a rare call: most fields t
 anything sit on an owned item — a profile's model, a maintenance's type — so answering for one
 costs the same walk as answering for all, and a front end asks on every repaint.
 
-Values pool by field rather than by vocabulary. `type` and `follow_up_type` on a maintenance ship
-with the same words and are still two fields, so a word typed into one is not offered for the
-other. Pooling them would mean matching sets by their contents, which is a coincidence rather
-than a statement.
+Values pool by field, unless fields are declared to share their words. A maintenance's `type`
+and `follow_up_type` are, since a follow-up type is a type of maintenance, and a word typed into
+either is offered for both; the author asked for it on 2026-12-24. The link is declared rather
+than found by matching preset lists, because two fields shipping the same words is a coincidence
+rather than a statement. No other fields share theirs: the four `category` fields are four
+vocabularies.
 
 The presets keep the order they were declared in and what the logbook adds follows,
 alphabetically. `none, light, moderate, strong` is a scale somebody chose and sorting it says

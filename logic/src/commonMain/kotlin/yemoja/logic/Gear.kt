@@ -6,6 +6,7 @@ import yemoja.data.Date
 import yemoja.data.DateDescription
 import yemoja.data.Dimension
 import yemoja.data.Element
+import yemoja.data.FieldDescription
 import yemoja.data.Item
 import yemoja.data.ItemDescription
 import yemoja.data.ItemSet
@@ -46,6 +47,19 @@ private val BUOYANCY = ItemDescription(
 private val MAINTENANCE_TYPES =
     setOf("visual inspection", "repair", "service", "cleaning")
 
+private val MAINTENANCE_TYPE = TextDescription("type", suggestedSet = MAINTENANCE_TYPES)
+
+private val FOLLOW_UP_TYPE = TextDescription("follow_up_type", suggestedSet = MAINTENANCE_TYPES)
+
+/**
+ * The fields offering one another's words, by field: what is typed into one is suggested for all.
+ *
+ * Declared here rather than found by comparing presets, since two fields shipping the same words
+ * is not a statement that they share them. A follow-up type is a type of maintenance. `DATA-25`.
+ */
+internal val SHARED_WORDS: Map<FieldDescription, List<FieldDescription>> =
+    listOf(MAINTENANCE_TYPE, FOLLOW_UP_TYPE).let { pool -> pool.associateWith { pool } }
+
 /**
  * Maintenance is one thing done to a piece of gear, under a key on that gear.
  *
@@ -54,7 +68,7 @@ private val MAINTENANCE_TYPES =
 private val MAINTENANCE = ItemDescription(
     "maintenance",
     listOf(
-        TextDescription("type", suggestedSet = MAINTENANCE_TYPES),
+        MAINTENANCE_TYPE,
         DateDescription("date"),
         DateDescription("valid_until"),
         // How many dives the work is good for, counted from its `date`. Due on whichever of this
@@ -64,7 +78,7 @@ private val MAINTENANCE = ItemDescription(
         WholeNumberDescription("days_left", role = Role.Derived(::maintenancesDaysLeft)),
         WholeNumberDescription("dives_left", role = Role.Derived(::maintenancesDivesLeft)),
         BooleanDescription("expired", role = Role.Derived(::maintenancesExpired)),
-        TextDescription("follow_up_type", suggestedSet = MAINTENANCE_TYPES),
+        FOLLOW_UP_TYPE,
         ReferenceDescription("operator", targetType = "operator"),
         REMARKS,
     ),

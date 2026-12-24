@@ -73,11 +73,20 @@ class SuggestedTest {
     }
 
     @Test
-    fun `two fields sharing a vocabulary do not share what is used`() {
-        // They ship with the same words and are still two fields. Pooling them would mean
-        // matching sets by their contents, which is a coincidence rather than a statement.
-        val universe = over("gear.json" to """{"a": {"maintenances": {"k": {"type": "polish"}}}}""")
-        assertTrue("polish" !in universe.suggested(MAINTENANCE["follow_up_type"]!!))
+    fun `a maintenance's type and follow-up type offer each other's words`() {
+        val universe = over(
+            "gear.json" to """{"a": {"maintenances": {"k": {"type": "polish", "follow_up_type": "pressure test"}}}}""",
+        )
+        val type = universe.suggested(MAINTENANCE["type"]!!)
+        assertTrue("polish" in universe.suggested(MAINTENANCE["follow_up_type"]!!))
+        assertTrue("pressure test" in type)
+        assertEquals(type, universe.suggested(MAINTENANCE["follow_up_type"]!!))
+    }
+
+    @Test
+    fun `fields declared apart do not share what is used, whatever their presets`() {
+        val universe = over("gear.json" to """{"a": {"category": "torches"}}""")
+        assertTrue("torches" !in universe.suggested(categoryOf(Types.REGION)))
     }
 
     @Test

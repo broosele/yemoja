@@ -796,7 +796,8 @@ intact.
   nothing on a replaced entry.
 - `follow_up_type` (text) — what falls due then, where it is not the same as `type`. A
   repair that resets the service clock says `service` here; a repair is something that
-  happened, not something owed.
+  happened, not something owed. It offers the same words as `type`, including any you have
+  typed into either.
 - `operator` (reference) — who did the work.
 - `remarks` (multiline text) — what was found, which is often worth more than the
   fact that the work happened.
