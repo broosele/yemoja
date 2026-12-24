@@ -1851,12 +1851,9 @@ To settle when we discuss architecture:
   without the distinction cannot be given it later, because nobody will know afterwards
   which gaps were which.
 
-- **DATA-35 — Validity measured in use rather than time.** *Settled:* dates only. *Revised on
-  2026-12-22 at the author's word:* a maintenance may also say `valid_for_dives`, `FEAT-17`, and
-  `dives_left` counts what remains. `expired` is now *whichever of the two came first* on gear, the
-  cost the original decision named, accepted because a service due every hundred dives was being
-  turned into a guessed date by hand. Everything below is the reasoning as first settled.
-
+- **DATA-35 — Validity measured in use rather than time.** *Settled:* dates only. A
+  maintenance's `valid_for_dives` was added on 2026-12-22 and removed on 2026-12-24, both at the
+  author's word, so this stands as first settled.
   `valid_until` is a date and there is no counting of dives. A user whose regulator is
   due every hundred dives works out when that will be and writes the date.
 

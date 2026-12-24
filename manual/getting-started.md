@@ -46,8 +46,7 @@ spent underwater. Until Yemoja knows which person you are, it says how to tell i
 **Warnings** come next, when something is due. A red box holds what has already lapsed, and a
 yellow one what falls due within a month:
 
-- a piece of gear whose maintenance is due, from the `valid_until` of each entry, or within ten
-  dives of its `valid_for_dives`;
+- a piece of gear whose maintenance is due, from the `valid_until` of each entry;
 - your own medical, taken to run a year from your last check;
 - your own insurance, from its end date.
 

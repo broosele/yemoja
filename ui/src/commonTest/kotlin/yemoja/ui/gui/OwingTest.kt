@@ -51,39 +51,6 @@ class OwedGearTest {
         assertTrue("5 years" in held.said, held.said)
     }
 
-    /** A regulator serviced a year ago for [limit] dives, taken on [dives] dives since. Against the real today, as `dives_left` is. */
-    private fun serviced(limit: Int, dives: Int, until: String = ""): yemoja.data.ItemSet {
-        val now = yemoja.logic.today()
-        val made = (1..dives).associate { day ->
-            val on = Date.ofEpochDay(now.epochDay - day)
-            "dive/$on#0.json" to """{"start_date": "$on", "gear": {"items": ["@reg"]}}"""
-        }
-        return set(
-            *(made.entries.map { it.key to it.value } + ("gear.json" to """{"reg": {"name": "Regulator",
-                "maintenances": {"m1": {"type": "service", "date": "${Date.ofEpochDay(now.epochDay - 365)}",
-                "valid_for_dives": $limit$until}}}}""")).toTypedArray(),
-        )
-    }
-
-    @Test
-    fun `work counted in dives is warned of ten dives ahead`() {
-        val now = yemoja.logic.today()
-        assertTrue(owedIn(serviced(100, 89), null, now).isEmpty(), "eleven left")
-        val near = owedIn(serviced(100, 93), null, now).single()
-        assertEquals("Regulator: service due in 7 dives.", near.said)
-        assertTrue(!near.lapsed)
-        val gone = owedIn(serviced(5, 8), null, now).single()
-        assertEquals("Regulator: service 3 dives overdue.", gone.said)
-        assertTrue(gone.lapsed)
-    }
-
-    @Test
-    fun `a date and a dive count both near are both said`() {
-        val now = yemoja.logic.today()
-        val until = ""","valid_until": "${Date.ofEpochDay(now.epochDay + 3)}""""
-        assertEquals("Regulator: service due in 3 days or in 1 dive.", owedIn(serviced(10, 9, until), null, now).single().said)
-    }
-
     @Test
     fun `a warning knows what it is about`() {
         assertEquals("wing", owedIn(owing("2026-10-01"), null, TODAY).single().about)

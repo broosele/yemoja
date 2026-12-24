@@ -70,13 +70,11 @@ private val MAINTENANCE = ItemDescription(
     listOf(
         MAINTENANCE_TYPE,
         DateDescription("date"),
+        // A date, always. Where an interval is counted in dives rather than months, the user
+        // works out roughly when that falls and writes it.
         DateDescription("valid_until"),
-        // How many dives the work is good for, counted from its `date`. Due on whichever of this
-        // and `valid_until` comes first. `FEAT-17`.
-        WholeNumberDescription("valid_for_dives"),
         // Against `valid_until` rather than `end_date`, and otherwise [INSURANCE]'s question.
         WholeNumberDescription("days_left", role = Role.Derived(::maintenancesDaysLeft)),
-        WholeNumberDescription("dives_left", role = Role.Derived(::maintenancesDivesLeft)),
         BooleanDescription("expired", role = Role.Derived(::maintenancesExpired)),
         FOLLOW_UP_TYPE,
         ReferenceDescription("operator", targetType = "operator"),
@@ -91,34 +89,8 @@ private val ownGear: Result<Any> = Result.Usable(false, Result.Origin.DERIVED)
 private fun maintenancesDaysLeft(work: Item): Result<Any> =
     if (superseded(work)) Result.Absent else remaining(work, "valid_until")
 
-private fun maintenancesExpired(work: Item): Result<Any> {
-    if (superseded(work)) return Result.Absent
-    val byDate = passed(work, "valid_until")
-    val dives = maintenancesDivesLeft(work) as? Result.Usable ?: return byDate
-    val byDives = (dives.value as Int) < 0
-    val dated = (byDate as? Result.Usable)?.value as? Boolean ?: false
-    return Result.Usable(byDives || dated, Result.Origin.DERIVED)
-}
-
-/**
- * How many of `valid_for_dives` are left: the limit less the dives that took the gear after the
- * work's `date` and by today. Absent where there is no limit, or no date to count from.
- *
- * A dive on the day of the work is taken to be before it, since a service is not done between two
- * dives of one day often enough to count the other way. A dive not yet made is not counted.
- * Negative once the limit is passed, as `days_left` is. `FEAT-17`.
- */
-private fun maintenancesDivesLeft(work: Item): Result<Any> {
-    if (superseded(work)) return Result.Absent
-    val limit = (work.single<Int>("valid_for_dives") as? Result.Usable)?.value ?: return Result.Absent
-    val done = dateIn(work, "date") ?: return Result.Absent
-    val gear = (work as? OwnedItem)?.parent ?: return Result.Absent
-    val now = today()
-    val dives = ((gear.list<Reference>("dives") as? Result.Usable)?.value.orEmpty())
-        .mapNotNull { idIn(it)?.let { id -> gear.set[id] } }
-        .count { dive -> dateIn(dive, "start_date")?.let { it > done && it <= now } == true }
-    return Result.Usable(limit - dives, Result.Origin.DERIVED)
-}
+private fun maintenancesExpired(work: Item): Result<Any> =
+    if (superseded(work)) Result.Absent else passed(work, "valid_until")
 
 /** Whether later work on the same gear owes what [work] owed, so that [work] owes nothing. */
 private fun superseded(work: Item): Boolean {
@@ -134,8 +106,7 @@ private fun superseded(work: Item): Boolean {
  * longer owes anything: warning about both put an item on the home screen twice, once for work
  * already redone. What is owed is [owedBy], so a pressure test done does not make an inspection
  * look current. Latest is by `date`, and by `valid_until` between entries that give no date. An
- * entry with neither `valid_until` nor `valid_for_dives` starts no clock and is passed over.
- * `GUI-34`.
+ * entry with no `valid_until` starts no clock and is passed over. `GUI-34`.
  *
  * **Work done pays what was owed for it.** A service owing a visual inspection is settled by a
  * later entry whose `type` is that inspection, though the inspection itself owes a service and so
@@ -146,7 +117,7 @@ fun standingMaintenances(gear: Item): List<Item> {
     val entries = ((gear.keyed<OwnedItem>("maintenances") as? Result.Usable)?.value.orEmpty())
         .values.mapNotNull { (it as? Element.Usable)?.value }
     return entries
-        .filter { dateIn(it, "valid_until") != null || it.single<Int>("valid_for_dives") is Result.Usable }
+        .filter { dateIn(it, "valid_until") != null }
         .groupBy { owedBy(it)?.lowercase() }
         .values
         .map { owing -> owing.maxWith(LATEST) }
