@@ -61,6 +61,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LeadingIconTab
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PlainTooltip
@@ -88,6 +89,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -2582,6 +2584,27 @@ private fun Cell(
 
 // --- The trees and the lists.
 
+/** A small box and its label, side by side, for a choice that filters a list. */
+@Composable
+private fun SmallTick(label: String, ticked: Boolean, onTick: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.clickable { onTick(!ticked) },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(HALF),
+    ) {
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+            Checkbox(
+                checked = ticked,
+                onCheckedChange = onTick,
+                modifier = Modifier.size(DENSE_GLYPH).scale(SMALL_TICK),
+            )
+        }
+        Text(label, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+private const val SMALL_TICK = 0.8f
+
 /**
  * Gear by category and by the kind within it, each branch closing on a click.
  *
@@ -2610,18 +2633,12 @@ private fun Gear(set: ItemSet, chosen: Chosen?, kept: Kept, onChoose: (Chosen) -
     }
     Column(modifier = Modifier.fillMaxHeight().padding(GAP)) {
         Row(
-            modifier = Modifier.fillMaxWidth().clickable { kept.hideGeneric = !hideGeneric },
+            modifier = Modifier.fillMaxWidth().padding(bottom = HALF),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(GAP),
         ) {
-            Checkbox(checked = hideGeneric, onCheckedChange = { kept.hideGeneric = it })
-            Text("Hide generic", style = MaterialTheme.typography.bodyMedium)
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().clickable { kept.hideRetired = !hideRetired },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(checked = hideRetired, onCheckedChange = { kept.hideRetired = it })
-            Text("Hide retired", style = MaterialTheme.typography.bodyMedium)
+            SmallTick("Hide generic", hideGeneric) { kept.hideGeneric = it }
+            SmallTick("Hide retired", hideRetired) { kept.hideRetired = it }
         }
         LazyColumn(state = kept.list, modifier = Modifier.fillMaxHeight()) {
             // Filed under nothing sits at the top rather than in a bucket called other. `GUI-21`.
