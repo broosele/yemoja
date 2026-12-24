@@ -2584,7 +2584,7 @@ private fun Cell(
 
 // --- The trees and the lists.
 
-/** A small box and its label, side by side, for a choice that filters a list. */
+/** A small box and its label, side by side, for a choice that filters a tree. */
 @Composable
 private fun SmallTick(label: String, ticked: Boolean, onTick: (Boolean) -> Unit) {
     Row(
@@ -2836,12 +2836,8 @@ private fun Places(
         Selectable {
             val width = if (treeOnly) Modifier.fillMaxWidth() else Modifier.width(TREE)
             Column(modifier = width.fillMaxHeight().padding(GAP)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().clickable { kept.hideUnused = !hideUnused },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(checked = hideUnused, onCheckedChange = { kept.hideUnused = it })
-                    Text("Hide unused", style = MaterialTheme.typography.bodyMedium)
+                Row(modifier = Modifier.fillMaxWidth().padding(bottom = HALF)) {
+                    SmallTick("Hide unused", hideUnused) { kept.hideUnused = it }
                 }
                 LazyColumn(state = kept.tree, modifier = Modifier.fillMaxHeight()) {
                     branchesIn(
