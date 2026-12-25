@@ -213,16 +213,16 @@ them.
   *Built:* a Buoyancy calculation in the window, on the desktop and on a phone. `GUI-69`. Not
   built: a depth to be neutral at, a gas other than air, and the same question from the command
   line or an agent.
-- **FEAT-24 — Retiring a piece of gear.** Putting away an item that is no longer used, by the day it
-  went out of use. *Built:* gear's `retired` date. From that day the item owes no maintenance, the
-  Gear tab hides it behind *Hide retired*, and a dive on or after it is not offered it.
+- **FEAT-24 — Retiring a piece of gear.** Putting away an item that is no longer used. *Built:*
+  gear's `retired`, yes or no. A retired item owes no maintenance, the Gear tab hides it behind
+  *Hide retired*, and no dive or set is offered it, though one already naming it keeps it.
 
   **Gear cannot be deleted once a dive names it**, since a wetsuit named by forty dives would take
   them with it, so a kit list only ever grew. This was first declined as a *state*, new, in use,
   retired or sold, on the grounds that a logbook is not an inventory, and that still holds: there
-  is no state, and condition stays with `maintenances`. The author asked for the date on
-  2026-12-22. A date says when as well as whether, so a dive from before the item went keeps it on
-  offer.
+  is no state, and condition stays with `maintenances`. The author asked for a date on
+  2026-12-22, and for a yes or no instead on 2026-12-25. Without the day, a dive logged late from
+  before the item went is not offered it either, and names it by having it already or by its id.
 - **FEAT-27 — Gear sets.** A named set of gear, such as *summer kit*, *camera* or *stage*, given to
   a dive in one step rather than an item at a time. A logbook that dives two or three ways has the
   same eight items on most of its dives and fills them in by hand each time. A set also gives a

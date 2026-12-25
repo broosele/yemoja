@@ -1217,7 +1217,7 @@ private fun ReferenceEditor(
 ) {
     val target = Types.ALL.firstOrNull { it.name == field.targetType }
     val named = remember(item, target) { target?.let { entriesOf(item.set, it) }.orEmpty() }
-    val offered = remember(item, field) { candidatesOf(item.set, item.description, field, diveDayOf(item) ?: today()) }
+    val offered = remember(item, field) { candidatesOf(item.set, item.description, field) }
     // What is shown is a title where the reference resolves, and the text otherwise.
     val display = if (shown.startsWith("@")) {
         named.firstOrNull { it.id == shown.drop(1) }?.title ?: shown

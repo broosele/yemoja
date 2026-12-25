@@ -29,7 +29,7 @@ import yemoja.logic.UNNAMED
 import yemoja.logic.duplicatesAmong
 import yemoja.logic.alsoHeldIn
 import yemoja.logic.repeatedSetsIn
-import yemoja.logic.retiredBy
+import yemoja.logic.isRetired
 import yemoja.logic.titleOf
 import yemoja.logic.unweighedIn
 import kotlin.math.abs
@@ -119,30 +119,16 @@ internal fun forwardOf(
  * offering one offers a mistake. What is already written is not narrowed away, only what is
  * offered. `GUI-29`.
  *
- * Gear retired by [on] is not offered either: the day of the dive being edited, or today. A dive
- * from before a piece went out of use is still offered it. `FEAT-24`.
+ * Retired gear is not offered either, though a dive or a set already naming it keeps it. `FEAT-24`.
  */
-internal fun candidatesOf(
-    set: ItemSet,
-    holder: ItemDescription,
-    field: ReferenceDescription,
-    on: Date? = null,
-): List<Chosen> {
+internal fun candidatesOf(set: ItemSet, holder: ItemDescription, field: ReferenceDescription): List<Chosen> {
     val target = Types.ALL.firstOrNull { it.name == field.targetType } ?: return emptyList()
-    val every = entriesOf(set, target).filterNot { on != null && target == Types.GEAR && retiredBy(it.item, on) }
+    val every = entriesOf(set, target).filterNot { target == Types.GEAR && isRetired(it.item) }
     val wanted = CHOSEN_FROM[holder.name]?.get(field.name) ?: return every
     return every.filter { chosen ->
         val category = (chosen.item.single<String>("category") as? Result.Usable)?.value
         category.equals(wanted, ignoreCase = true)
     }
-}
-
-/** The day of the dive [item] is part of, or absent where it is part of none or the dive has no date. */
-internal fun diveDayOf(item: Item): Date? {
-    var at = item
-    while (at is OwnedItem) at = at.parent
-    if (at.description != Types.DIVE) return null
-    return (at.single<Date>("start_date") as? Result.Usable)?.value
 }
 
 /** By type and field, the one category of gear a reference is chosen from. */

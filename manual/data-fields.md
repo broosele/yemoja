@@ -690,10 +690,10 @@ A piece of equipment. A dive computer is gear like anything else you own.
 - `buoyancy` (owned item) — what the item does in the water.
 - `maintenances` (keyed owned items) — what has been done to it and when, described
   under *Maintenance* below.
-- `retired` (date) — the day it went out of use: sold, lost, worn out or given away. Gear a dive
-  names cannot be deleted, since the dive would lose it, so this is how it is put away. From that
-  day on it owes no maintenance, the Gear tab hides it unless you untick **Hide retired**, and a
-  dive on that day or later is not offered it.
+- `retired` (true or false) — whether it is out of use: sold, lost, worn out or given away. Gear a
+  dive names cannot be deleted, since the dive would lose it, so this is how it is put away.
+  Retired gear owes no maintenance, the Gear tab hides it unless you untick **Hide retired**, and
+  no dive or gear set is offered it. A dive or set that already names it keeps it.
 - `dives` (list of references, derived) — the dives it was taken on, which follows from
   the `items` of each dive's gear and, for a dive computer, from the `dive_computer` of each
   profile. For a generic item this is every dive that listed the

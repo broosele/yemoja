@@ -11,8 +11,7 @@ import yemoja.data.inOrder
 import yemoja.logic.Types
 import yemoja.logic.titleOf
 import yemoja.logic.wasMade
-import yemoja.data.Date
-import yemoja.logic.retiredBy
+import yemoja.logic.isRetired
 
 /*
  * What each tab's selector holds, worked out from the logbook and holding no screen in it.
@@ -244,11 +243,11 @@ internal fun lineOf(tree: List<Branch>, open: Set<String>, path: String): Int? {
 internal fun gearTreeOf(
     set: ItemSet,
     hideGeneric: Boolean = false,
-    /** Leaves out gear retired by this day, or nothing where absent. `FEAT-24`. */
-    hideRetiredBy: Date? = null,
+    /** Leaves out retired gear. `FEAT-24`. */
+    hideRetired: Boolean = false,
 ): Pair<List<Branch>, List<Chosen>> {
     val all = entriesOf(set, Types.GEAR).filterNot {
-        (hideGeneric && genericOf(it.item)) || (hideRetiredBy != null && retiredBy(it.item, hideRetiredBy))
+        (hideGeneric && genericOf(it.item)) || (hideRetired && isRetired(it.item))
     }
     val categories = LinkedHashMap<String, MutableList<Chosen>>()
     val loose = ArrayList<Chosen>()

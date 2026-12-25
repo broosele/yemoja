@@ -211,7 +211,7 @@
     "model": "Pocket 400",
     "category": "lighting",
     "kind": "torch",
-    "retired": "2026-01-01",
+    "retired": true,
     "remarks": "Flooded on the night dive and never came back."
   },
   "club_weights": {

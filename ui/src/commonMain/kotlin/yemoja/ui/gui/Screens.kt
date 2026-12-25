@@ -2616,7 +2616,7 @@ private fun Gear(set: ItemSet, chosen: Chosen?, kept: Kept, onChoose: (Chosen) -
     val hideGeneric = kept.hideGeneric
     val hideRetired = kept.hideRetired
     val (branches, loose) = remember(set, hideGeneric, hideRetired, LocalChanger.current.edition) {
-        gearTreeOf(set, hideGeneric, if (hideRetired) today() else null)
+        gearTreeOf(set, hideGeneric, hideRetired)
     }
     val closed = kept.closed
     val toggle = { key: String -> kept.closed = if (key in closed) closed - key else closed + key }

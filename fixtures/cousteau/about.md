@@ -76,8 +76,8 @@ Each of these is here because it is awkward, not because it is typical.
 - `jacques_cousteau` is both the logbook's owner and a buddy on dives.
 - `simone_cousteau` and `jacques_cousteau` name each other as emergency contacts.
 - Courses point at the dives that formed them.
-- `backup_light` is retired on 2026-01-01, after the one dive that took it, and `photo_trip`
-  still holds it.
+- `backup_light` is retired, after the one dive that took it, and that dive and `photo_trip`
+  still hold it.
 - **Gear sets overlap and repeat.** `drysuit_kit` and `warm_water_kit` both hold
   `backplate_and_wing` and `primary_regulator`, as two whole kits for one user would. `camera`
   is a partial set sharing nothing with either. `warm_water_kit` lists the supplied
